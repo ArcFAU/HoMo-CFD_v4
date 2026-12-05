@@ -10129,3 +10129,25 @@ Final response (verbatim):
 - Real result: 1018_V4K_a1, Neon sunset, Cp, streamlines → 1482 × 619 px PNG with caption and legend.
 - Docs: `CHANGELOG.md`, `tests/README.md`, `docs/APP_README.md`.
 - Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 235/235 checks passed.
+
+## 2026-12-05 — Push and SVN update (neon look, Save image)
+
+### User messages (verbatim)
+
+> push it and update svn
+
+### Contributor responses
+
+Final response (verbatim):
+
+> Both done.
+>
+> - **Git:** commit `6ef26bc` ("3D viewer: neon palettes and sky, Save image") pushed to `night-2026-10-02` and `master`. This log entry follows as a small second commit.
+> - **SVN folder:** 3 changed files (README.md, web\3d-viewer.html, web\3d-viewer.js), all identical to the project. **Your step:** **SVN Commit…** in TortoiseSVN.
+>
+> Teammates get it after **SVN Update**; reloading the 3D viewer is enough, no restart needed for this one.
+
+### Work record
+
+- `git fetch`: HEAD and both remote branches at f28bd50; licence-key scan: nothing. `git commit` 6ef26bc, pushed to both branches.
+- `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 3 changed; compared byte for byte; no `__pycache__`. SVN commit left to the user. This entry committed and pushed separately.
