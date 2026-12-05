@@ -328,9 +328,32 @@ runTests(async () => {
 
   // Palettes: the field colours and the legend bar follow the chosen palette; remembered.
   const paletteSelect = doc3d.getElementById("palette");
-  check("3d: 7 HoMo palettes and 4 STAR-CCM+ colormaps, Rainbow at first", paletteSelect.options.length === 11 &&
-    [...paletteSelect.querySelectorAll("optgroup")].map((g) => g.children.length).join("+") === "7+4" && paletteSelect.value === "rainbow",
+  check("3d: 7 HoMo palettes, 4 STAR-CCM+ colormaps and 3 neon ones, Rainbow at first", paletteSelect.options.length === 14 &&
+    [...paletteSelect.querySelectorAll("optgroup")].map((g) => g.children.length).join("+") === "7+4+3" && paletteSelect.value === "rainbow",
     [...paletteSelect.options].map((o) => o.textContent).join(", "));
+  // Sky: a neon gradient behind a transparent view; Dark again is opaque. Remembered.
+  const skySelect = doc3d.getElementById("sky");
+  skySelect.value = "sunset"; skySelect.dispatchEvent(new win3d.Event("change"));
+  const skyClear = () => win3d.eval("gl.getParameter(gl.COLOR_CLEAR_VALUE)[3]");
+  check("3d: Neon sunset sky behind a transparent view, remembered", doc3d.querySelector(".cfd3d-stage").dataset.sky === "sunset" && skyClear() === 0 &&
+    win3d.localStorage.getItem("homo-cfd-3d-sky-v1") === "sunset", `${doc3d.querySelector(".cfd3d-stage").dataset.sky} ${skyClear()}`);
+  skySelect.value = ""; skySelect.dispatchEvent(new win3d.Event("change"));
+  check("3d: Dark sky is opaque again", doc3d.querySelector(".cfd3d-stage").dataset.sky === "" && skyClear() === 1);
+  // Save image: the view as a PNG with its sky (corner pixel), at the canvas's size, named after case and field.
+  const corner = () => win3d.eval("(() => { const c = imageCanvas(); return [c.width === canvas.width && c.height === canvas.height, ...c.getContext('2d').getImageData(1, 1, 1, 1).data.slice(0, 3)].join(','); })()");
+  check("3d: Save image is available once a case is shown", !doc3d.getElementById("save-image").disabled);
+  check("3d: saved picture of the dark view", corner() === "true,14,18,23", corner());
+  skySelect.value = "sunset"; skySelect.dispatchEvent(new win3d.Event("change"));
+  const nearColour = (value, rgb) => { const [same, ...got] = value.split(","); return same === "true" && got.every((c, i) => Math.abs(c - rgb[i]) <= 3); };
+  check("3d: saved picture shows the neon sunset sky (its top colour, not brightened)", nearColour(corner(), [22, 10, 51]), corner());
+  skySelect.value = ""; skySelect.dispatchEvent(new win3d.Event("change"));
+  const saved = [];
+  const realClick = win3d.HTMLAnchorElement.prototype.click;
+  win3d.HTMLAnchorElement.prototype.click = function () { saved.push(this.download); };
+  doc3d.getElementById("save-image").click();
+  await waitFor(() => saved.length, 5000);
+  win3d.HTMLAnchorElement.prototype.click = realClick;
+  check("3d: Save image downloads a PNG named after case and field", /^.+_[A-Za-z ]+\.png$/.test(saved[0] ?? "") && !/[\\/:*?"<>|]/.test(saved[0]), saved[0]);
   paletteSelect.value = "viridis"; paletteSelect.dispatchEvent(new win3d.Event("change"));
   const palette = win3d.eval("(() => { draw(); return gl.getError() + ' ' + paletteTable().length + ' ' + localStorage.getItem('homo-cfd-3d-palette-v1'); })()");
   const legendBar = doc3d.querySelector("#legend div").style.background;

@@ -10052,3 +10052,80 @@ Final response (verbatim):
 
 - `git fetch`: HEAD, origin/night-2026-10-02 and origin/master all at 00194fe; licence-key scan of the diff: nothing. `git commit` 91e553e, pushed to both branches.
 - `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: build OK (bundled Python 3.14.8 loads HoMo CFD, zip 12.6 MB); 0 new, 6 changed; compared byte for byte; no `__pycache__`. SVN commit left to the user. This entry committed and pushed separately.
+
+## 2026-12-05 — More improvements? (question)
+
+### User messages (verbatim)
+
+> any more improvement?
+
+### Contributor responses
+
+Final response (summary of the verbatim answer; full wording in the session transcript):
+
+> 1. Version warning when page and running server differ ("HoMo CFD was updated, restart it"); would have explained the earlier "Invalid case name."
+> 2. Fritz storage use on the cluster page from the same status check, warning before a new simulation when nearly full (vault soft limit about 1,050 GB, counted twice) [U: the read-only command that reports it still to be found].
+> 3. Lines of equal lap time in Downforce vs drag from one HoMo LTS ClA × CdA sweep (one MATLAB run; ask first).
+> 4. "Settings from file…" in New simulation on Fritz, for HoMo LTS's lap states.
+> 5. Housekeeping: `STATUS.md` header date still 2026-10-06.
+> Recommendation: 1 first, then 2. Asked which.
+
+### Work record
+
+- No files changed besides this log; no tests needed.
+
+## 2026-12-05 — Neon look for the 3D viewer
+
+### User messages (verbatim)
+
+> nahh...leave these. let's do something interesting. i want some post processing that looks like new gta6 game themes
+
+### Contributor responses
+
+Final response (verbatim):
+
+> The 3D viewer now has a neon look, inspired by the new GTA's Vice City sunsets (only the colour mood: no logos, game assets or names in the app).
+>
+> - **Palette → "Neon" group:** **Neon sunset** (deep purple → magenta → hot pink → orange → gold), **Neon night** (navy → cyan → violet → pink) and **Ocean drive** (teal → sand → pink, sand in the middle; nice for Cp).
+> - **Sky** (new, next to Palette): **Dark** as before, **Neon sunset** (purple → pink → orange → gold gradient behind the car) or **Neon night** (dark sky with a pink-violet glow from below).
+> - Both are remembered.
+>
+> On 1018_V4K_a1 with Neon night, the night sky, Velocity and Auto range, the streamlines glow cyan to pink over the dark car.
+>
+> Tip: with Cp, press **Auto range**. At the default −5…1, almost the whole car sits in the orange end of the palette.
+>
+> Reload the 3D viewer to get it. Tests: 115 unit tests and 231 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/3d-viewer.js`: palettes `neonsunset`, `neonnight`, `oceandrive` (group "Neon"), optgroup added; Sky (`SKY_KEY`, `applySky()`, `data-sky` on the stage, clear alpha 0 when a sky is chosen). `web/3d-viewer.html`: Sky select. `web/3d-viewer.css`: sunset and night gradients.
+- Tests: `picker-mode.html` palette count/groups (14, 7+4+3) and 2 Sky checks. Screenshots on 1018_V4K_a1 (headless Chrome, laptop GPU) with both looks.
+- Docs: `CHANGELOG.md`, `tests/README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 231/231 checks passed.
+
+## 2026-12-05 — Save image in the 3D viewer
+
+### User messages (verbatim)
+
+> add image export option in 3d view
+
+### Contributor responses
+
+Final response (verbatim):
+
+> The 3D viewer has a **Save image** button next to Reset view. It saves the view as a PNG, exactly as you see it (sky, car, streamlines), with the colour legend at the bottom and the case and field as a caption top left. The file is named like `1018_V4K_a1_PressureCoefficient.png` and lands in your Downloads. The axes cross and the floating boxes (coefficients, value under the mouse) are left out.
+>
+> The picture has the size of the view on screen; a bigger window gives a bigger picture.
+>
+> Found along the way: with a Neon sky, the view added a faint dark grey on top of the sky, which washed it out a little, on screen too. Fixed.
+>
+> Reload the 3D viewer to get it. Tests: 115 unit tests and 235 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/3d-viewer.js`: `SKIES` (one source for the sky gradients; `applySky()` sets the stage background from them, the CSS rules removed), `imageCanvas()` (sky, WebGL view, legend bar and labels at their on-screen positions, caption), `saveImage()` (PNG download, file name without forbidden characters), button enabled with the view; clear colour transparent black when a sky is shown. `web/3d-viewer.html`: Save image button. `web/3d-viewer.css`: sky rules removed.
+- Bug found by the new pixel check: clearing to (.055,.07,.09, 0) with premultiplied alpha added the grey to the sky (22,10,51 → 37,28,75). Fixed by clearing to (0,0,0,0).
+- Tests: `picker-mode.html` 4 checks (available, dark view, sunset sky pixel within 3, download name); a duplicate `const near` in the page broke it once (renamed `nearColour`).
+- Real result: 1018_V4K_a1, Neon sunset, Cp, streamlines → 1482 × 619 px PNG with caption and legend.
+- Docs: `CHANGELOG.md`, `tests/README.md`, `docs/APP_README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 235/235 checks passed.

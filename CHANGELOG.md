@@ -3,6 +3,16 @@
 User-visible changes, newest first. Detailed reasoning lives in
 `CHAT_HISTORY.md`; decisions in `DECISIONS.md`.
 
+## 2026-12-05
+
+### Added
+- **3D viewer: Save image.** Saves the view as a PNG, as on screen (sky, car, streamlines) with the colour legend and the case and field as caption, named `<case>_<field>.png`. The axes cross and the floating boxes are left out.
+- **3D viewer: neon look.** Three palettes in a new "Neon" group (Neon sunset, Neon night, Ocean drive with sand in the middle) and a **Sky** choice for the background: Dark, Neon sunset or Neon night. Remembered.
+
+### Changed
+- 3D viewer: with a Neon sky, the view's background is fully transparent (before, a dark grey was added on top of the sky and washed it out slightly).
+- Messages no longer assume CFD-Tool (results folder, WinSCP, key).
+
 ## 2026-11-04
 
 ### Added

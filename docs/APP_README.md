@@ -62,7 +62,8 @@ this folder, in `%APPDATA%\HoMo-CFD`, so updates keep them.
   simulation with 3D data from its **Simulation** list; field, palette, view;
   streamlines (choose how many and where they start), vortices and surface flow
   (tick them; they start off). Point at the car or a streamline to read the value
-  there; the box at the top right shows the case's coefficients.
+  there; the box at the top right shows the case's coefficients. **Save image**
+  saves the view as a PNG.
 - **Cluster** (bottom of the sidebar): connect to Fritz through your WinSCP saved
   session. Then **Simulations on Fritz** shows every case's state with Download
   and Start (tick several cases and **Download selected** to fetch them one after
