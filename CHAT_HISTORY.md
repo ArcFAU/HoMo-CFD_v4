@@ -10030,3 +10030,25 @@ Final response (verbatim):
 - Read: `serve.py` (`cfd_tool_working_dir`, `find_working_dir`, `cfd_folders`), user-visible "CFD-Tool" strings in `web/app.js`, `serve.py`, `cluster.py`.
 - Changed wording (no behaviour change): `web/app.js` (download hint, cluster intro, WinSCP missing), `serve.py` (WinSCP hint, download error), `cluster.py` (password hint).
 - Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 229/229 checks passed.
+
+## 2026-12-05 — Push and SVN update (download queue, Own speed, Downforce vs drag tools)
+
+### User messages (verbatim)
+
+> push it and update svn
+
+### Contributor responses
+
+Final response (verbatim):
+
+> Both done.
+>
+> - **Git:** commit `91e553e` pushed to `night-2026-10-02` and `master`: the download queue, Own speed, the Downforce vs drag tools, the cluster-page and taskbar fixes, Monitor comparison open by default, and the wording without CFD-Tool. This log entry follows as a small second commit.
+> - **SVN folder:** 6 changed files (cluster.py, serve.py, README.md, web\app.js, web\styles.css, web\3d-viewer.js), all identical to the project. **Your step:** **SVN Commit…** in TortoiseSVN.
+>
+> Teammates get it after quitting HoMo CFD (⏻) and **SVN Update**. Download selected and Results on Fritz with Own speed need the restarted server, so restart your own HoMo CFD too if it has been running.
+
+### Work record
+
+- `git fetch`: HEAD, origin/night-2026-10-02 and origin/master all at 00194fe; licence-key scan of the diff: nothing. `git commit` 91e553e, pushed to both branches.
+- `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: build OK (bundled Python 3.14.8 loads HoMo CFD, zip 12.6 MB); 0 new, 6 changed; compared byte for byte; no `__pycache__`. SVN commit left to the user. This entry committed and pushed separately.
