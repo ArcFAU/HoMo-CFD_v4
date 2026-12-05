@@ -46,11 +46,14 @@ this folder, in `%APPDATA%\HoMo-CFD`, so updates keep them.
 ## Using it
 
 - **Results table:** every simulation's final coefficients, with Downforce [N] and
-  Drag [N] at the speed you set above the table. Click a column header to sort;
+  Drag [N] at the speed you set above the table (tick **Own speed** to use each
+  simulation's own speed from its Settings, e.g. for a speed sweep). Click a column header to sort;
   ☆ before a name highlights its row; **Δ vs reference** shows differences to one
   simulation; **Customize columns** renames, hides and reorders columns (drag them
   by the grip). **Monitor comparison** below shows one column as bars, or all
-  simulations as **Downforce vs drag** with lines of constant L/D.
+  simulations as **Downforce vs drag** with lines of constant L/D and the best
+  designs joined; choose the axes, colour by a column, connect sweeps, drag a box
+  to zoom, click a dot to star it.
 - **Results tree** (left): section images (comparison window for up to 4 cases),
   pressure plots, 3D scene pictures, **Residuals** (residuals, CzA and CxA from
   the solver log; compare up to 4 simulations) and **3D-data · 3D viewer** for
@@ -62,7 +65,8 @@ this folder, in `%APPDATA%\HoMo-CFD`, so updates keep them.
   there; the box at the top right shows the case's coefficients.
 - **Cluster** (bottom of the sidebar): connect to Fritz through your WinSCP saved
   session. Then **Simulations on Fritz** shows every case's state with Download
-  and Start, **Results on Fritz** shows their coefficients before downloading, and
+  and Start (tick several cases and **Download selected** to fetch them one after
+  another), **Results on Fritz** shows their coefficients before downloading, and
   **New simulation on Fritz** creates a case from the template, optionally with
   new CAD files (they replace the front wing, undertray, … by their names; see
   `starccm/README.md`).

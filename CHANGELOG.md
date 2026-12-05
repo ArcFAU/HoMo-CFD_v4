@@ -3,9 +3,27 @@
 User-visible changes, newest first. Detailed reasoning lives in
 `CHAT_HISTORY.md`; decisions in `DECISIONS.md`.
 
+## 2026-11-04
+
+### Added
+- **Downforce vs drag, much more:**
+  - **Best designs:** the designs none of the others beats (no other has more downforce for less drag) are joined by a line and listed; hover says so too.
+  - **Colour** the dots by any column (e.g. CzA Front(%) for balance, Speed, L/D): light = high, with the range in the legend.
+  - **X and Y**: any two columns (e.g. CzA FW over CzA RW, or Downforce over Speed with Own speed). L/D lines and best designs are shown for Drag/Downforce.
+  - **Connect sweeps:** simulations whose names differ only in a trailing number (1103_SPD30 … SPD110) are joined in number order.
+  - **Zoom:** drag a box over the chart; **Reset zoom** returns.
+  - **Click a dot** to star it, the same as ☆ in the table.
+  - The choices are remembered.
+
 ## 2026-11-03
 
 ### Added
+- **Own speed** next to Speed and ρ above the results table: each simulation's Downforce [N] and Drag [N] at the speed it was simulated at (Vehicle State/Velocity in its Settings), with a **Speed [km/h]** column; for speed sweeps. Off: all at the table speed as before. Also used by Results on Fritz (the speed comes with the status check, no extra login), Downforce vs drag and the 3D viewer's coefficient box. A case without a speed in its Settings gets no force rather than a wrong one.
+- **Monitor comparison is open by default** (before: only with up to 8 simulations). Closing it is remembered.
+- Cluster page: a very long case name no longer widens the Case column of both tables for every row; it ends in … and shows in full on hover.
+- Cluster page: a stalled case's state reads "… · probably stopped" (the reason on hover), so it no longer widens the State column.
+- HoMo CFD's window gets its own taskbar button instead of sharing one with HoMo LTS (it opens `/index.html`: the browser names app windows by host and path, not port).
+- **Download several cases from Fritz:** tick them in **Simulations on Fritz** (or tick the box in the Case header for all that can be downloaded) and press **Download selected**. They download one after another, one WinSCP login each; a Download pressed while another runs now waits in the queue instead of being refused. Queued rows show their place ("Queued (2 of 5)") with **Remove**; **Cancel** on the running one also empties the queue. HoMo checks Fritz again only once the whole queue is through.
 - **HoMo CFD opens in its own window**, like HoMo LTS: Edge or Chrome app mode, without tabs or address bar (a browser tab if neither is installed). `serve.py --app`; the start script and the shortcuts use it. `Create desktop shortcut.bat` now also puts **HoMo CFD** in the Start menu, to pin it to the taskbar. Older shortcuts still open a tab until the script is run again.
 - **Monitor comparison: Downforce vs drag.** Next to **Bars**, a chart with one dot per simulation (Downforce [N] over Drag [N] at the table's speed) and dashed lines of constant L/D: up and to the left is better, designs on one line only trade drag for downforce. Rows starred in the table are gold and named (also live), the Δ view's reference has a ring, and hovering a dot shows its forces, L/D, CzA and CxA. The choice is remembered. Idea taken from HoMo LTS's ClA × CdA map; HoMo LTS itself is unchanged.
 

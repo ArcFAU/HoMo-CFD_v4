@@ -52,6 +52,9 @@ FINAL_VALUES = {
     "caseB": [1000, 0.48, -3.5, -1.2, -1.5, -1.0, 0.1, 0.1, -1.4, -0.35, -0.2, -0.55, -0.2, -0.1],
 }
 
+# Simulated speed in km/h (Settings: Vehicle State/Velocity).
+CASE_SPEEDS = {"caseA": 50.0, "caseB": 70.0}
+
 # EnSight per-element field values of Frontwing: (tria3 cell 1, tria3 cell 2, quad4 cell).
 ENSIGHT_FIELDS = {
     "CpX": (-2.25, 0.5, 1.125),
@@ -218,6 +221,8 @@ def write_case(case_dir, name):
     rows.append(",".join(str(value) for value in final))
     (plots / "Coefficients_49.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
     (plots / "DONE").write_text("", encoding="utf-8")
+    # The case's vehicle state, as the team's Settings write it; the speed (km/h) is used for "Own speed".
+    (case_dir / "Settings").write_text(f"Vehicle State/FRH : 35.0\nVehicle State/Velocity : {CASE_SPEEDS[name]}\n", encoding="utf-8")
 
     write_solver_log(case_dir / "resTAURANtS.o4100", name)
     if name == "caseA":

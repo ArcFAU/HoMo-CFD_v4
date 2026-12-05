@@ -105,7 +105,14 @@ runTests(async () => {
 
   // Monitor comparison: Bars, or Downforce vs drag (a dot per simulation, constant-L/D lines); the star highlights a dot too.
   const monitorCard = () => doc.querySelector(".monitor-chart-card");
+  check("Monitor comparison is open by default", monitorCard().open === true);
+  monitorCard().open = false;
+  await waitFor(() => app.contentWindow.localStorage.getItem("homo-cfd-monitor-chart-open-v1") === "closed", 3000);
+  [...doc.querySelectorAll(".table-mode-switch button")].find((button) => button.textContent === "Δ vs reference").click();
+  [...doc.querySelectorAll(".table-mode-switch button")].find((button) => button.textContent === "Values").click();
+  check("closing it is remembered when the table is drawn again", monitorCard().open === false);
   monitorCard().open = true;
+  await waitFor(() => app.contentWindow.localStorage.getItem("homo-cfd-monitor-chart-open-v1") === "open", 3000);
   monitorCard().querySelector('[data-mode="tradeoff"]').click();
   const tradeoffDots = () => [...doc.querySelectorAll(".tradeoff-dot")];
   check("Downforce vs drag: a dot per simulation with constant-L/D lines; the chart stays open", tradeoffDots().length === 2 &&
@@ -119,8 +126,40 @@ runTests(async () => {
   const dotBox = caseBDot.querySelector("circle").getBoundingClientRect();
   doc.querySelector(".tradeoff-chart").dispatchEvent(new PointerEvent("pointermove", { clientX: dotBox.left + dotBox.width / 2, clientY: dotBox.top + dotBox.height / 2, bubbles: true }));
   const tradeoffTip = doc.querySelector(".tradeoff-plot .residual-tooltip");
-  check("hovering a dot shows its forces and L/D", !tradeoffTip.hidden && tradeoffTip.textContent ===
-    `caseBDownforce ${(3.5 * dynamicPressure(60)).toFixed(1)} N · Drag ${(1.4 * dynamicPressure(60)).toFixed(1)} NL/D 2.50 · CzA -3.500 · CxA -1.400`, tradeoffTip.textContent);
+  check("hovering a dot shows its numbers and L/D", !tradeoffTip.hidden && tradeoffTip.textContent.startsWith(
+    `caseBDrag [N] ${(1.4 * dynamicPressure(60)).toFixed(1)} · Downforce [N] ${(3.5 * dynamicPressure(60)).toFixed(1)}L/D 2.50`), tradeoffTip.textContent);
+  // Best designs: none of the others has more downforce for less drag (fixture: caseB has more of both, so both are best).
+  check("best designs joined and listed", doc.querySelectorAll(".tradeoff-dot.best").length === 2 && doc.querySelector(".tradeoff-best") &&
+    /Best designs \(2\)/.test(doc.querySelector(".tradeoff-legend").textContent), doc.querySelector(".tradeoff-legend").textContent);
+  // Clicking a dot stars it, as the star in the table does.
+  const tradeoffSvg = () => doc.querySelector(".tradeoff-chart");
+  const pointAt = (type, x, y) => tradeoffSvg().dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 9, clientX: x, clientY: y }));
+  const dotCentre = (name) => { const box = tradeoffDots().find((dot) => dot.dataset.path.startsWith(`${name}/`)).querySelector("circle").getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
+  pointAt("pointerdown", ...dotCentre("caseA")); pointAt("pointerup", ...dotCentre("caseA"));
+  check("clicking a dot stars its simulation (table row too)", tableRow("caseA")?.classList.contains("highlighted-row") &&
+    tradeoffDots().find((dot) => dot.dataset.path.startsWith("caseA/")).classList.contains("highlighted"));
+  pointAt("pointerdown", ...dotCentre("caseA")); pointAt("pointerup", ...dotCentre("caseA"));
+  check("clicking again removes the star", !tableRow("caseA")?.classList.contains("highlighted-row"));
+  // Colour by a third column: a light-to-dark scale with its range in the legend.
+  const tradeoffOption = (key) => doc.querySelector(`.tradeoff-controls [data-option="${key}"]`);
+  const chooseOption = (key, text) => { const select = tradeoffOption(key); select.value = [...select.options].find((option) => option.textContent === text).value; select.dispatchEvent(new Event("change")); };
+  chooseOption("color", "CzA Front(%)");
+  check("colour by a column: dots coloured, scale in the legend", tradeoffDots().every((dot) => dot.querySelector("circle").style.fill) &&
+    /CzA Front\(%\) 0\.450.*0\.480/.test(doc.querySelector(".tradeoff-legend").textContent), doc.querySelector(".tradeoff-legend").textContent);
+  // Drag a box to zoom; Reset zoom brings the whole chart back.
+  const svgBox = tradeoffSvg().getBoundingClientRect();
+  pointAt("pointerdown", svgBox.left + svgBox.width * 0.3, svgBox.top + svgBox.height * 0.2);
+  pointAt("pointermove", svgBox.left + svgBox.width * 0.6, svgBox.top + svgBox.height * 0.6);
+  pointAt("pointerup", svgBox.left + svgBox.width * 0.6, svgBox.top + svgBox.height * 0.6);
+  const resetZoom = doc.querySelector(".tradeoff-controls button");
+  check("dragging a box zooms in", !resetZoom.hidden && tradeoffDots().length === 2);
+  resetZoom.click();
+  check("Reset zoom", doc.querySelector(".tradeoff-controls button").hidden);
+  // Other axes: no L/D lines or best designs there.
+  chooseOption("x", "CxA"); chooseOption("y", "CzA");
+  check("other axes: CzA over CxA, without L/D lines or best designs", !doc.querySelector(".tradeoff-ld-line") && !doc.querySelector(".tradeoff-best") &&
+    tradeoffOption("best").closest("label").hidden && /CzA/.test(doc.querySelector(".tradeoff-chart").getAttribute("aria-label")));
+  chooseOption("x", "Drag [N]"); chooseOption("y", "Downforce [N]"); chooseOption("color", "None");
   monitorCard().querySelector('[data-mode="bars"]').click();
   check("back to Bars", !!monitorCard().querySelector(".monitor-chart-controls select") && !doc.querySelector(".tradeoff-dot"));
 
@@ -167,6 +206,27 @@ runTests(async () => {
   check("invalid speed is rejected", !speed.validity.valid && cellFor(doc, "caseA", "Downforce [N]") === (3.2 * dynamicPressure(100)).toFixed(1), cellFor(doc, "caseA", "Downforce [N]"));
   speed.value = "60";
   speed.dispatchEvent(new app.contentWindow.Event("change"));
+
+  // Own speed: each simulation's forces at the speed in its Settings (fixture: caseA 50, caseB 70 km/h).
+  const ownSpeed = doc.getElementById("force-own-speed");
+  check("Own speed is off at first", ownSpeed && !ownSpeed.checked && !headerCells(doc).includes("Speed [km/h]"));
+  ownSpeed.click();
+  await waitFor(() => headerCells(doc).includes("Speed [km/h]"), 5000);
+  check("Own speed: a Speed column and forces at each case's own speed", headerCells(doc).slice(1, 5).join("|") === "Iteration|Speed [km/h]|Downforce [N]|Drag [N]" &&
+    cellFor(doc, "caseA", "Speed [km/h]") === "50.0" && cellFor(doc, "caseA", "Downforce [N]") === (3.2 * dynamicPressure(50)).toFixed(1) &&
+    cellFor(doc, "caseB", "Downforce [N]") === (3.5 * dynamicPressure(70)).toFixed(1) && cellFor(doc, "caseB", "L/D") === "2.50" && speed.disabled &&
+    /each simulation's own speed/.test([...doc.querySelectorAll(".data-table th.derived-column")].find((th) => th.textContent === "Downforce [N]")?.title ?? ""),
+    `${cellFor(doc, "caseA", "Downforce [N]")} / ${cellFor(doc, "caseB", "Downforce [N]")}`);
+  const fritzSpeed = app.contentWindow.eval(`(() => { const table = document.createElement("table");
+    renderClusterResults(table, [{ name: "x", results: { headers: ["Iteration", "CzA Monitor: CzA Monitor", "CxA Monitor: CxA Monitor"], values: ["1000", "-5", "-2"], speedKmh: 80 } },
+      { name: "y", results: { headers: ["Iteration", "CzA Monitor: CzA Monitor"], values: ["1000", "-5"], speedKmh: null } }]);
+    return [...table.rows].map((row) => [...row.cells].slice(0, 6).map((td) => td.textContent).join("|")).join(" / "); })()`);
+  check("Results on Fritz with Own speed: the case's speed from Fritz, no force without one", fritzSpeed ===
+    `Case|Iteration|Speed [km/h]|CzA|CxA|L/D / x|1000|80.0|-5.000|-2.000|2.50 / y|1000||-5.000||`, fritzSpeed);
+  ownSpeed.click();
+  await waitFor(() => !headerCells(doc).includes("Speed [km/h]"), 5000);
+  check("unticking: all at the table speed again", cellFor(doc, "caseA", "Downforce [N]") === (3.2 * dynamicPressure(60)).toFixed(1) && !speed.disabled &&
+    JSON.parse(app.contentWindow.localStorage.getItem("homo-cfd-force-settings-v1") || "{}").ownSpeed === false);
 
   // Sorting rows: a header click sorts ascending, again descending, a third time back to the original order.
   const sortBy = (label) => [...doc.querySelectorAll(".data-table thead .sort-button")].find((button) => button.textContent === label).click();
@@ -360,6 +420,19 @@ runTests(async () => {
     clusterRow("caseC")?.querySelector("button")?.textContent === "Reload results", clusterRow("caseC")?.textContent);
   const afterList = await (await fetch("/api/list?path=")).json();
   check("downloaded case is in finished", afterList.some((entry) => entry.name === "caseC"), afterList.map((entry) => entry.name).join(","));
+  // Several at once: tick boxes only for cases that can be downloaded now; they download one after another.
+  const ticks = () => [...doc.querySelectorAll(".cluster-table tbody .cluster-select")].map((box) => box.closest("tr").dataset.case);
+  check("tick boxes for the downloadable cases only", ticks().join(",") === "caseG,caseE" && clusterRow("caseG").cells[0].textContent === "caseG", ticks().join(","));
+  const selectButton = doc.getElementById("cluster-download-selected");
+  clusterRow("caseG").querySelector(".cluster-select").click();
+  clusterRow("caseE").querySelector(".cluster-select").click();
+  check("Download selected counts the ticked cases", selectButton.textContent === "Download selected (2)" && !selectButton.disabled &&
+    doc.querySelector(".cluster-select-all")?.checked, selectButton.textContent);
+  selectButton.click();
+  await waitFor(() => ["caseG", "caseE"].every((name) => /Downloaded/.test(clusterRow(name)?.cells[4].textContent ?? "")), 20000);
+  const queuedList = await (await fetch("/api/list?path=")).json();
+  check("both ticked cases downloaded to finished, one after another", ["caseE", "caseG"].every((name) => queuedList.some((entry) => entry.name === name)) &&
+    selectButton.disabled && !doc.querySelector(".cluster-table tbody .cluster-select"), queuedList.map((entry) => entry.name).join(","));
 
   // Steps 3-4: job session, Start, new simulation (fake WinSCP; confirmations accepted).
   const confirmed = [];
@@ -424,9 +497,9 @@ runTests(async () => {
   await waitFor(() => again.contentDocument?.querySelector(".data-table tbody tr"), 60000);
   const shownFirst = rowNames(again.contentDocument).join(",");
   await waitFor(() => rowNames(again.contentDocument).includes("caseZ"), 20000);
-  // (Earlier checks download caseC into finished, so the fresh scan finds it too.)
+  // (Earlier checks download caseC, caseE and caseG into finished, so the fresh scan finds them too.)
   check("a new start shows the saved listing at once, then the case added since", shownFirst === "caseA,caseB" &&
-    rowNames(again.contentDocument).join(",") === "caseA,caseB,caseC,caseZ", `${shownFirst} → ${rowNames(again.contentDocument).join(",")}`);
+    rowNames(again.contentDocument).join(",") === "caseA,caseB,caseC,caseE,caseG,caseZ", `${shownFirst} → ${rowNames(again.contentDocument).join(",")}`);
   await fetch("/__fs/remove-case");
 });
 </script></body></html>

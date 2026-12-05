@@ -35,6 +35,9 @@ STATUS_OUTPUT = "\n".join([
     'HOMOCSV|caseC|h|"Iteration","CzA Monitor: CzA Monitor","CxA Monitor: CxA Monitor",'
     '"CzA Frontwing Monitor: CzA Frontwing Monitor","CxA Frontwing Monitor: CxA Frontwing Monitor"\r',
     "HOMOCSV|caseC|r|1000.0,-5.0,-2.0,-1.8,-0.3\r",
+    "HOMOCSV|caseC|v|Vehicle State/Velocity : 80.0\r",
+    "HOMOCSV|caseD|v|",                                   # no Settings
+
     'HOMOCSV|caseD|h|"Iteration","CzA Monitor: CzA Monitor"',
     'HOMOCSV|caseD|r|"Iteration","CzA Monitor: CzA Monitor"',
 ])
@@ -258,6 +261,8 @@ class StatusTests(unittest.TestCase):
         results = cluster.parse_results(STATUS_OUTPUT + "\nHOMOCSV|caseX|z|bad\nHOMOCSV|broken")
         self.assertEqual(list(results), ["caseC"], "only cases with a data row")
         self.assertEqual(results["caseC"]["values"], ["1000.0", "-5.0", "-2.0", "-1.8", "-0.3"])
+        self.assertEqual(results["caseC"]["speedKmh"], 80.0, "the Velocity line of the case's Settings")
+        self.assertIn('echo "HOMOCSV|$d|v|$(grep -m 1 "^Vehicle State/Velocity" "$d/Settings" 2>/dev/null)"', cluster.case_status_command())
         self.assertEqual(results["caseC"]["headers"][1], "CzA Monitor: CzA Monitor")
         self.assertIn("plots/Coefficients*.csv", cluster.case_status_command())
         self.assertEqual([case["name"] for case in cases], ["caseD", "caseG", "caseC", "caseA", "caseE", "bad/name", "caseF"])

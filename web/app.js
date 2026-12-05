@@ -215,6 +215,9 @@ async function buildFolderNode(handle, path = "", isSection = false, sceneImageC
     node.csvFiles.push(...folder.csvFiles);
   }
   node.isCase = node.folders.some((folder) => folder.isSection);
+  // The case's Settings (vehicle state): CSVs below this folder without a nearer one get it.
+  const settings = entries.find((child) => child.kind === "file" && child.name === "Settings");
+  if (settings) node.csvFiles.forEach((file) => { file.settingsHandle ??= settings; });
   node.folders.sort((a, b) => naturalOrder.compare(a.name, b.name));
   node.files.sort((a, b) => naturalOrder.compare(a.name, b.name));
   node.csvFiles.sort((a, b) => naturalOrder.compare(a.path, b.path));
@@ -452,7 +455,7 @@ function renderCsvWorkspaceHeader() {
   const forceSettings = document.createElement("div");
   forceSettings.className = "force-settings";
   forceSettings.title = "Speed and air density used for Downforce [N] and Drag [N]: F = ½ · ρ · v² · (−CzA or −CxA)";
-  forceSettings.append(forceSettingInput("Speed", "km/h", "speedKmh"), forceSettingInput("ρ", "kg/m³", "density"));
+  forceSettings.append(forceSettingInput("Speed", "km/h", "speedKmh"), forceSettingInput("ρ", "kg/m³", "density"), ownSpeedToggle());
   el.summary.replaceChildren(heading, count, filter, customize, comparisonMode, referenceSelect, forceSettings, pressureButton);
   updateCoefficientViewControls();
   el.panels.replaceChildren(Object.assign(document.createElement("div"), {
@@ -1042,6 +1045,7 @@ function readForceSettings() {
     return {
       speedKmh: validForceSetting(saved.speedKmh) ? saved.speedKmh : DEFAULT_FORCE_SETTINGS.speedKmh,
       density: validForceSetting(saved.density) ? saved.density : DEFAULT_FORCE_SETTINGS.density,
+      ownSpeed: saved.ownSpeed === true,
     };
   } catch {
     return { ...DEFAULT_FORCE_SETTINGS };
@@ -1053,8 +1057,21 @@ function dynamicPressure({ speedKmh, density }) {
   return 0.5 * density * speed * speed;
 }
 
+// The speed the forces of one simulation use: its own (from its Settings) with Own speed ticked, else the table's.
+// NaN when Own speed is ticked but its Settings have no speed: no force then, rather than a wrong one.
+function forceSpeed(data) {
+  if (!browserState.forceSettings.ownSpeed) return browserState.forceSettings.speedKmh;
+  return Number.isFinite(data?.speedKmh) ? data.speedKmh : NaN;
+}
+
 function forceColumnNote(name, coefficient, meaning) {
   const settings = browserState.forceSettings;
+  if (settings.ownSpeed) {
+    return `${name} = ½ · ρ · v² · (−${coefficient}), where ${coefficient} is the ${meaning} coefficient × reference area ` +
+      `(negative ${coefficient} is ${meaning}, so higher means more ${meaning}). v = each simulation's own speed ` +
+      `(Vehicle State/Velocity in its Settings, shown under ${SPEED_COLUMN}) and ρ = ${settings.density} kg/m³: the force ` +
+      "the car has at the speed it was simulated at. Untick Own speed to compare all at one speed.";
+  }
   return `${name} = ½ · ρ · v² · (−${coefficient}), where ${coefficient} is the ${meaning} coefficient × reference area ` +
     `(negative ${coefficient} is ${meaning}, so higher means more ${meaning}). v = ${settings.speedKmh} km/h ` +
     `(${(settings.speedKmh / 3.6).toFixed(2)} m/s) and ρ = ${settings.density} kg/m³, so ½ · ρ · v² = ${dynamicPressure(settings).toFixed(1)} Pa. ` +
@@ -1070,6 +1087,7 @@ function forceSettingInput(labelText, unit, key) {
   input.step = "any";
   input.value = String(browserState.forceSettings[key]);
   input.dataset.forceSetting = key;
+  input.disabled = key === "speedKmh" && browserState.forceSettings.ownSpeed;
   input.setAttribute("aria-label", `${labelText} (${unit})`);
   input.addEventListener("change", () => {
     const value = Number(input.value);
@@ -1090,13 +1108,34 @@ function forceSettingInput(labelText, unit, key) {
   return label;
 }
 
+// "Own speed": each simulation's forces at the speed it was simulated at (its Settings), not the table's.
+const SPEED_COLUMN = "Speed [km/h]";
+
+function ownSpeedToggle() {
+  const label = document.createElement("label");
+  label.className = "force-setting own-speed";
+  label.title = "Forces of each simulation at its own speed (Vehicle State/Velocity in its Settings) instead of the speed here";
+  const box = Object.assign(document.createElement("input"), { type: "checkbox", id: "force-own-speed", checked: browserState.forceSettings.ownSpeed });
+  box.addEventListener("change", () => {
+    browserState.forceSettings = { ...browserState.forceSettings, ownSpeed: box.checked };
+    try {
+      localStorage.setItem(FORCE_SETTINGS_KEY, JSON.stringify(browserState.forceSettings));
+    } catch {}
+    const speed = document.querySelector('input[data-force-setting="speedKmh"]');
+    if (speed) speed.disabled = box.checked;
+    if (browserState.coefficientRows.length) renderCsvTables(browserState.coefficientRows);
+  });
+  label.append(box, "Own speed");
+  return label;
+}
+
 // Adds the computed columns right after Iteration, from the total monitors
-// of the final row. Done at render time (not in the cached CSV rows) so speed
-// and density can change.
+// of the final row (with Own speed, first the simulation's speed). Done at render
+// time (not in the cached CSV rows) so speed and density can change.
 function withComputedColumns(data) {
   const row = data.rows[data.rows.length - 1];
   if (!row) return data;
-  const pressure = dynamicPressure(browserState.forceSettings);
+  const pressure = dynamicPressure({ speedKmh: forceSpeed(data), density: browserState.forceSettings.density });
   const monitor = {};
   data.headers.forEach((header, index) => {
     const kind = classifyHeader(header);
@@ -1105,6 +1144,11 @@ function withComputedColumns(data) {
   const headers = [...data.headers];
   const values = [...row];
   let insertAt = data.headers.findIndex((header) => /^iteration$/i.test(header)) + 1;
+  if (browserState.forceSettings.ownSpeed) {
+    headers.splice(insertAt, 0, SPEED_COLUMN);
+    values.splice(insertAt, 0, Number.isFinite(data.speedKmh) ? String(data.speedKmh) : "");
+    insertAt++;
+  }
   COMPUTED_COLUMNS.forEach((column) => {
     if (!column.sources.every((source) => source in monitor)) return;
     const value = column.value(monitor, pressure);
@@ -1115,21 +1159,23 @@ function withComputedColumns(data) {
   return { ...data, headers, rows: [...data.rows.slice(0, -1), values] };
 }
 
-// Forces get one decimal, L/D two; coefficients keep three.
+// Forces and speeds get one decimal, L/D two; coefficients keep three.
 function valueDecimals(header) {
+  if (header === SPEED_COLUMN) return 1;
   return COMPUTED_COLUMNS.find((column) => column.header === header)?.decimals ?? 3;
 }
 
 async function loadCsvTable(file) {
   if (browserState.csvCache.has(file.handle)) return browserState.csvCache.get(file.handle);
   const loading = (async () => {
-    const csv = await file.handle.getFile();
+    const coefficients = /^coefficients.*\.csv$/i.test(file.name);
+    const [csv, speedKmh] = await Promise.all([file.handle.getFile(), coefficients ? settingsSpeed(file.settingsHandle) : null]);
     const rows = parseCsv(await csv.text());
     if (!rows.length) return { name: file.name, path: file.path, headers: [], rows: [] };
     const headers = rows.shift().map((value, index) => value || `Column ${index + 1}`);
-    if (/^coefficients.*\.csv$/i.test(file.name)) {
-      if (!rows.length) return { name: file.name, path: file.path, headers, rows: [] };
-      return { name: file.name, path: file.path, headers, rows: [rows[rows.length - 1]] };
+    if (coefficients) {
+      if (!rows.length) return { name: file.name, path: file.path, headers, rows: [], speedKmh };
+      return { name: file.name, path: file.path, headers, rows: [rows[rows.length - 1]], speedKmh };
     }
     return { name: file.name, path: file.path, headers, rows };
   })();
@@ -1139,6 +1185,18 @@ async function loadCsvTable(file) {
   } catch (err) {
     browserState.csvCache.delete(file.handle);
     return { name: file.name, path: file.path, error: err?.message || "Could not read CSV" };
+  }
+}
+
+// The simulated speed in km/h from a case's Settings ("Vehicle State/Velocity : 50.0"), or null.
+async function settingsSpeed(handle) {
+  if (!handle) return null;
+  try {
+    const text = await (await handle.getFile()).text();
+    const value = Number(text.match(/^Vehicle State\/Velocity\s*:\s*(\S+)/m)?.[1]);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
   }
 }
 
@@ -1286,6 +1344,16 @@ function renderCsvTables(coefficientRows) {
 
 const MONITOR_CHART_MODE_KEY = "homo-cfd-monitor-chart-mode-v1";
 
+const MONITOR_CHART_OPEN_KEY = "homo-cfd-monitor-chart-open-v1";
+
+function readMonitorChartOpen() {
+  try {
+    return localStorage.getItem(MONITOR_CHART_OPEN_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+
 function readMonitorChartMode() {
   try {
     return localStorage.getItem(MONITOR_CHART_MODE_KEY) === "tradeoff" ? "tradeoff" : "bars";
@@ -1298,7 +1366,13 @@ function renderMonitorChart(coefficientRows, referenceRow, keepOpen = false) {
   const columns = browserState.columnHeaders.filter((header) => !/^iteration$/i.test(header));
   const chart = document.createElement("details");
   chart.className = "monitor-chart-card";
-  chart.open = coefficientRows.length <= 8;
+  // Open by default; closing it is remembered, so redrawing the table (sorting, filtering) keeps it closed.
+  chart.open = readMonitorChartOpen();
+  chart.addEventListener("toggle", () => {
+    try {
+      localStorage.setItem(MONITOR_CHART_OPEN_KEY, chart.open ? "open" : "closed");
+    } catch {}
+  });
   const title = document.createElement("summary");
   title.textContent = "Monitor comparison";
   chart.appendChild(title);
@@ -1421,123 +1495,295 @@ function drawMonitorChart(coefficientRows, header, referenceRow) {
   return svg;
 }
 
-// Downforce vs drag: every simulation as a dot (Downforce [N] over Drag [N] at the table's speed), with dashed
-// lines of constant L/D through the origin: up and to the left is better; designs on one line only trade drag
-// for downforce. Highlighted rows (★) are gold and named; in the Δ view the reference has a ring. Hover a dot
-// for its numbers.
+// Downforce vs drag (the aero map of the designs): every simulation as a dot. By default Downforce [N] over
+// Drag [N] at the table's speed, with dashed lines of constant L/D through the origin (up and to the left is
+// better; designs on one line only trade drag for downforce) and the best designs joined: none of the others
+// has more downforce for less drag. Any two columns can be the axes; dots can be coloured by a third (light =
+// high); a sweep (names that differ only in a trailing number, e.g. 1103_SPD30 … SPD110) can be joined in
+// order. Drag a box to zoom; click a dot to star it (as ☆ in the table: gold and named). Hover for numbers.
+const TRADEOFF_KEY = "homo-cfd-tradeoff-v1";
+// Sequential blues for the dark panel, low → high (dataviz palette steps 600 … 100).
+const SEQUENTIAL_BLUES = ["#184f95", "#1c5cab", "#256abf", "#2a78d6", "#3987e5", "#5598e7", "#6da7ec", "#86b6ef", "#9ec5f4", "#b7d3f6", "#cde2fb"];
+
+function readTradeoffOptions() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(TRADEOFF_KEY) || "{}") || {};
+  } catch {}
+  return { x: typeof saved.x === "string" ? saved.x : "Drag [N]", y: typeof saved.y === "string" ? saved.y : "Downforce [N]",
+    color: typeof saved.color === "string" ? saved.color : "", best: saved.best !== false, connect: saved.connect === true };
+}
+
+function rampColor(t) {
+  const at = Math.min(1, Math.max(0, t)) * (SEQUENTIAL_BLUES.length - 1), low = Math.floor(at), high = Math.min(low + 1, SEQUENTIAL_BLUES.length - 1);
+  const rgb = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  const [a, b] = [rgb(SEQUENTIAL_BLUES[low]), rgb(SEQUENTIAL_BLUES[high])];
+  return `rgb(${a.map((value, index) => Math.round(value + (b[index] - value) * (at - low))).join(",")})`;
+}
+
+// Indices of the designs no other beats: no other has at least as much downforce for at most as much drag.
+function bestDesigns(points) {
+  const order = points.map((point, index) => index).sort((a, b) => points[a].x - points[b].x || points[b].y - points[a].y);
+  const best = [];
+  let most = -Infinity;
+  order.forEach((index) => {
+    if (points[index].y > most) { best.push(index); most = points[index].y; }
+  });
+  return best;
+}
+
+// Sweeps: names that differ only in a trailing number (1103_SPD30, 1103_SPD35, …), three or more, in number order.
+function sweepsOf(points) {
+  const groups = new Map();
+  points.forEach((point, index) => {
+    const match = point.name.match(/^(.*\D)(\d+(?:\.\d+)?)$/);
+    if (!match) return;
+    if (!groups.has(match[1])) groups.set(match[1], []);
+    groups.get(match[1]).push({ index, number: Number(match[2]) });
+  });
+  return [...groups].filter(([, members]) => members.length >= 3)
+    .map(([stem, members]) => ({ stem, members: members.sort((a, b) => a.number - b.number).map((member) => member.index) }));
+}
+
 function drawTradeoffChart(coefficientRows, referenceRow) {
   const namespace = "http://www.w3.org/2000/svg";
-  const width = 960, height = 440, left = 70, right = 24, top = 16, bottom = 46;
-  const plotWidth = width - left - right, plotHeight = height - top - bottom;
-  const highlights = readHighlights();
-  const points = coefficientRows.map((data) => ({
-    data, name: simulationNameFromCsvPath(data.path),
-    downforce: coefficientValue(data, "Downforce [N]"), drag: coefficientValue(data, "Drag [N]"),
-  })).filter((point) => Number.isFinite(point.downforce) && Number.isFinite(point.drag));
-  const wrap = document.createElement("div");
-  wrap.className = "tradeoff-wrap";
-  if (!points.length) {
-    wrap.appendChild(Object.assign(document.createElement("p"), { className: "hint", textContent: "No simulation has both Downforce [N] and Drag [N]." }));
-    return wrap;
-  }
-  const span = (values) => {
-    const low = Math.min(...values), high = Math.max(...values), pad = Math.max((high - low) * 0.12, Math.abs(high) * 0.02, 1);
-    const ticks = createTicks(low - pad, high + pad, 8);
-    return { low: Math.min(low - pad, ticks[0]), high: Math.max(high + pad, ticks[ticks.length - 1]), ticks };
+  const options = readTradeoffOptions();
+  const headers = browserState.columnHeaders.filter((header) => !/^iteration$/i.test(header));
+  const labels = Object.fromEntries(orderedColumnDefinitions(headers).map((column) => [column.key, column.label]));
+  const label = (header) => labels[header] ?? header;
+  if (!headers.includes(options.x)) options.x = headers.includes("Drag [N]") ? "Drag [N]" : headers[0];
+  if (!headers.includes(options.y)) options.y = headers.includes("Downforce [N]") ? "Downforce [N]" : headers[1] ?? headers[0];
+  if (options.color && !headers.includes(options.color)) options.color = "";
+  const save = () => {
+    try {
+      localStorage.setItem(TRADEOFF_KEY, JSON.stringify(options));
+    } catch {}
   };
-  const force = (value) => String(Number(value.toFixed(1)));  // forces in N, never as 1.2e+3
-  const xs = span(points.map((point) => point.drag)), ys = span(points.map((point) => point.downforce));
-  const x = (value) => left + (value - xs.low) / (xs.high - xs.low) * plotWidth;
-  const y = (value) => top + (ys.high - value) / (ys.high - ys.low) * plotHeight;
   const element = (tag, attributes, text) => {
     const node = document.createElementNS(namespace, tag);
     Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const svg = element("svg", { class: "monitor-chart tradeoff-chart", viewBox: `0 0 ${width} ${height}`, role: "img",
-    "aria-label": `Downforce over drag at ${browserState.forceSettings.speedKmh} km/h for ${points.length} simulations, with lines of constant L/D` });
-  xs.ticks.forEach((tick) => {
-    svg.appendChild(element("line", { class: "monitor-grid-line", x1: x(tick), x2: x(tick), y1: top, y2: top + plotHeight }));
-    svg.appendChild(element("text", { class: "monitor-tick-label", x: x(tick), y: top + plotHeight + 16, "text-anchor": "middle" }, force(tick)));
-  });
-  ys.ticks.forEach((tick) => {
-    svg.appendChild(element("line", { class: "monitor-grid-line", x1: left, x2: left + plotWidth, y1: y(tick), y2: y(tick) }));
-    svg.appendChild(element("text", { class: "monitor-tick-label", x: left - 8, y: y(tick) + 4, "text-anchor": "end" }, force(tick)));
-  });
-  svg.appendChild(element("text", { class: "monitor-tick-label", x: left + plotWidth / 2, y: height - 6, "text-anchor": "middle" },
-    `Drag [N] at ${browserState.forceSettings.speedKmh} km/h`));
-  svg.appendChild(element("text", { class: "monitor-tick-label", x: 14, y: top + plotHeight / 2, "text-anchor": "middle",
-    transform: `rotate(-90 14 ${top + plotHeight / 2})` }, "Downforce [N]"));
 
-  // Constant L/D: downforce = L/D × drag, drawn where it crosses the plot; labelled at its upper end.
-  const ratios = points.map((point) => point.downforce / point.drag);
-  createTicks(Math.min(...ratios) * 0.9, Math.max(...ratios) * 1.1, 6).filter((ratio) => ratio > 0).forEach((ratio) => {
-    const start = Math.max(xs.low, ys.low / ratio), end = Math.min(xs.high, ys.high / ratio);
-    if (!(end > start)) return;
-    svg.appendChild(element("line", { class: "tradeoff-ld-line", x1: x(start), y1: y(ratio * start), x2: x(end), y2: y(ratio * end) }));
-    const atTop = ratio * end >= ys.high - 1e-9;
-    svg.appendChild(element("text", { class: "tradeoff-ld-label", x: x(end) + (atTop ? 4 : -4), y: y(ratio * end) + (atTop ? 12 : -5),
-      "text-anchor": atTop ? "start" : "end" }, `L/D ${formatTick(ratio)}`));
-  });
-
-  const dots = points.map((point) => {
-    const highlighted = highlights.has(point.data.path), reference = referenceRow && point.data.path === referenceRow.path;
-    const group = element("g", { class: `tradeoff-dot${highlighted ? " highlighted" : ""}${reference ? " reference" : ""}` });
-    group.dataset.path = point.data.path;
-    if (reference) group.appendChild(element("circle", { class: "tradeoff-reference-ring", cx: x(point.drag), cy: y(point.downforce), r: 9 }));
-    group.appendChild(element("circle", { cx: x(point.drag), cy: y(point.downforce), r: highlighted ? 6 : 5 }));
-    if (highlighted || reference) {
-      group.appendChild(element("text", { class: "tradeoff-name", x: x(point.drag) + 10, y: y(point.downforce) - 8 }, point.name));
-    }
-    svg.appendChild(group);
-    return { point, cx: x(point.drag), cy: y(point.downforce) };
-  });
-
+  const wrap = document.createElement("div");
+  wrap.className = "tradeoff-wrap";
+  const controls = document.createElement("div");
+  controls.className = "tradeoff-controls";
+  const choice = (text, key, values) => {
+    const select = document.createElement("select");
+    select.dataset.option = key;
+    select.setAttribute("aria-label", text);
+    values.forEach(([value, name]) => select.add(new Option(name, value)));
+    select.value = options[key];
+    select.addEventListener("change", () => { options[key] = select.value; zoom = null; save(); redraw(); });
+    const box = document.createElement("label");
+    box.append(text, select);
+    return box;
+  };
+  const tick = (text, key, title) => {
+    const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: options[key] });
+    box.dataset.option = key;
+    box.addEventListener("change", () => { options[key] = box.checked; save(); redraw(); });
+    const holder = document.createElement("label");
+    holder.title = title;
+    holder.append(box, text);
+    return holder;
+  };
+  const columnChoices = headers.map((header) => [header, label(header)]);
+  const resetZoom = Object.assign(document.createElement("button"), { type: "button", className: "small-control", textContent: "Reset zoom", hidden: true });
+  resetZoom.addEventListener("click", () => { zoom = null; redraw(); });
+  const bestBox = tick("Best designs", "best", "Joins the designs none of the others beats: none has more downforce for less drag");
+  controls.append(choice("X", "x", columnChoices), choice("Y", "y", columnChoices),
+    choice("Colour", "color", [["", "None"], ...columnChoices]), bestBox,
+    tick("Connect sweeps", "connect", "Joins simulations whose names differ only in a trailing number (e.g. 1103_SPD30 … SPD110), in number order"),
+    resetZoom);
   const legend = document.createElement("ul");
   legend.className = "residual-legend tradeoff-legend";
-  const legendItem = (className, text) => {
-    const item = document.createElement("li");
-    item.append(Object.assign(document.createElement("span"), { className }), text);
-    legend.appendChild(item);
-  };
-  legendItem("tradeoff-key", "Simulation");
-  legendItem("tradeoff-key highlighted", "Highlighted (★ in the table)");
-  if (referenceRow) legendItem("tradeoff-key reference", "Reference");
-  legendItem("tradeoff-key ld", "Constant L/D: up and to the left is better");
-
-  const tooltip = Object.assign(document.createElement("div"), { className: "residual-tooltip" });
-  tooltip.hidden = true;
-  const hover = (event) => {
-    const box = svg.getBoundingClientRect();
-    const px = (event.clientX - box.left) * width / box.width, py = (event.clientY - box.top) * height / box.height;
-    let best = null, nearest = 18 * 18;
-    dots.forEach((dot) => {
-      const distance = (dot.cx - px) ** 2 + (dot.cy - py) ** 2;
-      if (distance < nearest) { nearest = distance; best = dot; }
-    });
-    if (!best) { tooltip.hidden = true; return; }
-    const { point } = best, cz = coefficientValue(point.data, classifiedHeader(point.data, "CzA")), cx = coefficientValue(point.data, classifiedHeader(point.data, "CxA"));
-    tooltip.replaceChildren(cell("strong", point.name), cell("div", `Downforce ${point.downforce.toFixed(1)} N · Drag ${point.drag.toFixed(1)} N`),
-      cell("div", `L/D ${(point.downforce / point.drag).toFixed(2)}${cz !== null && cx !== null ? ` · CzA ${cz.toFixed(3)} · CxA ${cx.toFixed(3)}` : ""}`));
-    const scale = box.width / width, flip = best.cx > width * 0.66;
-    tooltip.style.left = `${best.cx * scale + (flip ? -14 : 14)}px`;
-    tooltip.style.transform = flip ? "translateX(-100%)" : "";
-    tooltip.style.top = `${best.cy * scale - 10}px`;
-    tooltip.hidden = false;
-  };
-  svg.addEventListener("pointermove", hover);
-  svg.addEventListener("pointerleave", () => { tooltip.hidden = true; });
   const plot = document.createElement("div");
   plot.className = "tradeoff-plot";
-  plot.append(svg, tooltip);
-  wrap.append(legend, plot);
-  return wrap;
-}
+  wrap.append(controls, legend, plot);
+  let zoom = null;  // { x0, x1, y0, y1 } in data units while zoomed
 
-// The data's first column header that classifyHeader names `kind` (e.g. the total "CzA"), or "".
-function classifiedHeader(data, kind) {
-  return data.headers.find((header) => classifyHeader(header) === kind) ?? "";
+  const redraw = () => {
+    const width = 960, height = 440, left = 70, right = 24, top = 16, bottom = 46;
+    const plotWidth = width - left - right, plotHeight = height - top - bottom;
+    const forces = options.x === "Drag [N]" && options.y === "Downforce [N]";
+    bestBox.hidden = !forces;
+    resetZoom.hidden = !zoom;
+    const highlights = readHighlights();
+    const points = coefficientRows.map((data) => ({
+      data, name: simulationNameFromCsvPath(data.path),
+      x: coefficientValue(data, options.x), y: coefficientValue(data, options.y),
+      c: options.color ? coefficientValue(data, options.color) : null,
+    })).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+    legend.replaceChildren();
+    if (!points.length) {
+      plot.replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: `No simulation has both ${label(options.x)} and ${label(options.y)}.` }));
+      return;
+    }
+    const span = (values, zoomed) => {
+      if (zoomed) return { low: zoomed[0], high: zoomed[1], ticks: createTicks(zoomed[0], zoomed[1], 8) };
+      const low = Math.min(...values), high = Math.max(...values), pad = Math.max((high - low) * 0.12, Math.abs(high) * 0.02, 1e-6);
+      const ticks = createTicks(low - pad, high + pad, 8);
+      return { low: Math.min(low - pad, ticks[0]), high: Math.max(high + pad, ticks[ticks.length - 1]), ticks };
+    };
+    const xs = span(points.map((point) => point.x), zoom && [zoom.x0, zoom.x1]);
+    const ys = span(points.map((point) => point.y), zoom && [zoom.y0, zoom.y1]);
+    const x = (value) => left + (value - xs.low) / (xs.high - xs.low) * plotWidth;
+    const y = (value) => top + (ys.high - value) / (ys.high - ys.low) * plotHeight;
+    const number = (value) => String(Number(value.toFixed(Math.abs(value) >= 100 ? 1 : 4)));  // ticks; never 1.2e+3
+    const shown = (header, value) => value.toFixed(valueDecimals(header));  // as in the table
+    const speedNote = browserState.forceSettings.ownSpeed ? " at each simulation's own speed" : ` at ${browserState.forceSettings.speedKmh} km/h`;
+    const axisLabel = (header) => label(header) + (/\[N\]$/.test(header) ? speedNote : "");
+    const svg = element("svg", { class: "monitor-chart tradeoff-chart", viewBox: `0 0 ${width} ${height}`, role: "img",
+      "aria-label": `${label(options.y)} over ${label(options.x)} for ${points.length} simulations` });
+    const clipId = `tradeoff-clip-${++lineChart.count}`;
+    const clip = element("clipPath", { id: clipId });
+    clip.appendChild(element("rect", { x: left, y: top, width: plotWidth, height: plotHeight }));
+    svg.appendChild(clip);
+    const inside = element("g", { "clip-path": `url(#${clipId})` });
+    xs.ticks.forEach((value) => {
+      svg.appendChild(element("line", { class: "monitor-grid-line", x1: x(value), x2: x(value), y1: top, y2: top + plotHeight }));
+      svg.appendChild(element("text", { class: "monitor-tick-label", x: x(value), y: top + plotHeight + 16, "text-anchor": "middle" }, number(value)));
+    });
+    ys.ticks.forEach((value) => {
+      svg.appendChild(element("line", { class: "monitor-grid-line", x1: left, x2: left + plotWidth, y1: y(value), y2: y(value) }));
+      svg.appendChild(element("text", { class: "monitor-tick-label", x: left - 8, y: y(value) + 4, "text-anchor": "end" }, number(value)));
+    });
+    svg.appendChild(element("text", { class: "monitor-tick-label", x: left + plotWidth / 2, y: height - 6, "text-anchor": "middle" }, axisLabel(options.x)));
+    svg.appendChild(element("text", { class: "monitor-tick-label", x: 14, y: top + plotHeight / 2, "text-anchor": "middle",
+      transform: `rotate(-90 14 ${top + plotHeight / 2})` }, axisLabel(options.y)));
+    svg.appendChild(inside);
+
+    if (forces) {
+      // Constant L/D: downforce = L/D × drag, drawn where it crosses the plot; labelled at its upper end.
+      const ratios = points.map((point) => point.y / point.x).filter((ratio) => ratio > 0);
+      if (ratios.length) createTicks(Math.min(...ratios) * 0.9, Math.max(...ratios) * 1.1, 6).filter((ratio) => ratio > 0).forEach((ratio) => {
+        const start = Math.max(xs.low, ys.low / ratio), end = Math.min(xs.high, ys.high / ratio);
+        if (!(end > start)) return;
+        inside.appendChild(element("line", { class: "tradeoff-ld-line", x1: x(start), y1: y(ratio * start), x2: x(end), y2: y(ratio * end) }));
+        const atTop = ratio * end >= ys.high - 1e-9;
+        svg.appendChild(element("text", { class: "tradeoff-ld-label", x: x(end) + (atTop ? 4 : -4), y: y(ratio * end) + (atTop ? 12 : -5),
+          "text-anchor": atTop ? "start" : "end" }, `L/D ${formatTick(ratio)}`));
+      });
+    }
+    const sweeps = options.connect ? sweepsOf(points) : [];
+    sweeps.forEach(({ stem, members }) => {
+      inside.appendChild(element("polyline", { class: "tradeoff-sweep", points: members.map((index) => `${x(points[index].x)},${y(points[index].y)}`).join(" ") }));
+      const last = points[members[members.length - 1]];
+      inside.appendChild(element("text", { class: "tradeoff-sweep-label", x: x(last.x) + 8, y: y(last.y) + 14 }, `${stem}…`));
+    });
+    const best = forces && options.best ? bestDesigns(points) : [];
+    if (best.length > 1) {
+      inside.appendChild(element("polyline", { class: "tradeoff-best", points: best.map((index) => `${x(points[index].x)},${y(points[index].y)}`).join(" ") }));
+    }
+    const bestSet = new Set(best);
+
+    const colours = points.map((point) => point.c).filter(Number.isFinite);
+    const [cLow, cHigh] = colours.length ? [Math.min(...colours), Math.max(...colours)] : [0, 1];
+    const dots = points.map((point, index) => {
+      const highlighted = highlights.has(point.data.path), reference = referenceRow && point.data.path === referenceRow.path;
+      const group = element("g", { class: `tradeoff-dot${highlighted ? " highlighted" : ""}${reference ? " reference" : ""}${bestSet.has(index) ? " best" : ""}` });
+      group.dataset.path = point.data.path;
+      if (reference) group.appendChild(element("circle", { class: "tradeoff-reference-ring", cx: x(point.x), cy: y(point.y), r: 9 }));
+      const circle = element("circle", { cx: x(point.x), cy: y(point.y), r: highlighted ? 6 : 5 });
+      if (options.color) circle.style.fill = Number.isFinite(point.c) ? rampColor(cHigh > cLow ? (point.c - cLow) / (cHigh - cLow) : 0.5) : "#56657a";
+      group.appendChild(circle);
+      if (highlighted || reference) group.appendChild(element("text", { class: "tradeoff-name", x: x(point.x) + 10, y: y(point.y) - 8 }, point.name));
+      inside.appendChild(group);
+      return { point, cx: x(point.x), cy: y(point.y), best: bestSet.has(index) };
+    });
+
+    // Legend: what the marks mean (and the colour scale).
+    const legendItem = (className, text) => {
+      const item = document.createElement("li");
+      item.append(Object.assign(document.createElement("span"), { className }), text);
+      legend.appendChild(item);
+    };
+    if (options.color) {
+      const item = document.createElement("li");
+      const scale = Object.assign(document.createElement("span"), { className: "tradeoff-gradient" });
+      scale.style.background = `linear-gradient(90deg, ${SEQUENTIAL_BLUES.join(", ")})`;
+      item.append(`${label(options.color)} ${shown(options.color, cLow)}`, scale, shown(options.color, cHigh));
+      legend.appendChild(item);
+    } else {
+      legendItem("tradeoff-key", "Simulation");
+    }
+    legendItem("tradeoff-key highlighted", "Highlighted (★ in the table, or click a dot)");
+    if (referenceRow) legendItem("tradeoff-key reference", "Reference");
+    if (best.length > 1) legendItem("tradeoff-key best", `Best designs (${best.length}): none of the others has more downforce for less drag`);
+    if (forces) legendItem("tradeoff-key ld", "Constant L/D: up and to the left is better");
+    if (sweeps.length) legendItem("tradeoff-key sweep", `Sweeps: ${sweeps.map((sweep) => `${sweep.stem}… (${sweep.members.length})`).join(", ")}`);
+
+    // Hover: the nearest dot's numbers. Drag on the plot: zoom to the box. Click a dot: star it.
+    const tooltip = Object.assign(document.createElement("div"), { className: "residual-tooltip" });
+    tooltip.hidden = true;
+    const box = element("rect", { class: "tradeoff-zoom-box", visibility: "hidden" });
+    svg.appendChild(box);
+    const toPlot = (event) => {
+      const rect = svg.getBoundingClientRect();
+      return [(event.clientX - rect.left) * width / rect.width, (event.clientY - rect.top) * height / rect.height, rect];
+    };
+    const nearest = (px, py) => {
+      let found = null, distance = 18 * 18;
+      dots.forEach((dot) => {
+        const d = (dot.cx - px) ** 2 + (dot.cy - py) ** 2;
+        if (d < distance) { distance = d; found = dot; }
+      });
+      return found;
+    };
+    let drag = null;
+    svg.addEventListener("pointermove", (event) => {
+      const [px, py, rect] = toPlot(event);
+      if (drag) {
+        drag.moved ||= Math.abs(px - drag.px) > 4 || Math.abs(py - drag.py) > 4;
+        Object.entries({ x: Math.min(px, drag.px), y: Math.min(py, drag.py), width: Math.abs(px - drag.px), height: Math.abs(py - drag.py) })
+          .forEach(([key, value]) => box.setAttribute(key, String(value)));
+        box.setAttribute("visibility", drag.moved ? "visible" : "hidden");
+        tooltip.hidden = true;
+        return;
+      }
+      const dot = nearest(px, py);
+      if (!dot) { tooltip.hidden = true; return; }
+      const { point } = dot;
+      const lines = [cell("strong", point.name), cell("div", `${label(options.x)} ${shown(options.x, point.x)} · ${label(options.y)} ${shown(options.y, point.y)}`)];
+      if (forces) lines.push(cell("div", `L/D ${(point.y / point.x).toFixed(2)}`));
+      if (options.color) lines.push(cell("div", `${label(options.color)} ${Number.isFinite(point.c) ? shown(options.color, point.c) : "–"}`));
+      if (dot.best) lines.push(cell("div", "Best design: none of the others has more downforce for less drag"));
+      tooltip.replaceChildren(...lines);
+      const scale = rect.width / width, flip = dot.cx > width * 0.66;
+      tooltip.style.left = `${dot.cx * scale + (flip ? -14 : 14)}px`;
+      tooltip.style.transform = flip ? "translateX(-100%)" : "";
+      tooltip.style.top = `${dot.cy * scale - 10}px`;
+      tooltip.hidden = false;
+    });
+    svg.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+    svg.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const [px, py] = toPlot(event);
+      drag = { px, py, moved: false, dot: nearest(px, py) };
+      try {
+        svg.setPointerCapture(event.pointerId);
+      } catch {}
+    });
+    svg.addEventListener("pointerup", (event) => {
+      if (!drag) return;
+      const [px, py] = toPlot(event), start = drag;
+      drag = null;
+      box.setAttribute("visibility", "hidden");
+      if (!start.moved) {
+        if (start.dot) setHighlight(start.dot.point.data.path, !readHighlights().has(start.dot.point.data.path));
+        return;
+      }
+      const value = (sx, sy) => [xs.low + (sx - left) / plotWidth * (xs.high - xs.low), ys.high - (sy - top) / plotHeight * (ys.high - ys.low)];
+      const [ax, ay] = value(Math.min(px, start.px), Math.max(py, start.py)), [bx, by] = value(Math.max(px, start.px), Math.min(py, start.py));
+      if (bx - ax > 0 && by - ay > 0) { zoom = { x0: ax, x1: bx, y0: ay, y1: by }; redraw(); }
+    });
+    plot.replaceChildren(svg, tooltip);
+  };
+  redraw();
+  return wrap;
 }
 
 // Rows the user highlighted (star before the name), by coefficient file path; remembered per browser.
@@ -1558,24 +1804,31 @@ function highlightToggle(path, row) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "row-highlight";
-  const show = (on) => {
-    row.classList.toggle("highlighted-row", on);
-    button.setAttribute("aria-pressed", String(on));
-    button.title = on ? "Remove the highlight" : "Highlight this row";
-  };
+  button.dataset.path = path;
   button.setAttribute("aria-label", `Highlight ${simulationNameFromCsvPath(path)}`);
-  show(readHighlights().has(path));
-  button.addEventListener("click", () => {
-    const highlights = readHighlights();
-    const on = !highlights.has(path);
-    if (on) highlights.add(path); else highlights.delete(path);
-    try {
-      localStorage.setItem(HIGHLIGHT_KEY, JSON.stringify([...highlights]));
-    } catch {}
-    show(on);
-    document.querySelectorAll(".tradeoff-dot").forEach((dot) => { if (dot.dataset.path === path) markTradeoffDot(dot, on); });
-  });
+  showRowHighlight(button, row, readHighlights().has(path));
+  button.addEventListener("click", () => setHighlight(path, !readHighlights().has(path)));
   return button;
+}
+
+function showRowHighlight(button, row, on) {
+  row.classList.toggle("highlighted-row", on);
+  button.setAttribute("aria-pressed", String(on));
+  button.title = on ? "Remove the highlight" : "Highlight this row";
+}
+
+// Star or unstar a simulation (from the table or a dot of Downforce vs drag): remembered, and the table row
+// and the dot follow at once.
+function setHighlight(path, on) {
+  const highlights = readHighlights();
+  if (on) highlights.add(path); else highlights.delete(path);
+  try {
+    localStorage.setItem(HIGHLIGHT_KEY, JSON.stringify([...highlights]));
+  } catch {}
+  document.querySelectorAll(".row-highlight").forEach((button) => {
+    if (button.dataset.path === path) showRowHighlight(button, button.closest("tr"), on);
+  });
+  document.querySelectorAll(".tradeoff-dot").forEach((dot) => { if (dot.dataset.path === path) markTradeoffDot(dot, on); });
 }
 
 // A dot of the Downforce vs drag chart follows its row's star: gold and named while highlighted.
@@ -2434,10 +2687,12 @@ const CLUSTER_RESULT_COLUMNS = ["Iteration", "CzA", "CxA", "L/D", "Downforce [N]
   "CzA FW", "CxA FW", "CzA UT", "CxA UT", "CzA RW", "CxA RW"];
 
 function renderClusterResults(table, cases) {
+  // With Own speed, each case's speed (from its Settings on Fritz) follows Iteration.
+  const columns = browserState.forceSettings.ownSpeed ? ["Iteration", SPEED_COLUMN, ...CLUSTER_RESULT_COLUMNS.slice(1)] : CLUSTER_RESULT_COLUMNS;
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   headRow.appendChild(cell("th", "Case"));
-  CLUSTER_RESULT_COLUMNS.forEach((title) => {
+  columns.forEach((title) => {
     const th = cell("th", title);
     const derived = derivedAeroColumn(title);
     if (derived) {
@@ -2449,16 +2704,17 @@ function renderClusterResults(table, cases) {
   head.appendChild(headRow);
   const body = document.createElement("tbody");
   cases.filter((item) => item.results).forEach((item) => {
-    const data = withComputedColumns({ path: item.name, headers: item.results.headers, rows: [item.results.values] });
+    const data = withComputedColumns({ path: item.name, headers: item.results.headers, rows: [item.results.values],
+      speedKmh: item.results.speedKmh ?? null });
     const values = {};
     data.headers.forEach((header, index) => {
-      const key = /^iteration$/i.test(header) ? "Iteration" : CLUSTER_RESULT_COLUMNS.includes(header) ? header : classifyHeader(header);
+      const key = /^iteration$/i.test(header) ? "Iteration" : columns.includes(header) ? header : classifyHeader(header);
       if (key && !(key in values)) values[key] = data.rows[0][index];
     });
     const row = document.createElement("tr");
     row.dataset.case = item.name;
-    row.appendChild(cell("td", item.name));
-    CLUSTER_RESULT_COLUMNS.forEach((title) => row.appendChild(cell("td", formatCoefficientValue(title, values[title] ?? ""))));
+    row.appendChild(Object.assign(cell("td", item.name), { title: item.name }));
+    columns.forEach((title) => row.appendChild(cell("td", formatCoefficientValue(title, values[title] ?? ""))));
     body.appendChild(row);
   });
   table.replaceChildren(head, body);
@@ -2484,7 +2740,11 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
   includeSimBox.type = "checkbox";
   includeSimBox.id = "cluster-include-sim";
   includeSim.append(includeSimBox, " Also download .sim files (10–20 GB each)");
-  header.append(title, refreshButton, checked, includeSim);
+  // Several cases at once: tick them, then Download selected; they download one after another.
+  const downloadSelected = Object.assign(document.createElement("button"), { type: "button", className: "small-control",
+    id: "cluster-download-selected", textContent: "Download selected", disabled: true,
+    title: "Downloads the ticked cases one after another (one WinSCP login each)" });
+  header.append(title, refreshButton, checked, includeSim, downloadSelected);
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent = "The state comes from each case's job files on Fritz: plots/DONE when the solver has finished, and the post-processing " +
@@ -2522,6 +2782,29 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
   let lastResult = null;
   let pollTimer = null;
   let notice = null;  // message to keep after the next refresh
+  const selected = new Set();  // ticked case names
+  const active = (download) => download?.state === "running" || download?.state === "queued";
+  // A case that a Download button would start now (not on its way, not in finished, post-processing done).
+  const queueable = (item) => lastResult?.canDownload && item.downloadable && !active(item.download) &&
+    item.download?.state !== "done" && item.local !== "finished" && !(item.state === "prepared" && item.local !== "partial") &&
+    (item.state === "ready" || item.state === "post-failed" || item.stale || item.local === "partial");
+  const updateSelection = () => {
+    [...selected].forEach((name) => { if (!lastResult?.cases.some((item) => item.name === name && queueable(item))) selected.delete(name); });
+    downloadSelected.disabled = !selected.size;
+    downloadSelected.textContent = selected.size ? `Download selected (${selected.size})` : "Download selected";
+  };
+  downloadSelected.addEventListener("click", async () => {
+    downloadSelected.disabled = true;
+    try {
+      await postServerJson("cluster/download", { cases: [...selected], includeSim: includeSimBox.checked });
+      selected.clear();
+      showStatus("", "");
+      pollDownloads();
+    } catch (err) {
+      showStatus(err?.message || "Could not start the downloads.", "error");
+      updateSelection();
+    }
+  });
   const showStatus = (text, kind) => {
     status.textContent = text;
     status.className = `cluster-status ${kind}`;
@@ -2555,13 +2838,15 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
       return td;
     }
     const download = item.download;
-    if (download?.state === "running") {
-      const total = download.filesTotal ?? "…";
-      td.append(`Downloading ${download.filesDone} / ${total} files `);
+    if (active(download)) {
+      const queued = download.state === "queued";
+      td.append(queued ? `Queued (${download.position ?? "…"} of ${download.queued ?? "…"}) `
+        : `Downloading ${download.filesDone} / ${download.filesTotal ?? "…"} files `);
       const cancel = document.createElement("button");
       cancel.type = "button";
       cancel.className = "small-control";
-      cancel.textContent = "Cancel";
+      cancel.textContent = queued ? "Remove" : "Cancel";
+      cancel.title = queued ? "Take this case out of the queue" : "Stop this download and the ones waiting after it";
       cancel.addEventListener("click", async () => {
         cancel.disabled = true;
         try {
@@ -2617,15 +2902,43 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
     ["Case", "State", "Last job log", "On this computer", ""].forEach((label) => headRow.appendChild(cell("th", label)));
+    updateSelection();
+    const choosable = result.cases.filter(queueable);
+    if (choosable.length) {
+      // Tick all cases that can be downloaded now (or none).
+      const all = Object.assign(document.createElement("input"), { type: "checkbox", className: "cluster-select-all",
+        checked: choosable.every((item) => selected.has(item.name)) });
+      all.setAttribute("aria-label", "Tick all cases that can be downloaded");
+      all.addEventListener("change", () => {
+        choosable.forEach((item) => (all.checked ? selected.add(item.name) : selected.delete(item.name)));
+        render();
+      });
+      headRow.firstChild.prepend(all);
+    }
     head.appendChild(headRow);
     const body = document.createElement("tbody");
     result.cases.forEach((item) => {
       const row = document.createElement("tr");
       row.dataset.case = item.name;
-      row.appendChild(cell("td", item.name));
+      const name = Object.assign(cell("td", item.name), { title: item.name });
+      if (queueable(item)) {
+        const tick = Object.assign(document.createElement("input"), { type: "checkbox", className: "cluster-select", checked: selected.has(item.name) });
+        tick.setAttribute("aria-label", `Download ${item.name}`);
+        tick.addEventListener("change", () => {
+          if (tick.checked) selected.add(item.name); else selected.delete(item.name);
+          updateSelection();
+          render();
+        });
+        name.prepend(tick);
+      }
+      row.appendChild(name);
       const state = cell("td", CLUSTER_STATES[item.state] ?? item.state);
       state.className = `cluster-state cluster-state-${item.state}${item.stale ? " cluster-stale" : ""}`;
-      if (item.stale && !item.jobs?.length) state.append(" · probably stopped (no job log update for over 12 h)");
+      // Short in the table (a long note widens the column for every row); the reason on hover.
+      if (item.stale && !item.jobs?.length) {
+        state.append(" · probably stopped");
+        state.title = "No job log update for over 12 h: the job has probably stopped.";
+      }
       state.append(jobDescription(item));
       row.appendChild(state);
       row.appendChild(cell("td", item.lastLog ? timeAgo(item.lastLog) : "—"));
@@ -2637,7 +2950,7 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
     renderClusterResults(resultsTable, result.cases);
     results.hidden = !resultsTable.tBodies[0]?.rows.length;
     if (!result.canDownload) {
-      showStatus("To download, set the working directory to the CFD-Tool folder that contains finished and inProgress.", "hint");
+      showStatus("To download, set the working directory to your results folder with the folders finished and inProgress inside.", "hint");
     }
   };
 
@@ -2651,11 +2964,12 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
       lastResult.cases.forEach((item) => {
         const download = downloads[item.name];
         if (!download) return;
-        if (item.download?.state === "running" && download.state !== "running") changed = true;
+        if (active(item.download) && !active(download)) changed = true;
         item.download = download;
-        running ||= download.state === "running";
+        running ||= active(download);
       });
       render();
+      // Check Fritz again (a login) only once the whole queue is through, not after every case.
       if (running) pollTimer = setTimeout(pollDownloads, 2000);
       else if (changed) refresh();
     } catch {
@@ -2680,7 +2994,7 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
       showStatus(...(notice ?? ["", ""]));
       notice = null;
       render();
-      if (result.cases.some((item) => item.download?.state === "running")) pollDownloads();
+      if (result.cases.some((item) => active(item.download))) pollDownloads();
     } catch (err) {
       showStatus(err?.message || "Could not check Fritz.", "error");
     } finally {
@@ -2949,7 +3263,7 @@ async function showClusterSettings() {
   const title = document.createElement("h1");
   title.textContent = "Fritz cluster";
   const intro = document.createElement("p");
-  intro.textContent = "HoMo CFD connects to Fritz through WinSCP, like CFD-Tool. Choose the WinSCP saved session you use for Fritz: " +
+  intro.textContent = "HoMo CFD connects to Fritz through WinSCP. Choose the WinSCP saved session you use for Fritz: " +
     "it holds your host, user name and key, and HoMo CFD only remembers the session's name. Both settings are saved for your user " +
     "account on this computer. Testing only logs in and shows the folder; nothing is uploaded, started or deleted.";
   card.append(title, intro);
@@ -2969,7 +3283,7 @@ async function showClusterSettings() {
   winscp.className = config.winscp ? "hint" : "error";
   winscp.textContent = config.winscp
     ? `WinSCP: ${config.winscp}`
-    : "WinSCP is not installed (WinSCP.com not found). Install WinSCP, as for CFD-Tool, then reopen this page.";
+    : "WinSCP is not installed (WinSCP.com not found). Install WinSCP (winscp.net), then reopen this page.";
   card.appendChild(winscp);
   const pageantStatus = document.createElement("p");
   pageantStatus.className = "hint";

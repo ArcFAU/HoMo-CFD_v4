@@ -6720,3 +6720,3313 @@ Final response (verbatim):
 
 - Licence-key scan of the diff: only a log line that mentions masking (no key). `git commit` 52e8850, pushed to `origin/night-2026-10-02` and `origin/master`.
 - `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 6 changed (Create desktop shortcut.bat, README.md, serve.py, Start HoMo CFD.bat, web/app.js, web/styles.css); compared with the project; both scripts use `--app --background`; no `__pycache__`. SVN commit left to the user. This entry committed and pushed separately.
+
+## 2026-11-03 — Downloading several cases from Fritz? (question)
+
+### User messages (verbatim)
+
+> can we deownload multiple files from cluster?
+
+### Contributor responses
+
+Final response (summary of the verbatim answer; full wording in the session transcript):
+
+> Not yet: one case at a time; a second Download while one runs is refused ("Another download is running; wait for it or cancel it", `serve.py` `api_cluster_download`). Proposed a download queue: tick several cases (or "Download all ready"), downloaded one after another automatically (inProgress → finished as now), list shows "queued 2 of 5" and progress, Cancel stops the current one and empties the queue, the .sim checkbox applies to all. Sequential, one WinSCP login per case as now; parallel would share the connection and mean several logins at once. Asked whether to build it.
+
+### Work record
+
+- Read only: `serve.py` (`api_cluster_download`), `cluster.py` (`download_script`, `run_download`). No files changed besides this log.
+
+## 2026-11-03 — Download queue: several cases from Fritz
+
+### User messages (verbatim)
+
+> yes
+
+(answer to the question whether to build the download queue)
+
+### Contributor responses
+
+The contributor's short progress notes between steps are in the Claude Code session transcript and are not repeated here.
+
+Final response (verbatim):
+
+> Done: you can now download several cases at once.
+>
+> In **Simulations on Fritz**:
+> - Every case that can be downloaded now gets a **tick box** in front of its name; the box in the **Case** header ticks all of them.
+> - **Download selected (n)** starts them. They download **one after another**, each with one WinSCP login as before, into `inProgress` and then into `finished`.
+> - A Download pressed while another one runs no longer gets refused; it joins the queue.
+> - Waiting rows show **Queued (2 of 5)** with **Remove**. **Cancel** on the running one stops it and empties the queue. A case that fails doesn't stop the others.
+> - HoMo checks Fritz again only once the whole queue is through, not after every case, so there are no extra logins.
+>
+> **One thing to tell you:** my first version had a bug that the browser test caught. The queue used the real WinSCP instead of the test's fake one. During the test run and one debug run, WinSCP.com was started a few times with the test's made-up session name "Fritz". WinSCP couldn't find a session or host with that name and stopped immediately, so nothing reached the cluster. It's fixed, the test server now also can't reach the real WinSCP, and a new test fails if the bug comes back.
+>
+> Tests: 115 unit tests and 216 browser checks pass. **Restart HoMo CFD** to use it. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `serve.py`: `download_queue`, `download_info()`, `start_next_download()`, `run_queued_download()`; `api_cluster_download` accepts `cases` (or `case`), checks everything first, queues; `api_cluster_cancel` (queued: remove; running: cancel + empty the queue); `busy()` counts queued downloads; the case list reports queue positions.
+- `web/app.js` (clusterCasesSection): `queueable()`, selection set, tick boxes and select-all, Download selected (n), queued rows with Remove, poll while running or queued, re-check Fritz only when the queue is done. `web/styles.css`: tick boxes.
+- Bug found by the browser test: `Handler.start_next_download()` on the base class used the real WinSCP; fixed to the handler's own class. WinSCP.com started a few times with session "Fritz" (unknown host/session, stopped at once; no connection to the cluster). `tests/run_browser_tests.py` also sets the fake on `serve.Handler`; `test_queue_uses_the_handler_class_winscp` fails with the old call (verified) and passes with the fix.
+- Tests: `test_serve.py` (`test_download_queue`, `test_queue_uses_the_handler_class_winscp`, `test_download_checks` updated: a second Download is queued); `server-mode.html` (3 checks; later list check now includes caseE and caseG).
+- Docs: `CHANGELOG.md`, `STATUS.md`, `tests/README.md`, `docs/APP_README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 216/216 checks passed.
+
+## 2026-11-03 — "Invalid case name." with Download selected (old server still running)
+
+### User messages (verbatim)
+
+> Invalid case name.
+
+### Contributor responses (verbatim)
+
+> Found the cause: your HoMo CFD server has been running since **00:17 today**, so it still runs the old code. The page always loads the newest files from disk, so it already has the new **Download selected** button. That button sends a list of cases (`cases`); the old server only knows a single `case`, finds none, and answers "Invalid case name."
+
+Final response (verbatim):
+
+> Your downloads themselves are fine. **1103_SPD30, 35 and 40 are done**, and **1103_SPD45 is still downloading** (1,186 of 2,098 files). Only the new button needs the restart.
+>
+> What to do:
+> 1. **Wait until 1103_SPD45 has finished.** If you restart now, its download stops; it would resume from `inProgress` later, but there's no need.
+> 2. Quit HoMo CFD with **⏻**. It refuses to quit while a download runs, so you can't cut it off by accident.
+> 3. Start it again from the **Start-menu shortcut "HoMo CFD"**. That also opens it in its own window now.
+>
+> After that, **Download selected** works.
+>
+> This is the second time an old server running behind a new page has confused things. The version warning from my earlier list (item 4) would catch it: the page would say "HoMo CFD was updated, restart it" instead of a puzzling error. Should I add it?
+
+### Work record
+
+- Read only: `cluster.check_case_name` (message source), the running processes (HoMo CFD `serve.py --open --background` since 00:17), `%APPDATA%\HoMo-CFD\homo-cfd.log`, `GET /api/cluster/downloads` on the running server (1103_SPD30/35/40 done, 1103_SPD45 running). Nothing stopped or changed; no Fritz login.
+
+## 2026-11-03 — Wide Case column on the cluster page; HoMo CFD and HoMo LTS share a taskbar button
+
+### User messages (verbatim)
+
+> [screenshot of Simulations on Fritz and Results on Fritz] why there are some space in between
+
+(sent while the work was running:)
+
+> [screenshot of the taskbar: HoMo CFD and HoMo LTS under one button] also these 2 projects, when opend, overlaps
+
+### Contributor responses
+
+The contributor's short progress notes between steps are in the Claude Code session transcript and are not repeated here.
+
+Final response (verbatim):
+
+> Both fixed.
+>
+> **The gaps:** one case on Fritz has a very long name, `L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn` (53 characters; the next longest has 22). A table column is as wide as its longest entry, so that one row widened the Case column for every case in both tables. The column now stops at a normal width: that name ends in "…", and pointing at it shows it in full.
+>
+> **The shared taskbar button:** Edge names an app window after the page's address without the port. HoMo CFD (`127.0.0.1:5173/`) and HoMo LTS (`127.0.0.1:5174/`) therefore looked like the same app to Windows. HoMo CFD's window now opens `127.0.0.1:5173/index.html`. It's the same page, and your saved settings stay. I couldn't watch your taskbar from here, so please check it once you've restarted.
+>
+> Both need a **restart of HoMo CFD**, which you need anyway for **Download selected**: once 1103_SPD45 has finished, quit with ⏻ and start it from the Start menu. Then HoMo CFD and HoMo LTS should have their own buttons; if they're still grouped, tell me.
+>
+> Tests: 115 unit tests and 216 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- Cause of the gaps: column width set by the 53-character case name (checked against `D:\CFD_tool\finished`). `web/styles.css`: first column of `.cluster-table` and `.cluster-results-table` `max-width: 240px`, ellipsis; `web/app.js`: case name cells get `title`. Checked in headless Chrome with HoMo's stylesheet: 393 → 240 px.
+- Taskbar: `serve.py` `open_app` opens `--app=<url>/index.html` (served like `/`, checked on the running server; the app does not use the path). `OpenAppTests` updated. [A] Based on Chromium naming `--app` windows from host and path; not yet seen on the owner's taskbar.
+- Docs: `CHANGELOG.md`, `STATUS.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 216/216 checks passed.
+
+## 2026-11-03 — "what about cluster page?" (State column too)
+
+### User messages (verbatim)
+
+> what about cluster page?
+
+### Contributor responses
+
+Final response (verbatim):
+
+> I'm not sure which part you mean, so here are both readings.
+>
+> - **The gaps (Case column):** that fix *is* for the cluster page, both its tables. It's only page code, so **reloading the page** is enough; no restart needed.
+> - **The State column,** which I've now fixed too: InverterCooling's state read "Solver done, post-processing queued · probably stopped (no job log update for over 12 h)". That one long text made the column wide for every row, which left the gap before "37 min ago". It now reads "… · probably stopped", and pointing at it shows the reason.
+>
+> Reload the HoMo CFD page to see both. If you meant something else on the cluster page, tell me what you see.
+>
+> Tests: 115 unit tests and 216 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/app.js`: stale state note shortened to " · probably stopped", explanation as the cell's title. `CHANGELOG.md` line.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 216/216 checks passed.
+
+## 2026-11-03 — Monitor comparison open by default
+
+### User messages (verbatim)
+
+> keep the monitor tab by default droped down/ on.
+
+### Contributor responses
+
+Final response (verbatim):
+
+> Done: **Monitor comparison** now starts open. Before, it only opened by itself for up to 8 simulations, so with your 50+ it always started closed.
+>
+> If you close it, HoMo remembers that, so it doesn't pop open again every time the table is drawn (sorting, filtering, Δ view). Open it again and it stays open.
+>
+> Reload the HoMo CFD page to get it. Tests: 115 unit tests and 218 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/app.js`: `MONITOR_CHART_OPEN_KEY`, `readMonitorChartOpen()` (default open), the card's `toggle` event saves open/closed; replaces `open = rows <= 8`. `tests/browser/server-mode.html`: 2 checks (open by default; closing remembered across a redraw). `CHANGELOG.md` line.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 218/218 checks passed.
+
+## 2026-11-03 — Does a fixed 50 km/h make sense for simulations at different speeds? (question)
+
+### User messages (verbatim)
+
+> now tell me does keepeing the 50kph for studing different simulation at different speed make sense?
+
+### Contributor responses
+
+Final response (summary of the verbatim answer; full wording and table in the session transcript):
+
+> Yes for comparing designs; 50 km/h is a good choice. [V: Settings] 1103_SPD30…SPD110 differ only in Velocity (km/h); FRH/RRH 35/35 mm, no yaw/roll/steer/pitch; 1101_TEST3 is the same car at 50 km/h. [V: Results on Fritz, last iteration] CzA −6.468…−6.561 and CxA −2.044…−2.081 between 40 and 90 km/h (within about ±1 %, the size of a run's oscillation, 0.1–0.9 % on 23 runs [V: 26 Oct]); at 30/35 km/h CxA 3–5 % lower; at 100/110 km/h CzA 1–3 % higher [A: Reynolds-number effects; single runs, check settledness on the Residuals page]. The sweep keeps ride height fixed; on the car it drops with speed, which matters more for the undertray (HoMo LTS ride-height model / aero map). HoMo's Speed field converts every row at one speed; offered "Forces at: [speed] / each simulation's own speed (from Settings)".
+
+### Work record
+
+- Read only: `Settings` of 1103_SPD30/35/40/45 and 1101_TEST3 in `D:\CFD_tool\finished` (SPD30 vs SPD45 differ only in Velocity); coefficients from the user's screenshot of Results on Fritz. No files changed besides this log; no Fritz login.
+
+## 2026-11-03 — Downforce column at one speed vs runs at different speeds (clarification)
+
+### User messages (verbatim)
+
+> but the downforce column still calculates all the CzA, CxA values with 50kph but the values itself comes from different kph values and thats the reason why the values are not same.
+
+### Contributor responses
+
+Final response (summary of the verbatim answer; full wording and table in the session transcript):
+
+> Partly right. CzA from STAR-CCM+ is already divided by each run's own ½ρv² [V: CzA −6.44…−6.75 over 30–110 km/h; without that, SPD110 would be 4.84× SPD50]. The Downforce column multiplies every CzA by the same q, so rows differ only by the coefficient's own 1–3 % speed effect, not by v². Correction: the table converts at 60 km/h (default), not 50 [V: 1101_TEST3 −6.561 × 164.5 Pa = 1079.1 N, table 1079.0]. Table at 60 km/h vs own speed: SPD30 1058 vs 265 N, SPD50 1079 vs 749 N, SPD70 1069 vs 1454 N, SPD110 1110 vs 3730 N. Table speed answers "how good is the shape"; own speed answers "how much downforce at that speed". Offered again: "Forces at: each simulation's own speed" (from Settings).
+
+### Work record
+
+- Calculation only (ρ = 1.18415 kg/m³, values from the user's Results on Fritz screenshot). No files changed besides this log.
+
+## 2026-11-03 — Own speed: forces at each simulation's own speed
+
+### User messages (verbatim)
+
+> would be nice
+
+(answer to the offer of a "Forces at: each simulation's own speed" option)
+
+### Contributor responses
+
+The contributor's short progress notes between steps are in the Claude Code session transcript and are not repeated here.
+
+Final response (verbatim):
+
+> Done: there's now an **Own speed** tick box next to Speed and ρ above the results table.
+>
+> - **Off** (default): everything as before, all rows at the table speed. That's the view for comparing designs.
+> - **On:** each simulation's Downforce [N] and Drag [N] use the speed it was simulated at, from its Settings (`Vehicle State/Velocity`). A **Speed [km/h]** column shows that speed. On your sweep, 1103_SPD30 now shows **264.6 N** at its 30 km/h and 1101_TEST3 **749.3 N** at 50 km/h, the same as my calculation before.
+> - It applies everywhere forces appear: the table and its Δ view, Monitor comparison and Downforce vs drag, **Results on Fritz**, and the 3D viewer's coefficient box. For Results on Fritz the speed comes with the status check, in the same login.
+> - A case without a speed in its Settings gets empty force cells instead of a wrong number.
+>
+> The table part works after reloading the page. **Results on Fritz needs the restart of HoMo CFD** (which you're doing anyway for Download selected).
+>
+> Tests: 115 unit tests and 222 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/app.js`: `ownSpeed` in the force settings, `forceSpeed()`, `ownSpeedToggle()`, `SPEED_COLUMN`, `settingsSpeed()`; `buildFolderNode` gives each CSV the nearest case `Settings`; `loadCsvTable` reads the speed in parallel; `withComputedColumns` uses each case's pressure; column note and Downforce vs drag labels; `renderClusterResults` with the Speed column. `cluster.py`: status command line `HOMOCSV|<case>|v|…`, `parse_results` → `speedKmh`. `web/3d-viewer.js`: the box reads the case's Settings speed.
+- Tests: fixture Settings (caseA 50, caseB 70 km/h); `test_cluster.py` status fixture and parse checks; `server-mode.html` 4 checks. The status command was run in bash on a scratch folder (case with and without Settings).
+- Real results (scratch browser profile): 1103_SPD30 Speed 30.0, Downforce 264.6 N, Drag 80.7 N; 1101_TEST3 Speed 50.0, Downforce 749.3 N.
+- Docs: `CHANGELOG.md`, `STATUS.md`, `tests/README.md`, `docs/APP_README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 222/222 checks passed.
+
+## 2026-11-03 ~14:00 — owner: access the aeroClassicScenarios .mat file
+
+### Request (verbatim)
+
+> can you access the "aeroClassicScenarios_V15-mu61-extreme-speed-contact-r5_20261026_233240"?
+
+### Responses (verbatim)
+
+During the work:
+
+> Searching the laptop first.
+>
+> It's a small MATLAB file (6.4 KB) with two identical-looking copies. Checking they match and whether I can read it.
+>
+> I can read part of it. The settings and notes come out, but the two main tables (`classicScenarios`, `envelopeSummary`) are stored as MATLAB table objects, which scipy can't decode. Checking whether MATLAB or Octave is on the laptop.
+>
+> MATLAB R2024b is installed. I'll use it in batch mode to print the tables, reading the file only.
+>
+> Now the final message and the chat-history entries.
+
+Final:
+
+> Yes, I can open and read it. It's a 6 KB MATLAB file, and there are two identical copies (same SHA-256): `D:\CFD_TOPO\aeroClassicScenarios_V15-mu61-extreme-speed-contact-r5_20261026_233240.mat` and the same name in `D:\VD\`. I opened it read-only with the MATLAB R2024b on this laptop and didn't change either copy.
+>
+> **What it is:** CFD load cases exported from the vehicle-dynamics lap simulation: V15, μ 0.61, dual-track model, lap repetition 18 of 18, made 2026-10-26 23:32. Ride heights are quasi-static spring estimates from a nominal 35/35 mm. The source files it points to are under `C:\Octanes\GIT\vehicle_dynamics\...`, which isn't on this laptop.
+>
+> **9 scenarios** (all marked physically valid):
+>
+> | Scenario | km/h | q (Pa) | ax / ay (m/s²) | Aero yaw (°) | Roll (°) | Pitch (°) | FRH / RRH (mm) |
+> |---|---|---|---|---|---|---|---|
+> | S00 typical straight | 85.6 | 347 | 8.5 / −0.1 | −0.02 | 0.00 | −0.34 | 31.2 / 22.1 |
+> | S01 typical corner | 58.0 | 159 | 7.0 / 7.5 | −0.33 | 0.25 | −0.23 | 33.9 / 27.9 |
+> | S02 high-speed straight | 108.2 | 554 | 4.4 / −1.9 | −0.09 | −0.06 | −0.34 | 26.9 / 17.9 |
+> | S03 heavy braking | 93.2 | 410 | −25.4 / 0.7 | 0.02 | 0.02 | 0.40 | 22.6 / 33.1 |
+> | S04 high-speed corner | 108.9 | 560 | 4.3 / 11.3 | 0.36 | 0.37 | −0.34 | 26.7 / 17.7 |
+> | S05 trail-braking corner | 82.3 | 320 | −24.8 / 6.1 | 0.95 | 0.20 | 0.42 | 24.2 / 35.5 |
+> | S06 power-on corner | 57.3 | 155 | 13.9 / 5.6 | 0.04 | 0.18 | −0.38 | 35.5 / 25.4 |
+> | S07 acceleration event | 55.8 | 147 | 17.2 / 0 | −0.03 | 0 | −0.45 | 36.4 / 24.4 |
+> | S08 skidpad | 43.7 | 90 | 0 / 16.9 | 2.03 | 0.55 | −0.04 | 33.5 / 32.5 |
+>
+> S05 and S06 are "QuasiSteadyFallback" solutions and S08 is an endurance proxy. The file also has per-corner ride heights, steer angle and yaw rate for each scenario.
+>
+> **Envelope over the lap (time-weighted):** speed 32–109 km/h (median 56, P5–P95 40–97). Aero yaw ±4.9° (P95) and ±10.2° at most. FRH 22.6–36.7 mm, RRH 17.7–38.0 mm. Pitch ±0.43°, roll ±0.72°.
+>
+> The speed range matches the speed study now running (30–110 km/h). Those cases hold TEST3's fixed ride height and zero yaw, though, while this file says the car runs lower at speed (S02: 26.9 / 17.9 mm) [V for the file's values, A that it applies to TEST3's set-up]. If you want, I can compare these scenarios with the CFD set-up or turn some into CFD cases. Tell me which.
+
+### Work record
+
+- Found `aeroClassicScenarios_V15-mu61-extreme-speed-contact-r5_20261026_233240.mat` in `D:\CFD_TOPO\` and `D:\VD\`
+  (6,373 B each, same SHA-256 951f5edc…). A Windows Recent link points to a former copy in Downloads, now gone.
+- Read with scipy (structure, settings, notes), then with MATLAB R2024b `-batch` (tables). Read-only; nothing changed.
+  Scripts and output in the session scratchpad (`matread.py`, `showmat.m`, `showmat.txt`).
+- No code change → no tests. No Fritz login.
+
+## 2026-11-03 ~14:10–18:05 — owner: start the 9 classic scenarios; delete what isn't needed
+
+### Requests and clarifications (verbatim)
+
+> use the values and start the simulations.
+
+> also delete the old ones that are not nessassery ans were made by you.
+
+Answers to the questions: 1018_V4K_a1 "Keep it"; speed cases "those(13 cases) are already downloaded in
+cfd-tool/finished."; then
+
+> not everything needs to be deleted/
+
+and to the follow-up question: "Only the 13 .sim~ backups (Recommended)".
+
+### Responses (verbatim)
+
+During the work:
+
+> I'll check what the case template can set (ride heights, pitch, roll, yaw, steer, cornering) before planning these runs.
+>
+> There's a precedent: `runs/cornering` and the `1026_CF_*` cases. Reading how those were set up.
+>
+> DECISIONS.md already names this file as the source for future driving states. Reading that decision in full.
+>
+> Reading the case script, the RANS_2 Settings format and how `mesh.java` applies the vehicle state.
+>
+> Now how `mesh.java` (RANS_2 version) uses these keys.
+>
+> Key facts from `mesh.java`:
+> - It applies FRH and RRH, so pitch follows from the two heights. The `Pitch` and `RH` keys are ignored.
+> - It applies yaw, steer and roll.
+> - It has an untested rotating-frame `Cornering` mode.
+>
+> DECISIONS.md requires the sign convention to be checked before off-axis states from this file are used. Searching the project notes for what's known about the template's signs.
+>
+> Nobody has checked the sign convention yet. The project notes call it a blocker for S00–S08 off-axis runs. I can check it locally:
+> - **The lap-sim's signs:** in S01, ay is positive and the left side sits higher, so I can read off which direction is positive in that file.
+> - **The template's signs:** the geometry in the 3D-data of earlier full-car runs shows which way roll, steer and yaw moved the car.
+>
+> Looking at what those runs have locally.
+>
+> [User, during the work: "also delete the old ones that are not nessassery ans were made by you."]
+>
+> You also asked me to delete the old cases I made that aren't needed. I'll first finish the sign check, then do one read-only login to list candidate folders, and show you the list before deleting anything. Next, the sign check. Reading the project's EnSight reader so I can reuse it.
+>
+> Useful: the car points +x and the left wheels are at +y, so the axes are x forward, y left, z up. In `y3` (yaw +3°) the geometry is still symmetric, so yaw turns the incoming flow, not the car. I'll read the yaw sign from the cross-flow wall shear and the left/right pressure on the car, roll from the left/right floor height, and steer from the front wheels' axle direction.
+>
+> I'll write a reader that keeps each element's area, centroid and normal, so I can use the per-element wall shear and Cp.
+>
+> The geometry is in metres, not mm, so the area scale and the 300 mm cut were wrong. The normals also point inwards here, so I'll use an orientation-free measure for yaw: the pressure on the left and right side walls of the monocoque (the windward side has the higher Cp). Wall shear stays as a second indicator.
+>
+> That stray `py -` launched an interactive console that failed at once; no effect. The units fix applied. Adding the side-wall pressure measure.
+>
+> The sign check gives clear answers. Template coordinates are x forward, y left, z up.
+>
+> | Quantity | Template (from geometry and flow) | Lap-sim file (from S01: ay > 0, left side higher) | Mapping |
+> |---|---|---|---|
+> | Roll | −1° puts the left side down (22.5 vs 40.2 mm) | + raises the left side | same sign |
+> | Steer | − turns the wheels to the right | + is a left turn | same sign |
+> | Yaw | +3°: left side windward, flow moving toward −y (Cp and wall shear agree) | AeroYaw = −BodySlip; AeroYaw > 0 means air moving toward +y | **STAR yaw = −AeroYaw = BodySlip** |
+>
+> One surprise needs checking: a template steer of −9.24 gave about −25° at the front rims, roughly 2.7×. The rim's axis estimate is noisy, so I'll re-measure with the tyres, which are round.
+>
+> The tyres show 0° heading in every case, while the rims turned about −25°. That contradicts itself, so I'll check with the tyres' bounding boxes in P5: a tyre steered by 25° would be clearly longer in x.
+>
+> The tyres have exactly the same extents in P5 as in the unsteered y3, to 0.1 mm. So the template's steer turns only the rims (and suspension parts), not the tyre surfaces [V]. The rims' extents change by about 8–9°, close to the setting of −9.24. The 25° from the axis fit was wrong, because a rim with spokes isn't round. Confirming the direction with a slope fit (y against x) over the rim points.
+>
+> The steer direction is confirmed: a negative setting turns the rims toward −y (right). The size is roughly the setting value, 4–10° from a noisy fit [U].
+>
+> Before writing the setup script, I'll reuse the speed study's script, which is proven on TEST3's base.
+>
+> The full-car settings differ from TEST3's in only a few lines: tunnel type, y-sections from −800, and the state values. The extra fine-mesh controls in roll1m came from the V4_K study. I'll leave them out so the cases stay comparable with TEST3 and the speed study.
+>
+> Before using the low ride heights (down to 17.7 mm), I'll check how close TEST3's front wing and floor come to the ground in each scenario.
+>
+> Now the clearance check. I take TEST3's surfaces (left half, mirrored for the right) and apply the change from 35/35 mm as a linear height change between the axles plus roll (+ lifts the left side). The exact pivot in the template is [A].
+>
+> The lowest point in any scenario is 14.8 mm (floor edge, S04) and the front wing stays at 19.3 mm or more, so nothing touches the ground.
+>
+> Next is one read-only login: folder list with sizes and dates, quota, queue, the speed cases' state and the RANS_2 job time limits. That gives the facts for both the new cases and the delete list. Reusing my earlier WinSCP script format.
+>
+> I'll upload one read-only inventory script to a new folder `_CFD_TOPO_files/scen_1103` and run it in the same session. It skips `SCRIPT_RANS` completely and only reads sizes in the `L_` folders.
+>
+> Two findings change the plan:
+> - **The speed study has already finished:** the queue is empty, and all 13 cases have their post log, 3D-data and section folders.
+> - **Storage is the constraint:** the account uses 876.7 GB of its 1,048.6 GB soft quota, so about 172 GB is free. The 9 new cases need roughly 500 GB, about 35 GB per half-car and about 70 GB per full-car [A]. Starting all 9 now could push the account over the quota mid-run and break jobs.
+>
+> So the deletions decide how much can start. Checking the local side: whether the only old case of mine on Fritz, `1018_V4K_a1`, is already fully saved here, and how much disk space the laptop has.
+>
+> `1018_V4K_a1` is fully saved locally: 2,102 files (14.4 GB) in `D:\CFD_tool\finished\1018_V4K_a1`, with every post folder. On Fritz only its .sim files would be lost, and that wing can't be built anyway. D: has 48.8 GB free, enough to collect the speed study's results (about 2 GB per case, as TEST3).
+>
+> I'll write the scenario setup script now, with a quota guard that only makes a case if there's room for it. Then I'll ask you about the deletions.
+>
+> The setup script is ready (`D:\CFD_TOPO\runs\SC_scenarios\scen_setup.sh`). Before starting anything, I need your decision on the deletions, since they decide how many cases fit in the quota.
+>
+> [Questions shown] (1) "Delete 1018_V4K_a1 on Fritz (44.6 GB, made by me on 2026-10-18; the morphed front wing you said can't be built)? Its results are already saved locally: 2,102 files (14.4 GB) in D:\CFD_tool\finished\1018_V4K_a1. Only its .sim files would be lost. It's the only old case of mine on Fritz. The others there (0315_Akku_Janek, the cooling folders, TOPO_jacket, LESfromAshwin, SCRIPT_*, L_*, 1101_TEST3) aren't mine, and I won't touch them." Options: "Delete it (Recommended)" / "Keep it". (2) "The speed study (13 × 1103_SPD*, 451 GB on Fritz) has already finished with full post. Fritz has only about 172 GB left before the 1,048 GB soft quota, and the 9 scenario cases need about 500 GB. What should I do with the speed cases?" Options: "Collect, then delete (Recommended)" / "Collect, keep on Fritz" / "Leave them for now".
+>
+> [Answers] (1) "Keep it". (2) "those(13 cases) are already downloaded in cfd-tool/finished.". [User, during the work: "not everything needs to be deleted/"]
+>
+> Understood: keep `1018_V4K_a1`, don't delete everything, and the speed cases are already downloaded. Checking the local copies of the speed cases first.
+>
+> All 13 speed cases are saved locally in `D:\CFD_tool\finished\1103_SPD*`: 2,098 files each (the same count as TEST3), about 1.8 GB each, with no .sim files. So on Fritz each folder still holds about 33 GB, almost all of it .sim files.
+>
+> Next login does two things:
+> 1. **Start the half-car scenarios that fit the current quota.** The guard allows 3 of the 4 (SC00, SC02, SC03), which needs no deletion.
+> 2. **List the large files in the speed folders, read-only,** so I can offer you a deletion that removes only part of them.
+>
+> The setup is running on Fritz: it found the base and read the quota (about 172 GB free). The guard should let SC00, SC02 and SC03 start, and I'll confirm that at the next login.
+>
+> What's in the speed folders on Fritz: each has the solved `.sim` (9.6 GB) and a `.sim~` backup (5.8 GB). The backup is the meshed, unsolved state before the solve; TEST3's own `.sim~` base stays in `1101_TEST3`. The rest of each folder is already saved locally. The du size (34.7 GB) is about twice the file sizes, so the storage probably counts each GB twice [U].
+>
+> [Question shown] "What should I delete on Fritz to make room for the 5 full-car scenarios (about 80 GB each [A])? The 13 speed folders (1103_SPD*) each hold a solved .sim (9.6 GB) and a .sim~ backup (5.8 GB, the meshed state before solving). Everything else in them is already in D:\CFD_tool\finished. 1018_V4K_a1 stays, as you said." Options: "Only the 13 .sim~ backups (Recommended)" / "Backups and solved .sim" / "Nothing more". [Answer] "Only the 13 .sim~ backups (Recommended)".
+>
+> You chose to delete only the 13 `.sim~` backups. In the next login I'll:
+> 1. Read `setup.log`.
+> 2. Delete the 13 backups. Each is removed by its exact path, only if its solved `.sim` is still next to it and no job is queued for that folder.
+> 3. Start the remaining cases (SC07 and the 5 full-car cases) as far as the quota allows.
+>
+> The guard needs one addition. The 3 half-car cases just started will still grow by about 35 GB each, so it has to hold that space in reserve.
+>
+> The setup from the last login may still be running, and bash reads a script while it runs, so overwriting `scen_setup.sh` could break it. I'll upload the new version as `scen_setup_v2.sh` and start it only if the first run's log shows SETUP_DONE.
+>
+> Done in that login:
+> - **First setup (log complete):** SC00, SC02 and SC03 were submitted (mesh jobs 4434038, 4434039, 4434041) with full post, and all three are meshing. SC07 didn't fit then, as the guard intended.
+> - **Backups deleted:** the 13 `.sim~` files in the speed folders, 6.12 GB each. The solved `.sim` files (9.6 GB each) and everything else stay.
+> - **Quota:** usage dropped from 912.7 to 757.3 GB, i.e. 155 GB for 80 GB of files. So the storage does count every byte twice [V]. My size estimates came from du, which shows the doubled size, so they still hold.
+> - **Second setup started** for SC07 and the 5 full-car cases. With the 100 GB reserve, the guard should allow SC07 and SC01. SC04, SC05, SC06 and SC08 would then wait for space.
+>
+> While setup2 copies its files, I'll write the run note.
+>
+> One read-only login to read `setup2.log`.
+>
+> Six of the nine scenarios are running. The four other full-car cases (SC04, SC05, SC06, SC08) wait for space. Updating the records.
+
+Final:
+
+> Six of the nine scenarios are running on TEST3, all with full post. The other four corner cases (SC04, SC05, SC06, SC08) are set up in the script but not started: there isn't room for them on Fritz yet.
+>
+> | Case | Scenario | Set-up | Mesh job |
+> |---|---|---|---|
+> | `1103_SC00` | S00 typical straight, 85.6 km/h | half car, 31.2 / 22.1 mm | 4434038 |
+> | `1103_SC02` | S02 high-speed straight, 108.2 km/h | half car, 26.9 / 17.9 mm | 4434039 |
+> | `1103_SC03` | S03 heavy braking, 93.2 km/h | half car, 22.6 / 33.1 mm | 4434041 |
+> | `1103_SC07` | S07 acceleration, 55.8 km/h | half car, 36.4 / 24.4 mm | 4434129 |
+> | `1103_SC01` | S01 typical corner, 58.0 km/h | full car, yaw +0.33°, steer +2.85°, roll +0.25° | 4434130 |
+> | `1103_SC04/05/06/08` | the other corners | full car | waiting for space |
+>
+> **How the values went in:**
+> - **Base:** each case uses the RANS_2 scripts and TEST3's meshed, unsolved .sim, as the speed study did. Only the speed, ride heights and (for corners) yaw, steer, roll and the full-car tunnel change. Pitch follows from the two ride heights.
+> - **Straight scenarios:** their yaw, steer and roll are 0.15° or less in the file, so they run as half car with these set to 0 [A], comparable with TEST3 and the speed study.
+> - **Corner scenarios:** they run as full car with straight flow. The template's curved-flow `Cornering` mode has never been tested, so I didn't use it. The skidpad case (S08, radius about 8.7 m) is where straight flow is least accurate [A].
+> - **Sign convention:** I checked it against earlier full-car runs, as DECISIONS.md requires. Roll and steer have the same sign in both. Yaw is reversed: STAR yaw = the file's BodySlip = −AeroYaw [V for the template; A that the file's lateral velocity uses the same y-left axis as its lateral acceleration].
+> - **Template limitation found:** steer turns only the rims and suspension parts. The tyres stay pointing straight ahead [V].
+> - **Ground clearance:** the lowest point in any scenario is about 15 mm (floor edge in S04), so nothing touches the ground [A].
+>
+> **Deleted, as you chose:** only the 13 `.sim~` backups in the speed folders (6.1 GB each, the meshed state before solving). The solved .sim files, logs and folders stay, and `1018_V4K_a1` is untouched. I didn't touch anything that isn't mine. The quota counts every byte twice: deleting 80 GB of files freed 155 GB.
+>
+> **The four waiting corner cases** need about 320 GB of quota; after the six running cases finish, about 100 GB will be left. Choose one:
+> - delete the solved .sim of the 13 speed cases (about 250 GB of quota, but they can't be post-processed again), or
+> - start them one at a time as space frees, for example after the six finished cases are downloaded and their own `.sim~` backups deleted (about 12 GB each).
+>
+> The speed study has finished and is downloaded; I'll analyse it, along with these runs, at your next "check". Run note: `D:\CFD_TOPO\runs\SC_scenarios\RUN.md`.
+
+### Work record
+
+- Local, read-only: `mesh.java` (RANS_2) applies FRH, RRH, Velocity, yaw, Steer Angle, Roll Angle, tunnel type;
+  ignores `Pitch`/`RH`. Sign check on full-car 3D-data (1026_CF_y3/P5/P0_5/y3s10r1_m, 1101_CF_roll1m): roll and
+  steer same sign as the lap-sim, STAR yaw = BodySlip = −AeroYaw; steer turns rims only, not tyres [V]. Clearance on
+  TEST3's surfaces ≥ 14.8 mm. Values exported with MATLAB (`export_cases.m` → `scenarios.csv`). Scripts in the
+  session scratchpad `scen\` (signs.py, steer.py, rimslope.py, clearance.py).
+- Written: `runs\SC_scenarios\` (inventory.sh, scen_setup.sh, delete_simbak.sh, SHA256SUMS, RUN.md), `STATUS.md`.
+- Fritz login 1 (read-only inventory, new folder `_CFD_TOPO_files/scen_1103`): quota 876.7 / 1048.6 GB; speed study
+  finished; SCRIPT_RANS not read; L_ folders only measured.
+- Login 2: `scen_setup.sh` (SHA OK) → 1103_SC00/02/03 submitted (4434038/39/41); SC07 not made (quota guard).
+- Login 3: deleted the 13 `1103_SPD*/UPSI_V4_PI_FW_Copy.sim~` (6.12 GB each; solved .sim kept) → quota 912.7 →
+  757.3 GB (quota counts bytes twice); `scen_setup_v2.sh` (SHA OK, RESERVE 100) → 1103_SC07 (4434129), 1103_SC01
+  Full-Car (4434130); SC04/05/06/08 not made (71 GB left).
+- Login 4 (read-only): setup2.log; all five running/meshing; quota 781.2 GB. 1018_V4K_a1 and every folder not made by
+  Claude untouched.
+- No code change → no tests. HoMo CFD unchanged.
+
+## 2026-11-03 ~18:20–18:30 CET — owner: check (speed study results; scenarios status; last four started)
+
+### Request (verbatim)
+
+> check.
+
+### Responses (verbatim)
+
+During the work:
+
+> Analysing the downloaded speed study locally first, then one batched read-only login for the scenario runs. Checking the local result files and the coefficient reader.
+>
+> SPD50 gives −6.563, exactly TEST3's value (same mesh and settings), so the control works. Getting the part breakdown and the front-wing flow state for each speed.
+>
+> Speed study, per part (mean of the last 200 iterations; [V] values from the downloaded results):
+>
+> - **Front wing:** it is in one of its two flow states at each speed, interleaved and not ordered by speed:
+>   - upper state, FW about −2.42 to −2.49: 50, 65, 80, 100 and 110 km/h;
+>   - lower state, FW about −2.32 to −2.39: 40, 45, 55, 60, 70 and 90 km/h;
+>   - at 30 and 35 km/h it switched up late, after iteration 700.
+> - **Within one state, CzA rises steadily with speed:** in the lower state it goes from −6.435 (40) to −6.551 (90); in the upper state from −6.563 (50) to −6.678 (100). The rear wing makes most of that rise (−1.950 → −2.097), and the floor stays flat at about −1.82.
+>
+> Now one read-only login for the six scenario runs: queue, flags, errors, the last solver lines, and their coefficient files where they exist.
+>
+> Scenario runs at 18:20 CET:
+> - **SC02** has finished its 1,000 iterations; its post job comes next.
+> - **SC00, SC03 and SC07** are solving (at iterations 691, 484 and 239).
+> - **SC01** (full car) is still meshing after 28 minutes, which is normal for a full car.
+>
+> Two things to note. SC00 and SC02 each logged "AMG solver diverged" once or twice and kept running; I'll check whether they recovered. And the quota now reads **512.1 GB used**, about 270 GB less than at 17:56. I didn't delete anything since then, so someone else freed that space. Looking at SC02's result first.
+>
+> SC02 has finished, and the result is a big one. At its real high-speed ride heights (26.9 mm front, 17.9 mm rear), total CzA is −6.001, against −6.668 for the speed-study case at 110 km/h and 35/35 mm. That is a loss of 0.67, and 0.57 of it comes from the floor (UT −1.245 vs −1.819) [V values]. SC03 is only half done but shows the same floor loss so far [U]. Before relying on SC02, I'll check that its two AMG divergences didn't distort the result, by looking at the force history for jumps.
+>
+> SC02's force history has no jump after the start-up transient; the largest step is at iteration 37. From iteration 300 to 1000 the floor holds at about −1.24, so the AMG messages left no visible trace and the result looks reliable [V history].
+>
+> With the quota at 512 GB used, the four waiting full-car cases now fit without deleting anything more. Your "start the simulations" covers them, so in one login I'll:
+> 1. List the top-level folders, to see what freed the space.
+> 2. Start SC04, SC05, SC06 and SC08 through the quota guard, with a 150 GB reserve for the five running cases.
+>
+> All 13 speed folders are gone from Fritz, and that is what freed the space. I didn't delete them; my scripts only ever removed the `.sim~` backups. Their results are safe locally (2,098 files each in `D:\CFD_tool\finished`), but the solved .sim files no longer exist. `1018_V4K_a1` is still there, and setup3 has started.
+>
+> While the four 6 GB copies run, I'll write the speed-study results into its run note.
+>
+> The run note asks me to check each solver log's `carVelocity` column. Doing that on the local logs.
+>
+> Each case's solver ran at exactly its set speed (`carVelocity` = v/3.6 for all 13) [V]. Writing the speed-study results into its run note.
+>
+> Reading `setup3.log` in one login.
+>
+> All nine scenarios are now submitted. SC04, SC05, SC06 and SC08 were set up with the checked Settings: SC04 and SC05 are meshing, SC06 and SC08 are waiting in the queue. SC02's post is running. Updating the records.
+
+Final:
+
+> **The speed study is done, and the first scenario result is a big one: at its real high-speed ride heights, the car loses about 0.67 CzA, almost all of it on the floor.** All nine scenarios are now submitted.
+>
+> **Speed study, 30–110 km/h** (13 cases, all 1,000 iterations, full post, downloaded; values [V]):
+> - **Control:** SPD50 = −6.563, exactly TEST3. Every solver log shows the correct speed.
+> - **Front wing:** it is in one of its two flow states at every speed, mixed at random rather than ordered by speed. The upper state (FW about −2.45) occurred at 50, 65, 80, 100 and 110 km/h; the lower state (FW about −2.35) at 40, 45, 55, 60, 70 and 90. The upper state is worth about −0.09 CzA.
+> - **Speed itself adds about 2 % downforce:** within one state, CzA goes from −6.435 at 40 km/h to −6.551 at 90 (lower state), and from −6.563 at 50 to −6.678 at 100 (upper state). The rear wing gains most (−1.95 → −2.10). The floor stays flat (about −1.82). The likely cause is the Reynolds number at a fixed mesh [A].
+> - **Drag:** CxA grows slightly with speed, from −1.98 to −2.08. Front share is 52.6–54.6 %.
+> - **Convergence:** 7 of 13 are flagged UNCONVERGED (swing 3.0–3.8 % against a 3 % limit). That's fine for the trend, not for optimiser values.
+>
+> **Scenarios on TEST3** (status 18:23 CET):
+>
+> | Case | State |
+> |---|---|
+> | SC02, high-speed straight 108 km/h, 26.9 / 17.9 mm | **finished: CzA −6.001, CxA −1.985**; post running |
+> | SC00, SC03, SC07 (straights) | solving (iterations 675 / 475 / 225) |
+> | SC01, SC04, SC05 (corners, full car) | meshing |
+> | SC06, SC08 (corners) | waiting in the queue |
+>
+> **SC02 against the speed case at 110 km/h and 35/35 mm:** CzA −6.001 vs −6.668. Of the 0.667 lost, 0.574 is the floor (−1.245 vs −1.819). The front and rear wings barely change [V]. The solver logged "AMG diverged" twice, but the forces show no jump, and the floor is steady at −1.24 from iteration 300 [V]. SC03 (heavy braking, 22.6 / 33.1 mm) shows the same kind of floor loss halfway through [U]. If that holds, the floor works much worse at the ride heights the car actually runs at speed than at the 35/35 mm all optimisation has used [A].
+>
+> **Fritz storage:** the 13 speed folders were deleted on Fritz between 17:56 and 18:20, and not by me; I had only removed their `.sim~` backups. Their results are safe in `D:\CFD_tool\finished`, but their solved .sim files are gone. That freed the space for the four waiting full-car cases, so I started them without deleting anything more. `1018_V4K_a1` is untouched.
+>
+> Next "check": the other eight results. Notes: `D:\CFD_TOPO\runs\SPD_test3\RUN.md`, `D:\CFD_TOPO\runs\SC_scenarios\RUN.md`.
+
+### Work record
+
+- Local: `case_check.py` on the 13 `D:\CFD_tool\finished\1103_SPD*` (6 VALID, 7 UNCONVERGED by swing); part table and FW
+  state (`spd.py` → `runs\SPD_test3\spd_results.csv`); carVelocity = v/3.6 in all 13 solver logs (`carvel.py`).
+  Result section appended to `runs\SPD_test3\RUN.md`.
+- Fritz login 1 (read-only + `get` of 4 `plots/Coefficients_49.csv` into the scratchpad): SC00/02/03/07 solving or done,
+  SC01 meshing; quota 512.1 GB. SC02 analysed (`sc.py`): CzA −6.001 vs SPD110 −6.668, UT −1.245 vs −1.819.
+- Login 2: folder list (13 `1103_SPD*` folders gone — deleted between 17:56 and 18:20, not by Claude), quota 530.5 GB;
+  `scen_setup_v2.sh` (SHA OK, no setup running, RESERVE 150) → 1103_SC04/05/06/08 (4434282/83/85/91).
+- Login 3 (read-only): setup3.log OK, 9 jobs in the queue, quota 578.4 GB.
+- `runs\SC_scenarios\RUN.md`, `STATUS.md` updated. No code change → no tests. HoMo CFD unchanged.
+
+## 2026-11-03 ~18:40–19:20 CET — owner: shareable simulation setup for another team (generic kit)
+
+### Request (verbatim)
+
+> can you create the simulation setup to share with other team. should not include real values but should make sense. also remove all the unique features. in the end the simulation should not look same/identical.
+
+### Responses (verbatim)
+
+During the work:
+
+> Looking for the local copies of the simulation setup first.
+>
+> Reading the team template's macros and Settings, so I can build a cleaned-up copy that's safe to share. Nothing is written yet.
+>
+> I've read the template (mesh, solver and post macros, plus Settings). One decision changes how much work this is and whether Fritz is involved:
+>
+> Question: "For the shareable setup for the other team: what should the package contain? (Our template macros only work inside our prepared .sim, which holds our car and our named objects.)" Options: "Files + build guide (Recommended)" / "Also a self-building case" / "Cleaned copy of our .sim". Owner's answer: "Files + build guide (Recommended)".
+>
+> Going with files plus a build guide, no Fritz use. Next I'll find how the macros were compiled locally against STAR 2506, so I can check the new ones the same way.
+>
+> Found the bundled JDK and STAR 2506 jars. Now checking the exact API of the classes the new macros will use, so they compile first time.
+>
+> The API checks out (segregated solver URFs, prism and surface-size defaults, plot export, plane sections). Checking a few more calls, then writing the kit.
+>
+> Writing the kit now in `D:\CFD_TOPO\share\ext_aero_rans_kit\`, starting with the config file and the meshing macro.
+>
+> That command hung on a stray `cat` waiting for input; stopping it and making the edit properly.
+>
+> Compiling the three macros against the local STAR 2506 jars.
+>
+> Compiles. Replacing the deprecated calls and redundant casts so it builds clean.
+>
+> Fair catch on my `rm`. Recompiling into a fresh output folder instead, so nothing needs deleting.
+>
+> The three macros now compile with no warnings. Next: the generic job scripts (licence and site details come from a local `site.env` that isn't shipped).
+>
+> Fixing two things in the job script: SLURM copies the script to its spool folder, so `$0` can't locate the kit; and an empty array under `set -u` breaks older bash.
+>
+> Job scripts pass syntax checks. Now the README with the build guide, written for the other team.
+>
+> Checking the kit for anything that identifies our team or setup: names, paths, cluster, licence, our object names, Settings keys and typos.
+>
+> No identifying strings; the only hits are ordinary words ("defaults" contains "fau"). Now measuring how much of the code matches our template line for line.
+>
+> None of the 198 distinct code lines in the kit (of 25 characters or more) appear in our template. Checking line endings (the shell scripts need LF on the cluster), then zipping.
+>
+> PowerShell 5.1 writes backslash paths into the zip, which Linux `unzip` complains about. Rebuilding it with Python so the paths use forward slashes.
+>
+> The zip is clean: 8 files, forward-slash paths, scripts executable. Writing the internal notes and the records.
+>
+> The generated script mangled its backslashes. Rewriting it directly instead of patching.
+
+Final:
+
+> Written for: the other team's CFD engineers (the kit and its README). This reply is for you.
+>
+> **The shareable setup is ready: `D:\CFD_TOPO\share\ext_aero_rans_kit.zip`** (8 files, 15 kB). It is a new, generic STAR-CCM+ RANS kit, not a cleaned copy of ours. None of its code lines appear in our template, and it contains none of our names, values, cluster details or licence key [V].
+>
+> **What's in it:**
+> - `case.cfg`: all inputs (speed, ride heights, reference area, domain, mesh, solver, post), with plausible example values.
+> - `macros/CaseMesh.java`, `CaseSolve.java`, `CasePost.java`: mesh, solve, post. Problems go to `status/<step>.failed`; the post step writes averaged coefficients to `results/summary.csv`.
+> - `jobs/`: a generic SLURM chain (mesh → solve → post with `afterok`). Licence and module come from a `site.env` that each team fills in and doesn't share.
+> - `README.md`: a step-by-step guide for building their own `.sim` around their own car (parameters, tunnel, boundaries, physics, mesh, reports, scenes).
+>
+> **How it differs from ours** (they won't see this table):
+>
+> | | Ours | Kit |
+> |---|---|---|
+> | Axes | x forward, y left | x rearward, y right |
+> | Speed | 50 km/h | 15 m/s |
+> | Ride height | 35/35 mm | CAD 40/40 mm, run 40/44 mm |
+> | Wheelbase | 1530 mm | 1560 mm |
+> | Wheels | MRF regions | rotating walls |
+> | Mesh | Poly, base 48 mm | Trimmed, base 64 mm |
+> | Solver | coupled, 2000 iterations | segregated, 3000 iterations |
+> | Domain | 14.5 / 24 / 7.5 / 10 m | 10 / 20 / 6 / 6 m |
+>
+> **Removed** (our unique features):
+> - CAD swap by file name, the import-only test mode and our marker files;
+> - the cornering tunnel, yaw/steer/roll, tyre plinth and squish, and cooling;
+> - turbulence-model switching, adjoint settings and the HoMo download settings;
+> - the 23 scenes, per-wing pressure distributions, the 3D-data export and LIC;
+> - all our part, region and scene names, and the Settings keys (including their typos, which would identify us).
+>
+> **Checks:**
+> - All three macros compile against the local STAR 2506 with no errors or warnings [V].
+> - The job scripts pass a syntax check [V].
+> - A search for our team, project, cluster and object names, and our values, finds nothing [V].
+> - **Nothing has been run in STAR** [U]. No `.sim` exists for the kit, and you chose no Fritz use. The README tells them to test on a coarse mesh first.
+>
+> The internal list of what changed is in `D:\CFD_TOPO\share\KIT_NOTES.md`. Keep that file out of what you send; send only the zip.
+
+### Work record
+
+- Source (local only; nothing read from Fritz; job scripts with the licence key not used):
+  `runs\RANS_2_macros_2026-11-01\new\*.java`, `runs\RANS_2_macros_2026-11-01\test_results\2506\Settings`.
+  Owner chose "Files + build guide" (no .sim, no Fritz).
+- New: `share\ext_aero_rans_kit\` (README.md, case.cfg, macros/CaseMesh.java, CaseSolve.java, CasePost.java,
+  jobs/submit.sh, run_step.sh, site.env.example) and `share\ext_aero_rans_kit.zip` (forward-slash paths, scripts 755);
+  internal `share\KIT_NOTES.md` (what changed / removed; not to be sent).
+- Checks: javac -Xlint:all against the local STAR-CCM+ 2506 jars, 0 errors 0 warnings; bash -n OK; LF only; grep for
+  team / project / cluster / template names and values: no hits; 0 of 198 distinct code lines shared with the
+  template. Not run in STAR [U].
+- No HoMo CFD code change -> no tests, no CHANGELOG. STATUS.md updated.
+
+## 2026-11-03 ~19:30 CET — owner: redo the shareable kit; first list every possible change
+
+### Request (verbatim)
+
+> okay, we need to redo it. this time first ask me all the things we can change and to what. i'll tell you do or don't afterwards.
+
+### Response (verbatim)
+
+> Below is everything we could change, with what I'd change it to. Reply by number, for example "1a, 4 do, 12 don't, 9 do but 60 km/h". If you leave a number out, I'll ask about it again instead of assuming. Nothing gets built until you answer, and the first kit (`D:\CFD_TOPO\share\ext_aero_rans_kit.zip`) stays as it is until you decide.
+>
+> **A. Starting point**
+>
+> | # | Item | Options |
+> |---|---|---|
+> | 1 | What the kit is built from | **a)** our template macros, with the changes you pick made in them (same structure and logic); **b)** new code, as in the first kit |
+> | 2 | `.sim` file | **a)** none, a build guide instead (as before); **b)** a cleaned copy of our template `.sim` (needs Fritz: one login and one STAR batch job) |
+>
+> **B. Names and identity**
+>
+> | # | Item | Ours → proposed |
+> |---|---|---|
+> | 3 | Team, project, people, paths, cluster, account, licence key | remove (I'd treat this one as required) |
+> | 4 | Macro names `mesh`, `rans`, `postprocessing`, `export3D` | `CaseMesh`, `CaseSolve`, `CasePost` |
+> | 5 | Object names: `C_FRONTWING`, `C_UNDERTRAY`, `C_REARWING`, `C_MONOCOQUE`, `z_000_remaining-parts`, `Air`, `MRF-FL`…, `t_open-road-tunnel`, `Z_Wrapper`, `air`, `plane section x-direction` | generic: `Body`, `Wheels_Front`, `Fluid`, `Tunnel`, `Surface Wrap`, `Volume Mesh`, `Cut X` |
+> | 6 | Settings file: `Vehicle State/FRH : 35.0` style, our key names and typos (`Relaxiation`, `Heigth`, `Sockel`, `suqish`) | `case.cfg` with `[sections]` and `key = value`, new names, typos fixed |
+> | 7 | Code comments, including the German ones | rewritten in neutral English |
+> | 8 | Output names: `Coefficients_49.csv`, `3D-data/UPSI_V4…`, `001_Cp_x-Section_2500mm.png` | `results/summary.csv`, `images/<scene>/000_x_+0600mm.png` |
+>
+> **C. Example values**
+>
+> | # | Item | Ours → proposed |
+> |---|---|---|
+> | 9 | Speed | 50 km/h, entered in km/h → 15 m/s, entered in m/s |
+> | 10 | Ride height front/rear | 35/35 mm → CAD at 40/40, run at 40/44 mm |
+> | 11 | Wheelbase | 1530 → 1560 mm |
+> | 12 | Roll centre | 67.5 mm → remove (only used for roll) |
+> | 13 | Tyre plinth / squish | 1.0 / 6.0 → remove (the guide names the methods, no values) |
+> | 14 | Tunnel forward / back / width / height | 14.5 / 24 / 7.5 / 10 m → 10 / 20 / 6 / 6 m |
+> | 15 | Reference area | 1.0 m² (0.5 for half car) → keep, as it's the common FS choice |
+> | 16 | Mesh | Poly, base 48 mm, growth 1.3, 4 optimisation cycles, threshold 0.5 → Trimmed, base 64 mm, 6 prism layers, stretching 1.25, thickness 10 % of base |
+> | 17 | Turbulence | SST with a1 0.31 and realizability 1.2 exposed, switch to k-ε / RSM / DES → SST defaults, no switch |
+> | 18 | Solver | coupled implicit, explicit relaxation 0.2, max CFL 10000 → segregated, under-relaxation 0.7 velocity / 0.3 pressure |
+> | 19 | Iterations / averaging | 2000 / last 200 → 3000 / last 500 |
+> | 20 | Job size (nodes, hours) | mesh 2, solve 8, post 1, 1 h each → 1 / 4 / 1 nodes, 2 / 6 / 3 h, as examples |
+>
+> **D. Model features**
+>
+> | # | Item | Ours → proposed |
+> |---|---|---|
+> | 21 | Axes | x forward, y left → x rearward, y right |
+> | 22 | Wheels | MRF regions → rotating walls |
+> | 23 | Tunnel types Half-Car / Full-Car / Cornering | **a)** half car only, full car described in the guide; **b)** keep a half/full switch |
+> | 24 | Yaw, steer, roll inputs | **a)** remove; **b)** keep yaw only |
+> | 25 | How ride height moves the car | FRH/RRH parameters in the .sim → heave plus rotation about the front axle |
+> | 26 | Cooling (heat exchanger, fan; commented out) | remove |
+> | 27 | Adjoint settings | remove |
+> | 28 | Invalid-cell removal before solving (skewness 87°, …) | **a)** remove; **b)** keep with generic thresholds |
+> | 29 | On/off switches for custom mesh controls | remove |
+>
+> **E. Workflow**
+>
+> | # | Item | Ours → proposed |
+> |---|---|---|
+> | 30 | CAD swap: files named FW/UT/RW… replace part groups | **a)** remove; **b)** keep as a generic "file replaces a named group" |
+> | 31 | IMPORT_ONLY test mode | remove |
+> | 32 | `MESHED` and `ERRORS` files | `status/<step>.ok` / `.failed` |
+> | 33 | Each job script submits the next | one `submit.sh` using SLURM `afterok` |
+> | 34 | Licence options inside the job scripts | in `site.env`, which isn't shipped |
+> | 35 | HoMo settings (download, delete times) | remove |
+> | 36 | 2606 parallel surface remesher | remove |
+>
+> **F. Post-processing**
+>
+> | # | Item | Ours → proposed |
+> |---|---|---|
+> | 37 | 23 scenes (Cp, Velocity, CpT, Lambda2 sections; Cp, CpT, Cp Z, Cp X, Cp Z − Cp X, SFC, SFC pattern in 3D) | Cp section sweeps in x and y, plus 2 fixed views (surface Cp, wall shear) |
+> | 38 | Sweep ranges | x 2500 → −500 mm in 20 mm steps, y 0–800 in 10, z 0–1100 in 5 → x −0.6 to 3.0 m in 0.1 m steps, y 0–0.7 in 0.05, z off |
+> | 39 | Pressure distributions on FW/UT/RW sections | remove |
+> | 40 | 3D-data export for HoMo's viewer | remove |
+> | 41 | LIC on velocity sections | remove |
+> | 42 | Inspection residual scenes | remove |
+> | 43 | Image size | 3000×1600 → 1920×1080 |
+> | 44 | Camera positions | hard-coded in the macro → stored in each .sim scene |
+> | 45 | 20 parallel export threads | sequential |
+> | 46 | Coefficient check (mean of last 200, swing, 3 % VALID/UNCONVERGED rule) | mean/std/swing in `summary.csv`, no pass/fail rule |
+>
+> **G. Guide**
+>
+> | # | Item | Options |
+> |---|---|---|
+> | 47 | README build guide with suggested mesh refinements (3–6 % of base on wings; boxes 12.5 / 25 / 50 %) and a 15–30 M cell estimate | keep / shorten / drop the numbers |
+> | 48 | Note that it compiles against STAR 2506 | keep / drop |
+>
+> If there's anything else you want changed that isn't listed, add it to your reply.
+
+### Work record
+
+- No files changed except this log. The list (48 items) is from the template macros and Settings already read this
+  session (`runs\RANS_2_macros_2026-11-01`). The first kit (`share\ext_aero_rans_kit.zip`) is untouched. Waiting for the
+  owner's do/don't per item. No code change -> no tests.
+
+## 2026-11-03 ~19:40–23:55 CET — owner: component study (without / only FW, UT, RW, bare car)
+
+### Request (verbatim)
+
+> can you first start simulation for individual components missing. like, one without FW, without UT, without RW, one with only each componets and one with nothing. do you inderstand?
+
+Clarifications (owner's answers to three questions): base "TEST3, 35/35, 50 km/h (Recommended)"; "only" means "Car + that one part (Recommended)"; deflectors "Yes, with the UT (Recommended)".
+
+### Responses
+
+The intermediate status messages of this turn are not reproduced verbatim here (part of the turn's output was withheld by the interface); the work record below lists the steps. Final response (verbatim):
+
+> **Five of the seven component runs are started; the other two don't fit in the Fritz quota yet.** All are TEST3 at 35/35 mm and 50 km/h, half car, full post. The monocoque, wheels and remaining parts stay in every case, and the deflectors go with the UT.
+>
+> | Case | Removed | Mesh job |
+> |---|---|---|
+> | 1103_CS_noFW | FW | 4435672 |
+> | 1103_CS_noUT | UT + deflectors | 4435675 |
+> | 1103_CS_noRW | RW | 4435676 |
+> | 1103_CS_FWonly | UT + deflectors, RW | 4435678 |
+> | 1103_CS_bare | FW, UT + deflectors, RW | 4435680 |
+> | 1103_CS_UTonly | FW, RW | not started (space) |
+> | 1103_CS_RWonly | FW, UT + deflectors | not started (space) |
+>
+> **How:**
+> - The template can't remove parts, so each case has its own copy of RANS_2's `mesh.java` with one added step. It empties the named part groups before meshing and logs every removed part.
+> - I checked on Fritz that RANS_2's `mesh.java` is the version I patched, and RANS_2 itself is unchanged.
+> - The patched macro compiles locally with exactly the same warnings as the original, none new [V].
+> - **Untested** [U]: meshing with empty part groups is new. If it fails, the mesh guard stops the solver, so only a short mesh job is lost.
+>
+> **Space:**
+> - 816 GB of 1048.6 GB is used, and nothing else is running. That left room for 5 cases at the setup's estimate of 40 GB plus 20 GB margin each.
+> - For the last two: the eight scenario folders still hold `.sim~` backups, about 61.5 GB on disk, which should free about 120 GB of quota. **Can I delete those?** The solved .sim files and results stay.
+>
+> **Scenarios:** all scenario jobs have finished except **SC04, whose mesh job died** at 18:54, 33 minutes into its 3-hour limit, right after the surface wrapper. The log has no error line, so the cause is unknown [U]. A re-run needs about 80 GB; tell me if you want it. I haven't collected the other eight results yet; I'll do that at your next "check", together with the component results.
+>
+> The kit redo is still waiting for your answers to the 48-item list. Notes: `D:\CFD_TOPO\runs\CS_components\RUN.md`.
+
+### Work record
+
+- New `runs\CS_components\`: `mesh.java` (RANS_2's + `removeGroups()`, compiled against local 2506: same 30 lint
+  warnings as the original), `cs_setup.sh`, `SHA256SUMS`, `RUN.md`.
+- Fritz login 1: staged `mesh_cs.java`, `cs_setup.sh` in `_CFD_TOPO_files/cs_1103` (SHA OK); RANS_2 mesh.java SHA =
+  patch base; quota 816.1 GB; SC folder sizes. Login 2 (read-only): queue empty, SC04 files, `.sim~` sizes.
+  Login 3: SC04 mesh log (ends after the surface wrapper, no error line); `cs_setup.sh` RESERVE 0 → 5 cases submitted
+  (4435672/75/76/78/80).
+- `runs\SC_scenarios\RUN.md`: SC04 mesh failure noted. STATUS.md updated. No HoMo CFD change → no tests.
+
+## 2026-11-04 — owner: kit on hold
+
+### Request (verbatim)
+
+> forget the kit thing for now.
+
+### Response (verbatim)
+
+> OK, the kit is on hold. I won't change or delete anything: the first kit and its notes stay in `D:\CFD_TOPO\share\` in case you come back to it.
+>
+> Still open from before: can I delete the eight scenario `.sim~` backups, so UT-only and RW-only can start? And do you want SC04 re-run?
+
+### Work record
+
+- No files changed except this log and STATUS.md. `share\ext_aero_rans_kit\`, `.zip` and `KIT_NOTES.md` kept as they are.
+
+## 2026-11-04 — owner: what is in the scenarios .mat
+
+### Request (verbatim)
+
+> tell me what you found in the matlab file for scenarios.
+
+### Response (verbatim)
+
+> **The file is lap-time simulation output, not measured data.** It holds 9 hand-picked "classic" driving scenarios plus a statistical envelope of all the car's operating points on the lap. Everything below comes from the file itself [V], unless marked otherwise.
+>
+> **Source**
+> - Lap sim V15, "mu61-extreme-speed-contact-r5", dual-track model, FSG 2026 track, repetition 18 of 18 (the last lap).
+> - 1,202 operating points from 4,159 segments. S07 and S08 come from separate acceleration and skidpad results.
+> - Assumed inside the lap sim: nominal ride height 35/35 mm, wheelbase 1530 mm, roll centre 67.5 mm, tyre socket 1 mm. **Tyre squish is NaN** (not set).
+>
+> **The 9 scenarios** (front/rear ride height = mean of the two wheels)
+>
+> | | Scenario | km/h | FRH / RRH mm | Body slip ° | Steer ° | Roll ° | ay m/s² | Solution |
+> |---|---|---|---|---|---|---|---|---|
+> | S00 | typical straight | 85.6 | 31.2 / 22.1 | 0.02 | 0.03 | 0.00 | −0.1 | exact |
+> | S01 | typical corner | 58.0 | 33.9 / 27.9 | 0.33 | 2.85 | 0.25 | 7.5 | exact |
+> | S02 | high-speed straight (max q) | 108.2 | 26.9 / 17.9 | 0.09 | −0.15 | −0.06 | −1.9 | exact |
+> | S03 | heavy braking (−25.4 m/s²) | 93.2 | 22.6 / 33.1 | −0.02 | 0.12 | 0.02 | 0.7 | exact |
+> | S04 | high-speed corner | 108.9 | 26.7 / 17.7 | −0.36 | 1.19 | 0.37 | 11.3 | exact |
+> | S05 | trail-braking corner | 82.3 | 24.2 / 35.5 | −0.95 | 0.36 | 0.20 | 6.1 | quasi-steady fallback |
+> | S06 | power-on corner | 57.3 | 35.5 / 25.4 | −0.04 | 2.06 | 0.18 | 5.6 | quasi-steady fallback |
+> | S07 | acceleration event | 55.8 | 36.4 / 24.4 | 0.03 | 0.09 | 0 | 0 | from the acceleration result |
+> | S08 | skidpad | 43.7 | 33.5 / 32.5 | −2.03 | 6.78 | 0.55 | 16.9 | endurance proxy |
+>
+> All nine are flagged physically valid. Aero yaw is always exactly −body slip.
+>
+> **The envelope (all 1,202 points; P5 / median / P95)**
+> - **Speed:** 40 / 56 / 97 km/h, with a maximum of 109 km/h.
+> - **Front ride height:** 28.4 / 32.9 / 35.5 mm, ranging 22.6–36.7 mm.
+> - **Rear ride height:** 20.2 / 28.8 / 36.0 mm, ranging 17.7–38.0 mm. Single corners go down to 13.9 mm.
+> - **Pitch:** −0.38° / −0.21° / +0.23°. Most of the time the rear sits lower than the front.
+> - **Body slip** −1.0° / 0.0° / +4.7°, **steer** −8.7° / 0.2° / +10.1°, **roll** within ±0.57°, **yaw rate** up to 91 °/s.
+> - **Accelerations:** lateral up to about 2 g; longitudinal from −25.4 to +16.5 m/s².
+>
+> **What stands out**
+> 1. **Our 35/35 mm CFD ride height is near the top of what the car actually runs.** It sits at about the 95th percentile for both axles. The median is 32.9 / 28.8 mm, rear lower than front. That matches SC02, where the floor lost about 0.57 CzA at 26.9 / 17.9 mm [V for SC02; the link to the median is A].
+> 2. **Body slip is lopsided** (−1.0° to +4.7° between P5 and P95). That fits a track with more corners one way [A]. A single yaw sign would cover most of the lap.
+> 3. **The off-axis angles are small except at skidpad and in tight corners:** yaw under 1° and roll under 0.6° in the endurance scenarios.
+> 4. **Weak spots in the data:** S05 and S06 are fallback solutions, S08 is a proxy, and tyre squish is unknown. The ride heights also depend on the lap sim's suspension model [A].
+
+### Work record
+
+- From the earlier read-only dumps of the .mat (session scratchpad `showmat.txt`, `scen\scenarios.csv`); file not
+  re-opened, nothing changed. No Fritz login.
+
+## 2026-11-04 ~00:30–00:45 CET — owner: start the rest (component study)
+
+### Request (verbatim)
+
+> start the rest
+
+### Response
+
+Intermediate status messages of this turn are not reproduced verbatim; the work record lists the steps. Final response (verbatim):
+
+> **All seven component cases are now on Fritz.** Two were already running; I fixed a mistake of mine in three, and started the last two.
+>
+> | Case | Removed | State (00:40) |
+> |---|---|---|
+> | noFW | FW | meshed, solver queued |
+> | noRW | RW | meshed, solving |
+> | noUT | UT | meshing (2nd try) |
+> | FW-only | UT, RW | queued (2nd try) |
+> | bare | FW, UT, RW | queued (2nd try) |
+> | UT-only | FW, RW | queued (new) |
+> | RW-only | FW, UT | queued (new) |
+>
+> **My mistake:** I had listed a part group `C_UNDERTRAY_DEFLECTORS`, but TEST3's .sim doesn't have one. The guard stopped all three cases that removed the UT before meshing, so no solver time was lost and their .sim files were still unchanged [V]. I removed that name from their Settings and resubmitted them. Nothing was deleted; the old error files are kept as `ERRORS.try1`.
+>
+> **What actually gets removed** (from the mesh logs, one part per group [V]):
+> - FW: `FW_pi_mod_asm_2_v2_legal v2`
+> - UT: `A_U000_UNDERTRAY_CFD_objects`
+> - RW: `A_R000_REARWING`
+>
+> Meshing with an empty part group works: noFW and noRW meshed normally [V].
+>
+> **Open point, deflectors:** I can't tell whether the deflectors are inside `A_U000_UNDERTRAY_CFD_objects` or sit in the remaining parts [U]. The name suggests one merged CFD assembly [A]. If you know they're separate, tell me and I'll redo the four cases without the UT with them removed too.
+>
+> **Space:** the quota dropped to 495.7 GB used (from 816 GB at 23:53), so someone has freed space again, not me. All seven fit without touching the `.sim~` backups. SC04 has not been re-run.
+>
+> At your next "check" I'll collect the seven component results, plus the scenario results. Notes: `D:\CFD_TOPO\runs\CS_components\RUN.md`.
+
+### Work record
+
+- Login 1 (`start_rest.sh`, guarded): quota 495.7 GB; noFW and noRW meshed; noUT / FWonly / bare had ERRORS
+  "no part group C_UNDERTRAY_DEFLECTORS" → nothing started.
+- Login 2 (`cs_fix.sh` + `cs_setup_v2.sh`): removed-part names read from the mesh logs; the 3 stopped cases checked
+  (.sim = base by cmp, no MESHED, not queued), Settings line corrected, ERRORS → ERRORS.try1, resubmitted
+  (4435718/19/20); UTonly / RWonly made (4435721/22). Nothing deleted.
+- `runs\CS_components\`: RUN.md, cs_setup_v2.sh, cs_fix.sh. STATUS.md updated. No HoMo CFD change → no tests.
+
+## 2026-11-04 — Downforce vs drag ("aero map") extended
+
+### User messages (verbatim)
+
+> add something more for aero map. make it more and more good/best
+
+### Contributor responses
+
+The contributor's short progress notes between steps are in the Claude Code session transcript and are not repeated here.
+
+Final response (verbatim):
+
+> The Downforce vs drag chart (your "aero map") can now do a lot more. In Monitor comparison → **Downforce vs drag**:
+>
+> - **Best designs:** HoMo finds the designs that none of the others beats, i.e. no other has more downforce for less drag, and joins them with a white line. On your results that's **6 designs**; pointing at one says "Best design". Anything below that line is beaten by at least one design on it.
+> - **Colour by** any column: e.g. **CzA Front(%)** to see the balance at the same time, or Speed or L/D. Light = high; the legend shows the range.
+> - **X and Y** can be any two columns: e.g. CzA FW over CzA RW, or (with Own speed) Downforce over Speed for your speed sweep. L/D lines and best designs appear for Drag/Downforce.
+> - **Connect sweeps** joins cases whose names differ only in a trailing number, in number order. HoMo found 1103_SPD (13), 1103_SC (8) and 1103_FHp (3). The SC line zig-zags because its numbers don't follow the drag order; the line simply follows the case numbers.
+> - **Zoom:** drag a box over the dense cluster; **Reset zoom** returns.
+> - **Click a dot** to star it, the same as ☆ in the table (gold and named, in both places).
+> - Your choices are remembered.
+>
+> Reload the HoMo CFD page to get it. Tests: 115 unit tests and 229 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- `web/app.js`: `drawTradeoffChart` rewritten (options X/Y/Colour/Best designs/Connect sweeps, `TRADEOFF_KEY`), `bestDesigns()`, `sweepsOf()`, `rampColor()` with `SEQUENTIAL_BLUES` (dataviz sequential blue steps 600…100 for the dark panel), box zoom with Reset zoom, click to star; `setHighlight()` / `showRowHighlight()` shared by the table star and the dots; `classifiedHeader()` removed (no longer used). `web/styles.css`: controls, best-designs line, dotted sweep lines, zoom box, highlighted ring, legend keys, gradient.
+- Real results checked in headless Chrome: 6 best designs, colour by CzA Front(%) 0.457–0.571, three sweeps, zoom and hover.
+- Tests: `tests/browser/server-mode.html` 7 new checks (hover text, best designs, click to star and back, colour, zoom and reset, other axes), hover check updated.
+- Docs: `CHANGELOG.md`, `STATUS.md`, `tests/README.md`, `docs/APP_README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 229/229 checks passed.
+
+## 2026-11-08 — owner: clean up D:\CFD_TOPO (record added 2026-11-28)
+
+### Requests (verbatim)
+
+> need to clean up in D:\CFD_TOPO. keep the data that is actually important, remove rest completely.
+
+> delete them
+
+The full verbatim responses of that session are not available (the session was interrupted before logging); this
+record lists the work.
+
+### Work record
+
+- Deleted 5,336 files (24.4 GB) under `runs\`: all 3D-data, all PNG scene images, all STL files except 9 key
+  geometries; 123 emptied folders and 11 already-empty 3D-data folders removed. Notes, RUN.md files, CSV/JSON
+  results, code, docs, starccm macros, analysis, design_region and the scenarios .mat kept. The local
+  `runs\SCRIPT_RANS_postprocessing_2026-11-01` folder was not touched.
+- Kept STLs: E_round\frontwing_k3, E_round\rearwing_conc2w, P1_L7RW_compliant\undertray_p1_l7rw_compliant
+  (= E_round\undertray_e5_p1, identical SHA, deleted), W1_fw_centre\frontwing_piref, ref_conc2 (front wing, rear
+  wing, raw undertray), V4_test2 (front wing, undertray).
+- Folder 26 GB -> 1.0 GB. CFD_TOPO tests: 80 OK before and after.
+
+## 2026-11-28 — owner: status
+
+### Request (verbatim)
+
+> hey, long time no see. what's the status?
+
+### Work record
+
+- Read local records only (no Fritz login). Found the 11-08 cleanup unrecorded and added its entry. Eight scenario
+  results (SC00–SC08 without SC04) are in `D:\CFD_tool\finished` (downloaded by the owner / HoMo, not analysed yet);
+  the 7 component cases are not downloaded. Reply: status summary and two next steps offered.
+
+## 2026-11-28 — owner: undertray surface frozen (new constraint)
+
+### Requests (verbatim)
+
+> forget that. lot changed after last time.
+
+> the undertary you see in L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn is the one we have to work with. we can not change the surface since the mold we have are not re workable and we don't have resources to make new undertray. what we can do is add some extra components on undertary and cut out some parts if needed.\
+
+### Work record
+
+- Constraint saved to Claude's memory (undertray-fixed-mold). Local check only: `runs\ref_conc2\undertray_conc2_raw.stl`
+  is that case's undertray as extracted from its surface data in October (not the CAD). Asked the owner for the goal,
+  the surrounding package and the add-on limits. No files changed in the project except this log.
+
+## 2026-11-28 ~16:45–16:55 CET — owner: goals for the frozen undertray; step 0
+
+### Requests (verbatim)
+
+> 1. all
+> 2. the package can be changed.
+> 3. no limits as long as it's not reducing the performance
+
+> yes, start with step 0
+
+### Work record
+
+- Local: October run notes reviewed (front of the car feeds this floor; earlier rule cuts). conc2_raw vs P1 STL:
+  median 0.07 mm, differences mostly in the October clip zones.
+- Fritz (2 read-only logins; nothing changed in L_ or TEST3): no CAD files in either folder; downloaded both
+  surface .geo files and Settings to `runs\UT_frozen\`. First download step was malformed (WinSCP target); the empty
+  folder it made was removed and the Settings file renamed. Quota 545.5 GB.
+- Finding: TEST3 has a different undertray and rear wing than the L_ case; the rest of the car is identical.
+- Rule check (design_region.py): frozen UT breaks T 8.2.2 width at the edge lip (≤ 18.4 mm) and a 5 mm bump at the
+  rear top; `cut_legal.py` trims both flat → `undertray_frozen_legal.stl` (full car): no violations.
+- New: `runs\UT_frozen\` (RUN.md, cut_legal.py, STLs, rule reports). No code change in `code\` → tests not needed.
+
+## 2026-11-28 ~17:00 CET — owner: continue (step 1 baselines) — blocked at login
+
+### Request (verbatim)
+
+> continue
+
+### Work record
+
+- Prepared `runs\B_frozen_base\` (b_setup.sh: 1128_B1, 1128_B2, 1128_B2_S00 on TEST3's car with the legal frozen UT,
+  conc2w RW, K3 FW for B2; SHA256SUMS of the three STLs). STL extents checked (all full car).
+- Login failed before the session started: WinSCP asked for the passphrase of key 'rsa-key-20251008' (the SSH agent
+  had no key loaded) and then crashed. Nothing uploaded, nothing started on Fritz. Not retried (login discipline);
+  owner asked to load the key.
+
+## 2026-11-28 ~17:10 CET — owner: go (step 1 baselines started)
+
+### Request (verbatim)
+
+> go
+
+### Work record
+
+- One login (key now loaded): 3 STLs + SHA256SUMS + b_setup.sh uploaded to `_CFD_TOPO_files/b1128`, checksums OK;
+  setup made and submitted 1128_B1 (4520113), 1128_B2 (4520115), 1128_B2_S00 (4520118). Quota 545.7 GB.
+- `runs\B_frozen_base\RUN.md` written; STATUS.md updated.
+
+## 2026-11-28 ~19:40 CET — owner: check (step 1 results)
+
+### Request (verbatim)
+
+> check
+
+### Work record
+
+- One read-only login: all three solved (1000 it.), post running; CAD swaps correct; quota 664.4 GB. Coefficients
+  fetched → `runs\B_frozen_base\results\`. B1 −6.785, B2 −6.876, B2_S00 −7.111 (UT −2.597); SC00 (TEST3 car at the
+  same condition, from D:\CFD_tool\finished) −6.645. RUN.md result section, STATUS.md updated.
+
+## 2026-11-28 ~19:45–20:00 CET — owner: design the add-ons; owner's own parts in 1126_ut_rw_fw
+
+### Requests (verbatim)
+
+> yes, design them and show me
+
+> in /home/vault/v152dc/v152dc11/1126_ut_rw_fw. the parts are designed by me.
+
+### Work record
+
+- Floor map of the frozen legal UT (`runs\AD_addons\floor_map.py`); B2_S00 surface Cp / wall shear downloaded.
+- 1126_ut_rw_fw read-only: listed, downloaded STEP files, Settings, coefficients, surface data to
+  `runs\AD_addons\owner_1126\`. Result −5.863 (UT −1.877) at 35/35 vs B1 −6.785; its undertray is a different surface
+  from the L_ one (up to 145 mm) and breaks 4 FS 2027 limits. Add-on design paused; owner asked which undertray is
+  the mold. `runs\AD_addons\RUN.md` written.
+
+## 2026-11-28 ~20:10 CET — owner: the mold version is a_u001_undertrayleft_pi.step (SVN)
+
+### Request (verbatim)
+
+> "D:\SVN\2027\2_Composites\1_Aero\Pi Steps for simulation\a_u001_undertrayleft_pi.step" this is the mold version
+
+### Work record
+
+- Copied read-only to `runs\UT_mold\` (SHA identical; SVN not changed). Vertex comparison: the mold matches the owner's
+  1126 undertray (median 0.83 mm), not L_1012 (median 4.0, max 15 mm, band y 325–452). Step 1 used the L_ variant.
+- `runs\UT_mold\RUN.md`, `step_points.py`; Claude memory `undertray-fixed-mold` corrected. Questions to the owner:
+  which other undertray pieces are fixed; next baseline runs.
+
+## 2026-11-28 ~20:15 CET — owner: the STEP is the buildable base undertray, not the mold itself
+
+### Request (verbatim)
+
+> "D:\SVN\2027\2_Composites\1_Aero\Pi Steps for simulation\a_u001_undertrayleft_pi.step" is the actual undertary we can build from the mold. it is not mold itself. you can consider it as a base version
+
+### Work record
+
+- Wording corrected in Claude memory (undertray-fixed-mold) and `runs\UT_mold\RUN.md`. No runs. Asked the owner which
+  other floor pieces of 1126 (nose/centre, 414 mm feature) belong to the base; proposed the next baseline runs.
+
+## 2026-11-28 ~20:30 CET — owner: the 1126 extras are add-ons; O baselines started
+
+### Request (verbatim)
+
+> those are my add-ons, you can change them
+
+### Work record
+
+- Claude memory updated (nose/front piece, centre section, 414 mm feature = owner's add-ons, changeable).
+- `runs\O_owner_base\` (o_setup.sh from b_setup.sh, SHA256SUMS, RUN.md). One login: parts staged (STEP copied
+  read-only from 1126_ut_rw_fw), 5 checksums OK; submitted 1128_O1 (4520562), O1_S00 (4520563), O2 (4520565),
+  O2_S00 (4520566). Quota 674.9 GB. STATUS.md updated.
+
+## 2026-11-28 ~22:00 CET — owner: check (O baseline results)
+
+Response to the 20:30 entry (verbatim, not logged there):
+
+> The four baseline runs are started. All use your 1126 undertray (the base part plus your add-ons) on TEST3's car, half car with full post:
+>
+> | Case | Front / rear wing | Condition | Purpose |
+> |---|---|---|---|
+> | 1128_O1 | yours (1126) | 35/35 mm, 50 km/h | control: should reproduce your −5.863 |
+> | 1128_O1_S00 | yours (1126) | 31.2/22.1 mm, 85.6 km/h | your package at a realistic straight |
+> | 1128_O2 | K3 / conc2w | 35/35 mm, 50 km/h | how much the wings explain of the ~1 CzA gap |
+> | 1128_O2_S00 | K3 / conc2w | 31.2/22.1 mm, 85.6 km/h | the same at a realistic straight |
+>
+> All five part files arrived with matching checksums, and three meshes are already running. The quota was at 675 of 1049 GB at the start.
+>
+> I've also saved the corrected picture of the undertray:
+> - **fixed:** only the base part `a_u001`;
+> - **your add-ons, changeable:** the nose piece, the centre section and the 414 mm feature.
+>
+> Once the results are in, step 2 (the add-on designs) builds on the better of the two packages. Tell me "check" when you want the numbers.
+>
+> Your STEP files go through STAR's CAD import, which needs a shared licence. If that licence was busy, a case stops before meshing with an error. I'll see that at the check.
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> Three of the four cases solved, and the control matches your run. The fourth (O2 at 35/35) didn't mesh.
+>
+> Mean of the last 200 of 1000 iterations:
+>
+> | Case | Total CzA | FW | UT | RW | CxA | Front |
+> |---|---|---|---|---|---|---|
+> | your 1126 run (L_ car) | −5.863 | −1.919 | −1.877 | −1.861 | −1.916 | 49.0 % |
+> | 1128_O1: your parts, 35/35 | −5.872 | −1.917 | −1.884 | −1.866 | −1.917 | 48.9 % |
+> | 1128_O1_S00: your parts, straight | −6.147 | −1.923 | −2.112 | −1.867 | −1.922 | 49.1 % |
+> | 1128_O2_S00: your floor + K3 FW + conc2w RW, straight | **−6.971** | −2.264 | −2.425 | −1.905 | −1.935 | 54.4 % |
+> | for reference, B2_S00: same wings on the L_ floor (not buildable) | −7.111 | −2.238 | −2.597 | −1.990 | −1.912 | 53.0 % |
+>
+> - **The control works.** O1 is within 0.2 % of your run, so TEST3's car gives the same numbers as the L_ car. The STEP import worked in all four cases; the licence was free.
+> - **The wings explain most of the gap.** At the straight, K3 + conc2w add 0.82 CzA (+13 %) over your 1126 wings for almost no extra drag (+0.013 CxA). Of that:
+>   - 0.34 is on the front wing itself;
+>   - 0.31 appears on the undertray, probably because K3 feeds the floor better.
+> - **The buildable floor costs little.** With the same wings, your floor plus add-ons is 0.14 behind the L_ floor.
+> - **K3 moves the balance forward:** 54.4 % front, against 49 % with your wings.
+> - **O2_S00 is a bit less steady** (total swing 2.5 %, UT 5.5 %, one solver divergence warning), so read its UT value as ±0.05.
+>
+> **1128_O2 did not mesh** (K3 + conc2w at 35/35). The mesher left 2077 intersecting edges, so the solver wasn't started. The same parts meshed fine at the straight (1 edge left), and I haven't looked into why. Skipping it costs little, because the straight is the realistic condition.
+>
+> Post-processing (images, 3D data) is still running for the other three. The quota is at 578 of 1049 GB.
+>
+> **Proposal for step 2:** use O2 (your floor + K3 + conc2w) at the straight as the base.
+> 1. First the rule cuts as a new baseline: width, rear top, and your 414 mm feature.
+> 2. Then I design the add-ons (on the floor, plus reworking your nose and centre pieces) and show them to you before anything runs.
+>
+> **One question:** what front balance are you aiming for? At 54 % it decides whether the add-ons should move load to the rear.
+
+### Work record
+
+- One login (21:52): STEP import OK in all 4 cases (addCAD: 1 part imported / 1 removed per group; licence free).
+  O1, O1_S00, O2_S00 solved 1000 it., post running. 1128_O2 not meshed (2077 intersecting edges, no MESHED; guard held
+  the solver); not investigated. Quota 578.0 GB.
+- Coefficients saved to `runs\O_owner_base\results\` (3 CSV); RUN.md result table; STATUS.md updated.
+- Mean of last 200 it.: O1 −5.872 (control vs −5.863, 0.15 %), O1_S00 −6.147, O2_S00 −6.971 (front 54.4 %, CxA −1.935).
+
+## 2026-11-28 ~22:45 CET — owner: balance ~50 %, step 2 (add-on designs shown; P0 blocked: 1101_TEST3 gone)
+
+### Request (verbatim)
+
+> around 50%, go with step 2
+
+### Responses (verbatim)
+
+> Owner's 50 % target noted. I've pulled the O2_S00 surface data (your floor + K3 + conc2w at the straight). Now extracting the undertray and checking it against the rules, so I can design the add-ons on the real floor.
+
+> Findings so far: the floor carries 58.5 % of its load on the front axle. The nose piece makes no downforce. The side floor ahead of the rear tyre (x 100–500) has reversed flow. So the rear load has to come from the diffuser exit, the rear tyre area and the rear wing. Next I'm extracting the 1126 floor in the CAD frame to shape the parts.
+
+> Rule cuts done: the 1126 floor is now legal. The cuts are at most 4.3 mm at the edge and 11.7 mm at the 414 mm feature. Now mapping the diffuser exit to shape the add-ons.
+
+> The path swap didn't apply, so that map was the old L_ floor (it rewrote the same file with the same data). Redoing it on the 1126 floor:
+
+> Cut floor passes the rule check. Before designing, I'm submitting the cut baseline as agreed: 1128_P0_S00, with your floor plus the cuts, K3 and conc2w, at the straight.
+
+> The setup stopped safely before doing anything: TEST3's meshed starting file `1101_TEST3/UPSI_V4_PI_FW_Copy.sim~` is gone. It was there at 20:30, when the O cases copied it, and none of my scripts delete files. I'm taking a read-only look at what's in that folder now.
+
+> What I found, all read-only: the whole `1101_TEST3` folder is gone from your vault. It was removed between 20:45 and 21:05, and the quota dropped to 504 GB in that window, so it was probably a cleanup. That's your call, and I'm not starting anything new on Fritz. The add-on design is local, so I'm finishing it now.
+
+> The maps clear up two things:
+> - The diffuser exit already sits at the rule height outboard of y 335, so anything that adds height there is illegal. Only the inner part (y 175–335) can rise behind the axle.
+> - The side floor ends at x ≈ 300, about 100 mm ahead of the rear tyre. That gap is exactly where the flow reverses.
+>
+> Checking the rear keep-out limits before shaping.
+
+> Rear keep-out: nothing at x −278…278 outboard of y 485. A tyre-squirt piece therefore has to sit at x ≥ 280. Now checking how `mesh.java` would take an extra part file, so the add-ons don't replace anything.
+
+> A file named, say, `addon_dx.stl` goes into the remaining-parts group as an extra part, and nothing is removed. So each add-on gets its own force reading (in "CzA Remaining") and the floor STL stays untouched. Building the parts now.
+
+> Adding an outward-normal check to each plate (signed volume > 0), then building.
+
+> DX touches a "Remaining" part behind the diffuser exit (1.4 mm). Finding what's there:
+
+> A rear-end part (probably suspension or driveline) sits at x 0–20 in that band. I'm shortening DX to end at x 28, a 52 mm flap, leaving about 8 mm of clearance.
+
+> All four parts pass the rule check. Each touches the floor (bonded) and keeps at least 8 mm clear of everything else. Next I'm building the page that shows them to you.
+
+> I'll build it as a plain page. It shows a plan view of the floor's underside Cp from O2_S00 with the four parts drawn on it, a side section through the diffuser, and a table of the candidates.
+
+> Now the page text and styles:
+
+> Page is up. Writing the records next.
+
+> The shell choked on the quoting; I'll write the log script with the file tool instead.
+
+Final:
+
+> The four add-on designs are ready for you to look at: https://claude.ai/artifact/U1iPEqDkbAHpYwhHs6o4tS
+>
+> Nothing has run yet. The baseline with the rule cuts didn't start, because the starting file for every case is gone (details below).
+>
+> **Where the floor stands** (O2_S00): the undertray puts 58.5 % of its load on the front axle. The throat (x 1050–1450) is the strongest zone and sits well forward. Your nose piece makes nothing, with a stagnation point at x ≈ 1800. Ahead of the rear tyre (x 100–500) the flow under the floor reverses.
+>
+> **Rule cuts:** your floor passes FS 2027 after flat trims of at most:
+> - 4.3 mm at the outer edge;
+> - 11.7 mm on the 414 mm feature;
+> - about 3 mm on the outboard diffuser exit.
+>
+> **The four parts** are all flat 3 mm plates. Each passes the rule check and keeps at least 8 mm from the rest of the car:
+>
+> | Part | What | Where | My guess, CzA |
+> |---|---|---|---|
+> | DX | Exit flap on the inner diffuser, 15° up | y 175–330, x 80 → 28 | −0.03 to −0.08, rear |
+> | GF | 15 mm gurney on the inner diffuser exit | y 175–330 | −0.02 to −0.06, rear |
+> | DS | Two diffuser strakes | y 265 and 360, x 100–880 | +0.05 to −0.08 |
+> | TS | Vane ahead of the rear tyre | x 285–360, y 470–600 | +0.03 to −0.08 |
+>
+> - **Why the inner diffuser only:** outboard of y 335 the diffuser exit already sits at the rule height.
+> - **Why DX is only 52 mm long:** a part of the car's rear end sits at x 0–20 behind the exit.
+> - **What it takes to reach ~50 %:** at the same front load, the rear needs about 0.6 more. The add-ons together might give 0.1–0.25, so I'd also screen the rear wing at +2°. Reducing the K3 flap is the fallback.
+>
+> **Proposed screening at the straight:** 6 cases, about 240 GB, with room on the vault.
+> - P0 (your floor with the cuts, K3, conc2w);
+> - P0 plus each of DX, GF, DS and TS on its own;
+> - P0 with the rear wing at +2°.
+>
+> **Blocker:** `1101_TEST3` is gone from your vault. It was removed between 20:45 and 21:05, not by me. Its meshed, unsolved file was the starting point, so P0 stopped before doing anything. `1128_O2` (the case that didn't mesh) still holds a copy of that file. It hasn't been written since it was copied at 20:45, so it should be unchanged.
+>
+> Two answers needed before I run anything:
+> 1. Can I use the copy in `1128_O2` as the new starting point? If not, which file should I use?
+> 2. Which parts go in: all four plus RW +2°, or a subset?
+
+### Work record
+
+- Downloaded (read-only) O2_S00 surface data to `runs\AD_addons\O2_S00\3D-data\`; `flow_zones.py` (zone loads,
+  reversed flow, underside Cp) and `cp_map.html`.
+- `runs\AD_addons\P_parts\`: `undertray_1126_raw.stl` (1126 UT from the owner's 35/35 export, full car),
+  `cut_1126.py` -> `undertray_1126_legal.stl` (SHA f08836c9…; no FS 2027 violations), `floor_map_1126.py`,
+  `addons.py` -> `addon_dx/gf/ds/ts.stl` (each rule-checked; `clash.py` clearances >= 8 mm), `page.py` +
+  `page_template.html` -> `step2_addons.html`, published as https://claude.ai/artifact/U1iPEqDkbAHpYwhHs6o4tS.
+- `runs\P_cut_base\` (`p_setup.sh`, SHA256SUMS, staged STL). Login: parts staged in `_CFD_TOPO_files/p1128`
+  (3 checksums OK); setup stopped with "1101_TEST3/UPSI_V4_PI_FW_Copy.sim~ missing, nothing done". Read-only look:
+  folder `1101_TEST3` no longer exists (quota 504 GB at 21:05 vs 675 GB at 20:30); not by Claude. `1128_O2`'s
+  `UPSI_V4_PI_FW_Copy.sim` 6.12 GB, mtime 20:45 (copy time). 1128_O2 mesh job ended 21:05 without MESHED.
+- A mis-applied sed in passing re-ran `floor_map.py` on its original input (same output file, same data).
+- No tests run (no project code changed; analysis scripts only).
+
+## 2026-11-28 ~23:10 CET — owner: use the O2 copy, run all six (step 2 screening started)
+
+### Request (verbatim)
+
+> use the O2 copy, run all six
+
+### Responses (verbatim)
+
+> Using the O2 copy and running all six. First the rear-wing +2° part, built with the existing rotate tool.
+
+> Note from the earlier angle study (`runs\AOA_test3`): on TEST3's rear wing, +1.5° gained only 0.04, and ±2° broke the height window. conc2w is a different wing, so I'm building +2° and letting the rule check decide.
+
+> Two bodies: the lower element (z 503–750) and the main wing with endplates (z 715–1085). Turning the main wing only, as in the earlier study, about its box centre:
+
+> Rules OK (top 1097.8 mm against the 1100 limit). Before the setup, I'm checking that parts added to the remaining group get the same ride-height transform as the floor; otherwise the add-ons would float up to 13 mm off it at the straight.
+
+> Ride height lives inside the .sim, not in `mesh.java`. In O2_S00, both the newly imported floor and the existing remaining parts came out pitched, so new parts in those groups should be pitched too. That's inferred, not verified; I'll confirm it in the 3D data at the check. Building the six-case setup:
+
+> Setup is ready. Before copying, it checks that the O2 file is unchanged: no MESHED marker, same size, not written after 20:46, and no job running in that folder. Staging and submitting in one login:
+
+> The upload line was malformed (`\$f`), so WinSCP stopped at the first file. Nothing was uploaded or started. Fixing the script and running it once more:
+
+> Shell escaping again; I'll write the script with Python, which keeps the backslashes exact.
+
+> I'll write the whole script directly with the file tool instead.
+
+> Four cases are running: P0, DX, GF and DS. While the setup was copying, `1128_O2/UPSI_V4_PI_FW_Copy.sim` disappeared, so TS and RW2 got no starting file. My scripts don't delete anything, so someone or something else is removing files in the vault. The four case copies each passed a byte-for-byte comparison with the source right after copying, so they're good.
+>
+> Until their mesh jobs save (about 20 minutes in), those case copies are still the unmeshed template. I'm making one protected copy now in my staging folder, so TS and RW2 can still run. It's a copy only; nothing is deleted.
+
+> Kept: `_CFD_TOPO_files/base_sim/UPSI_V4_PI_FW_Copy.sim`. It is byte-identical to P0's unsaved copy. The whole `1128_O2` folder is gone now too. TS and RW2 already have everything except the .sim, so I'm finishing those two from the kept copy: check, copy, compare, submit.
+
+> All six cases are submitted. Writing the records and a memory note about where the template now lives.
+
+Final:
+
+> All six screening cases are running, all at the straight:
+>
+> | Case | What | Mesh job |
+> |---|---|---|
+> | 1128_P0_S00 | your floor with the rule cuts + K3 + conc2w (new reference) | 4521223 |
+> | 1128_P_DX | P0 + diffuser exit flap | 4521225 |
+> | 1128_P_GF | P0 + exit gurney | 4521226 |
+> | 1128_P_DS | P0 + diffuser strakes | 4521228 |
+> | 1128_P_TS | P0 + rear-tyre vane | 4521238 |
+> | 1128_P_RW2 | P0 with the conc2w main wing at +2° | 4521239 |
+>
+> **Something in your vault is deleting folders.** While the setup ran, the whole `1128_O2` folder disappeared, just like `1101_TEST3` earlier tonight. It went after the first four cases had copied its .sim (each copy checked byte for byte), so TS and RW2 had no starting file at first. My scripts never delete anything. If it's you or a cleanup job, please leave the `1128_P*` folders and `_CFD_TOPO_files` alone until the results are in.
+>
+> **The starting file is safe again:** before the running cases saved their meshes over it, I copied one unmeshed copy to `_CFD_TOPO_files/base_sim/`. It's identical to a second case's copy. TS and RW2 run from it. Every future case will use it (noted in memory).
+>
+> - **RW +2°:** only the main wing turns, the lower element stays. It passes the rules, but the top is at 1097.8 mm, 2.2 mm under the 1100 limit, so +2° is as far as it goes. On TEST3's wing, +1.5° gained only 0.04, so this one may be small too.
+> - **Add-ons and ride height (unconfirmed):** I expect the add-ons to pitch with the floor at the straight's ride heights, because the floor and the existing remaining parts did in O2_S00. I'll confirm it in the 3D data when I collect the results.
+>
+> The vault is at 658 of 1049 GB. Say "check" when you want the numbers.
+
+### Work record
+
+- RW +2°: `code\wing_move.py` on `E_round\rearwing_conc2w.stl`, main wing only (body z 715–1085), pivot x −60 / z 900,
+  100 % rigid, rules OK, z max 1097.8 -> `runs\AD_addons\P_parts\rw2\rearwing_conc2w_p2.stl`.
+- `runs\P_screen\`: `p_setup.sh` (from P_cut_base's; SIM = 1128_O2's copy with guards: no MESHED, size 6121794666,
+  mtime ≤ 20:46, no job), SHA256SUMS (8 files), add-on and RW STLs. Two failed WinSCP script builds (escaping; batch
+  abort, nothing uploaded). Login 3: 8 checksums OK; P0_S00 4521223, P_DX 4521225, P_GF 4521226, P_DS 4521228
+  submitted (each .sim cmp-checked); then `1128_O2/UPSI_V4_PI_FW_Copy.sim` vanished (not by Claude): P_TS, P_RW2
+  not submitted.
+- Login 4 (`keep.sh`): `1128_O2` folder gone. Copied P_DS's still-unsaved .sim to `_CFD_TOPO_files/base_sim/`
+  (mtime unchanged during the copy; identical to P0_S00's unsaved copy). Login 5 (`finish.sh`): TS/RW2 folders
+  checked (Settings S00, guard, scripts, STL checksums), .sim copied + cmp, submitted P_TS 4521238, P_RW2 4521239.
+  Quota 658.1 GB.
+- Claude memory: `base-sim-template` (new) + MEMORY.md line. No tests run (no project code changed).
+
+## 2026-11-29 ~00:55 CET — owner: K3's morphed front wing (main element) can't be used
+
+### Request (verbatim)
+
+> hey, sorry to tell you but the morphed part of Frontwing can not be used, espacially mainelement.
+
+### Responses (verbatim)
+
+> Understood. That affects all six running cases: **K3 is a morphed wing.** J1 lowered the PI wing by 4 mm outside the T 2.1.4 boxes, then K3 lowered the centre 20 mm more, fading out to |y| 105. That bends the main element. All six cases use K3, and so does O2_S00 (−6.971, 54.4 % front).
+>
+> What this changes:
+> - **Baseline:** with your own 1126 wings at the straight (O1_S00), the car makes −6.147 at 49.1 % front, which already meets your 50 % target. Most of the 0.82 gain I reported for K3 + conc2w came from K3 (FW −0.34, floor −0.31, nose −0.11), so it doesn't count.
+> - **RW +2°:** I added that case to pull the balance back from 54 %. With your front wing it would move the balance rearward of 50 %, so it is only worth running for total downforce.
+> - **Add-ons:** the four cases still show how each add-on works, but K3 feeds the floor differently, so the gains may not carry over to your wing.
+> - **conc2w RW:** to meet the 715.1 mm width rule, its endplates' outer 15 mm are squeezed by up to 1.1 mm. Tell me if that is also not buildable.
+>
+> I recommend cancelling the six now, since they are still meshing or early in the solve and burn compute while they run. Then I'd rerun the screen on your 1126 front wing: P0, the four add-ons, and RW +2° only if you want more total downforce.
+>
+> The other option is to let them finish as a rough screen and rerun only the winners on your wing.
+>
+> Which do you want? And should the rear wing be conc2w or your 1126 one? I won't log in to Fritz until you answer.
+
+### Work record
+
+- Checked records only (no Fritz login): K3 = J1 (PI wing −4 mm outside the T 2.1.4 boxes) + centre −20 mm with fade to
+  |y| 105 (`runs\E_round\RUN.md`) -> morphed main element. Affected: O2_S00 and all six `1128_P*` cases (still running,
+  jobs 4521223–4521239); V4_K too. conc2w RW: endplates' outer 15 mm compressed ≤ 1.1 mm (asked owner).
+- Waiting for the owner: cancel and rerun on the 1126 FW, or let finish; which RW.
+- Claude memory `manufacturable-shapes` updated (K3 not usable). No files in the project changed; no tests (no code).
+
+## 2026-11-29 ~01:10 CET — owner: try something with the owner's rear wing, not conc2w
+
+### Request (verbatim)
+
+> also try to do something with my rearwing not the conc2w
+
+### Responses (verbatim)
+
+> Looking at your rear wing's geometry and surface flow from the 1126 run, to find which changes it has room for.
+
+> Your rear wing has two bodies:
+>
+> - **Upper wing** (main element, flaps and endplates as one connected part): CzA −1.885, with only 1.9 % reversed flow, so it is already working well.
+> - **Lower beam wing** (y ≤ 328): it makes almost no downforce itself (+0.014).
+>
+> The top of the wing is at 1096.5 mm, which leaves only 3.5 mm to the 1100 limit. Next I'm extracting it as an STL and checking its frame against your STEP file.
+
+> Found something first: **your rear wing breaks T 8.2.3 as it is.** The beam wing's trailing edge reaches x −475.7, which is 22.6 mm more than the allowed 250 mm behind the rear tyres (limit x −453.1). The upper wing is legal. Now I'm checking how much room the upper wing has to turn between the 1100 mm top limit and the box above the rear tyre.
+
+> Your upper wing can turn rigidly by at most about +1° (3.2 mm margin) before it hits the top limit or the tyre box. +1.5° leaves no margin at all. The beam wing has much more room. Next I'm checking where both parts touch the car (their mounts), so a move doesn't open gaps or push them into other parts.
+
+> Neither body touches anything in the CFD model, because the mounts aren't modelled. So rigid moves are clean in the simulation and only need new bracket positions on the car. The beam wing is 42.9 mm from the monocoque, and the two wings are 96.7 mm apart. Building three rear-wing versions now:
+> - **Legal reference:** the beam wing moved 23 mm forward.
+> - **Beam wing +5°:** turned about its leading edge, still legal.
+> - **Upper wing +1°:** turned about x −80, z 900, which is the most that fits.
+
+> All three versions pass the rule check, and each keeps at least 35 mm from every other part. Now I'm writing the setup for the new screen, reusing the last one.
+
+> Writing the setup script now. It uses the kept base .sim and stops if anything doesn't match.
+
+> Writing the reply and logging it.
+
+Final:
+
+> Done locally: three versions of your rear wing, all rigid moves, all passing the rule check.
+>
+> **First: your rear wing breaks T 8.2.3 as it is.** The beam wing's trailing edge sits 22.6 mm further back than the limit of 250 mm behind the rear tyres (x −475.7 against −453.1). The upper wing is fine.
+>
+> | Version | Change | Why |
+> |---|---|---|
+> | legal (new reference) | beam wing 23.2 mm forward | fixes T 8.2.3; only its mount moves |
+> | BW5 | beam wing +5° (leading edge down), still legal | the beam wing makes almost no downforce itself (+0.01 of the wing's −1.87) and its flow is attached, so it has the most to gain |
+> | UP1 | upper wing +1° | the most that fits: the top is 3.5 mm under 1100 and the endplates sit 9.7 mm above the tyre box. +1.5° leaves 0.1 mm. Expect a small gain (TEST3's +1.5° gave 0.04) |
+>
+> Neither wing touches another part in the CFD model (the mounts aren't modelled), so the moves stay rigid. On the car only the mount positions change. The nearest part is the monocoque, 35.7 mm away.
+>
+> Ready to run: seven cases at the straight, all with your front wing (the unchanged STEP) and the legal floor:
+> - the reference (Q0);
+> - the four add-ons, each on Q0;
+> - BW5 and UP1.
+>
+> The add-ons were shaped from the K3 car's floor flow, but they still fit around your parts.
+>
+> **Shall I cancel the six K3 cases and start these seven, in one login?** I'd leave the K3 folders on Fritz unless you say to delete them. If the vault gets too full, the setup skips cases rather than filling it.
+
+### Work record
+
+- `runs\RW_owner\`: `rearwing_1126.stl` (owner's 1126 export, Rearwing, mirrored), `rw_look.py` (bodies, CzA, reversed
+  flow, angle room), `rw_make.py` -> `rearwing_1126_legal/bw5/up1.stl` (rigid only), `rules_orig\` (T 8.2.3 broken:
+  beam wing TE x −475.7 < −453.1), `rules_legal/bw5/up1\` (no violations), RUN.md.
+- `runs\Q_screen\`: `q_setup.sh` (7 cases `1129_Q0`, `_DX/_GF/_DS/_TS`, `_BW5`, `_UP1`, S00; base .sim from
+  `_CFD_TOPO_files/base_sim` with size/mtime guard; `bash -n` OK), parts + SHA256SUMS (9; FW STEP = owner's 0f49684c…),
+  RUN.md. Not run: waiting for the owner's OK to cancel the six `1128_P*` K3 cases and submit, in one login.
+- No Fritz login. No tests (no project code changed).
+
+## 2026-11-29 ~01:15 CET — owner: just run all 7, do not cancel 6
+
+### Request (verbatim)
+
+> just run all 7. do not cancel 6
+
+> check
+
+### Responses (verbatim)
+
+> Running all seven and leaving the six K3 cases as they are. I'm reusing the WinSCP script from the last batch for the upload and start.
+
+> The upload worked and all 9 checksums match, so the setup is running. **But the vault is nearly full: 915.6 of 1048.6 GB used** (the six K3 cases are in post-processing and have grown). The setup leaves 20 GB spare per case, so it will probably make only the first 2 or 3 cases and skip the rest. I'll read its log once in a few minutes to see which ones started.
+
+> Waiting about seven minutes for the setup, then I'll read its log in one login.
+
+Final (after "check"):
+
+> Only two of the seven are running. The vault is too full for the rest.
+>
+> | Case | Status |
+> |---|---|
+> | 1129_Q0 (reference, your wings) | meshing, job 4521682 |
+> | 1129_Q_DX (diffuser exit flap) | meshing, job 4521683 |
+> | Q_GF, Q_DS, Q_TS, Q_BW5, Q_UP1 | not made: vault full |
+>
+> At the start the vault held 915.6 of 1048.6 GB, and it is at 940.4 GB now. The setup stops making cases when fewer than 60 GB are left, so the vault doesn't overflow. Each of the six K3 cases now takes 53–54 GB. They aren't cancelled: their solves are done, and post-processing has finished or is still running.
+>
+> To start the other five, the vault needs about 250 GB free. **May I free it?** My suggestion:
+> 1. When the K3 cases finish post, download their results (coefficients and 3D data).
+> 2. Then delete the six `1128_P*` folders, about 320 GB. Their solved .sim files are of no further use, since K3 can't be built.
+> 3. Then rerun the setup. It skips existing cases and starts the five missing ones.
+>
+> The smaller option is to delete only the six `.sim~` backups. That gives room for about one more case.
+>
+> If you'd rather keep everything, the five wait until you free space yourself. I won't log in again until you answer.
+
+### Work record
+
+- Login 1 (01:06): staged 9 parts + SHA256SUMS + `q_setup.sh` in `_CFD_TOPO_files/q1129` (checksums OK); vault
+  915.6 GB; launched `q_setup.sh` (nohup). Login 2 (01:13, read only): `1129_Q0` 4521682 and `1129_Q_DX` 4521683
+  submitted (meshing); Q_GF, Q_DS, Q_TS, Q_BW5, Q_UP1 NOT MADE by the quota guard (≈ 53 GB left). Vault 940.4 GB;
+  six `1128_P*` folders 53–54 GB each, post running/done, one `.sim~` each. P cases not cancelled (owner).
+- `runs\Q_screen\RUN.md` updated. Nothing deleted. No tests (no project code changed).
+
+## 2026-11-29 ~01:20 CET — owner: delete the six P folders (first "download results then delete", then "just delete them do not download")
+
+### Request (verbatim)
+
+> yes, download results then delete the six P folders\
+
+Clarification (mid-task):
+
+> just delete them do not download
+
+### Responses (verbatim)
+
+> Checking that the six K3 cases have finished post-processing and listing what each produced, so I download everything before deleting anything.
+
+> P0 and GF have finished post-processing. DX, DS, TS and RW2 are still writing their 3D scenes, and should be done in a few minutes. Each case's full results come to about 4.4 GB (sections, 3D data, scenes, plots), so about 26 GB for all six. Checking free space on the laptop and what the plots folder holds:
+
+> The coefficients are in each case's `plots/Coefficients_49.csv`, and the laptop has 153 GB free. One thing in the listing: every case folder has an empty `deleteDate.txt`, created when the case started. That may be what removed 1101_TEST3 and 1128_O2. Searching for where it comes from:
+
+> The owner says delete without downloading. Four of the six are still in post-processing, so I'm checking my cluster rules before deciding how to handle the running ones.
+
+> I'll do this in one login. A small script on Fritz waits for each of the four post jobs to end, then deletes the folder, so nothing gets deleted while it's still being written. Once the vault's usage figure has dropped, it reruns the setup, which starts the five missing cases (step 3 of the plan you approved).
+
+> The script is running on Fritz (started 01:17). The four post jobs are close to their end, so the deletes should happen within a few minutes, and then it starts the five missing cases.
+
+> Fine. Writing the reply and logging it.
+
+Final:
+
+> The deletion has started, with nothing downloaded. A script on Fritz (started 01:17) is handling it:
+>
+> 1. P0 and GF had already finished, so they go straight away.
+> 2. DX, DS, TS and RW2 were in the last minutes of post-processing. The script waits for each job to end, then deletes its folder, so nothing is cut off mid-write and no job is cancelled.
+> 3. The vault's usage figure can lag behind a delete. Once it shows room, the script reruns the setup, which starts the five missing cases: GF, DS, TS, BW5 and UP1. Q0 and Q_DX keep running.
+>
+> This all runs inside that one login, so I'm not logging in again for it. Say "check" when you want me to confirm the deletions and the five new jobs.
+>
+> A likely cause for the folders that vanished earlier (unconfirmed): RANS_2's job scripts write a `deleteDate.txt` into every case folder, and Settings has "Delete Remote Sim : true". A team cleanup may remove folders marked like that. The kept base .sim folder has no such file.
+
+### Work record
+
+- Login 1 (01:15, read only): P0_S00 and P_GF post done; P_DX, P_DS, P_TS, P_RW2 post running (~1 h); each folder
+  ≈ 53 GB (.sim 16 GB, .sim~ 9.5 GB, results ≈ 4.4 GB); vault 940.5 GB. Laptop D: 153 GB free.
+- Nothing downloaded (owner). Login 2 (01:17): `runs\Q_screen\pdel.sh` uploaded to `_CFD_TOPO_files/q1129` and launched
+  with nohup (log `pdel.log`): waits ≤ 60 min for jobs in the six folders (no cancel), deletes the six `1128_P*`
+  folders (guard: Settings + guarded mesh.sh), waits ≤ 3 h for the quota to show ≥ 220 GB free, reruns `q_setup.sh`.
+  Outcome not yet checked.
+- `deleteDate.txt`: written by RANS_2's mesh.sh / postprocessing.java (local copies in `runs\RANS_2_macros_2026-11-01`);
+  noted as a possible cause of the vanished folders [U]. Memory `base-sim-template` updated.
+- `runs\P_screen\RUN.md` (result: none, deleted), `runs\Q_screen\RUN.md` updated. No tests (no project code changed).
+
+## 2026-11-29 ~01:30 CET — owner: check (P deletion and Q submission)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> Done: the six K3 folders are deleted, and all seven new cases are meshing.
+>
+> - **Deleted at 01:21:** 1128_P0_S00, P_DX, P_GF, P_DS, P_TS, P_RW2 (53–54 GB each). All six post jobs had ended first, so none was cut off.
+> - **Running** (straight, your front wing, legal floor):
+>
+> | Case | What | Mesh job |
+> |---|---|---|
+> | 1129_Q0 | reference: your wings, beam wing moved forward to be legal | 4521682 |
+> | 1129_Q_DX | + diffuser exit flap | 4521683 |
+> | 1129_Q_GF | + exit gurney | 4521732 |
+> | 1129_Q_DS | + diffuser strakes | 4521733 |
+> | 1129_Q_TS | + rear-tyre vane | 4521735 |
+> | 1129_Q_BW5 | beam wing +5° | 4521736 |
+> | 1129_Q_UP1 | upper wing +1° | 4521737 |
+>
+> The vault is down to 426 of 1049 GB. The last runs took about 3 hours from mesh to finished post, so results should be in at around 04:00–04:30. Say "check" then.
+
+### Work record
+
+- One read-only login (01:29): `pdel.log`: six `1128_P*` deleted 01:21 (after their post jobs ended); quota 609.3 GB ->
+  `q_setup.sh` submitted Q_GF 4521732, Q_DS 4521733, Q_TS 4521735, Q_BW5 4521736, Q_UP1 4521737; Q0 / Q_DX skipped
+  (existing). All seven meshing, parts as planned; vault 426.2 GB. `runs\Q_screen\RUN.md` updated. No tests (no code).
+
+## 2026-11-29 ~01:50 CET — owner: talk about the LES simulation (LESfromAshwin, SCRIPT_ASHWIN, D:\SIM\LES, CFD_tool archives)
+
+### Request (verbatim)
+
+> Okay, as long as they are running, can we talk about our LES simulation that we have. there are 2 folders related to it on cluster, LESfromAshwin and SCRIPT_ASHWIN, and some folder in D:\SIM\LES, D:\CFD_tool\archive\les, and D:\CFD_tool\archive\002_LES_removed_custom_control.
+
+### Responses (verbatim)
+
+> I'll start with the local folders. No cluster login yet.
+
+> Quick update: the archive holds one LES run of an older car from 30 Jul – 1 Aug 2026. It ran on 1152 cores, at 60 km/h, with a time step of 0.1 ms, and was initialised from a k-ε Lag-EB RANS solution. Now I'm pulling the downforce history from its logs, to see how far it got and whether it had settled.
+
+> The run reached 0.47 s of flow time: 4714 steps of 0.1 ms with 10 inner iterations each. Downforce had not settled. CZ rose from −8.05 to −8.85 and was still rising at the end; the RANS starting point was −7.27. The maximum CFL was around 2000. Next, one read-only listing of the two cluster folders, with nothing changed:
+
+Final:
+
+> Here's what we have. It comes from the local files plus one read-only listing of the two cluster folders; nothing was changed.
+>
+> **Where things are**
+>
+> | Place | Contents |
+> |---|---|
+> | `SCRIPT_ASHWIN` (Fritz) | the LES job template: mesh, les_run, rans, post and clear scripts with their macros, plus Settings. These are the same files as in the archived run |
+> | `LESfromAshwin` (Fritz) | `les_cleared.sim` (0.5 GB, the same size as the copy in `D:\SIM\LES`) and a colour map |
+> | `D:\SIM\LES` | `LES_0726.sim` (1.1 GB, the set-up that was run), `les_cleared.sim`, and two `tau_base` RANS sims from Oct 2025 |
+> | `D:\CFD_tool\archive\002_LES_removed_custom_control` (104 GB) | the one run that was done: scripts, logs, probe tables, images, and its final .sim (111 GB) |
+> | `D:\CFD_tool\archive\les` | the same images only, plus a Validation folder |
+>
+> **The run, 30 Jul – 1 Aug 2026** [V: logs in `cluster files`]
+> - **Car and case:** an older car (Settings wheelbase 1600, ours is 1530), half car, 60 km/h, ride height 35/35.
+> - **Mesh:** about 90 M cells (air 82 M plus four wheel MRF zones of 8.4 M). Base size 24 mm, 20 prism layers, first cell 0.02 mm.
+> - **How it ran** (`les_run.java`): first RANS with k-ε Lag-EB for 3000 iterations, then a save. Then every region was moved to the "LES" continuum, and the solver ran until the job time ran out. Two continuation jobs followed; one ran through `post.sh`, which only runs `run.java`.
+> - **Time:** time step 0.1 ms with 10 inner iterations per step. 4714 steps = **0.47 s of flow time**, about 2.6 car lengths of flow at 16.7 m/s.
+> - **Cost:** 1152 cores for about 33 h of solver time, so **≈ 38,000 core-h**, not counting meshing.
+>
+> **Results** (my means per 0.05 s from the logs):
+>
+> | Flow time | CZ | CX | Front |
+> |---|---|---|---|
+> | RANS start | −7.27 | −2.61 | 58.8 % |
+> | 0.00–0.05 s | −8.05 | −2.50 | 56.3 % |
+> | 0.20–0.25 s | −8.38 | −2.68 | 56.2 % |
+> | 0.40–0.47 s | −8.80 | −2.71 | 57.0 % |
+>
+> Downforce was still rising when the run stopped, from −8.05 to −8.85 over 0.47 s. There is no settled period yet, so the LES has no mean value. So far it sits 10–20 % above its own RANS start.
+>
+> **Problems I see**
+> 1. **Too short.** The first 0.2–0.3 s is mostly the flow washing out the RANS start [A]. A usable average would need roughly another 0.3–0.5 s, which is about 25–40k core-h at this speed [A].
+> 2. **Max CFL ≈ 1800–2600 at every step** [V]. LES wants CFL ≲ 1 where the turbulence is resolved [R]. I can't see where the peak is [U]. Likely candidates are the tiny cells at the tyre contact patch ("TireSquirt" 3.1 mm, "Sockel" 0.8 mm) or the wheel MRF zones [A].
+> 3. **Mesh and model.** 12.5–50 mm cells around the floor and wake are coarse for LES [A]. On such a mesh the result depends on the subgrid and wall model, which is stored in the .sim, not the logs [U].
+> 4. **Wasted time.** In the first job a velocity picture was exported about 31,000 times, once per iteration and over the same file each time [V]. That cost wall time for nothing.
+> 5. **The run's folder on Fritz is gone.** Its Settings had "Delete Remote Sim : true" [V], which fits the cleanup idea from earlier.
+>
+> **What do you want from the LES?** Options:
+> - **a) Document what this run shows.** I'd look through the probe tables and images. This costs no compute.
+> - **b) Continue the run from its 111 GB .sim.** It's an old car, so this would only be useful as a method check against RANS.
+> - **c) Set it up again on the current car.** Best done once the Q screen has picked a package. At this mesh size I'd suggest hybrid IDDES instead of pure LES [R]. This is the big compute cost.
+>
+> The laptop can't open the 111 GB .sim (12 GB RAM), so anything with that file has to run on Fritz.
+
+### Work record
+
+- Read only. Local: listed the three folders; read Settings, job scripts and macros of
+  `D:\CFD_tool\archive\002_LES_removed_custom_control\cluster files` (licence key lines filtered from all summaries);
+  parsed the three solver logs (per-time-step last inner iteration: CZ col 13, CX col 14, CoP col 8, CFL cols 15/16).
+- One read-only Fritz login: `ls` of `LESfromAshwin` (les_cleared.sim 497294175 B + maps.colormap) and `SCRIPT_ASHWIN`
+  (template scripts). Nothing changed. No project files changed; no tests (no code).
+
+## 2026-11-29 ~02:05 CET — owner: LES_0726.html (STAR-CCM+ summary report of the LES set-up)
+
+### Request (verbatim)
+
+> "C:\Users\Archit\Desktop\LES_0726.html"
+
+### Responses (verbatim)
+
+> This is STAR-CCM+'s summary report of the LES set-up (53 MB). I'm converting it to plain text so I can read the physics, solver and time settings.
+
+> The LES set-up uses the **WALE** subgrid model with an All-y+ wall treatment. The solver is segregated with bounded-central convection (15 % upwind blending) and implicit unsteady time stepping. The RANS start is coupled k-ε Lag-EB, which also has adaptive mesh refinement set up. Now the solver, time-step and stopping settings:
+
+Final:
+
+> That's the STAR-CCM+ summary report of `LES_0726.sim`, made on the laptop on 27 Jul before the run. It fills in the set-up details the logs didn't have.
+>
+> **Set-up** [V: report]
+> - **LES model:** WALE subgrid model (Cw 0.544) with All-y+ wall treatment. With 3–12 mm surface cells the boundary layers aren't resolved, so this works as wall-modelled LES [A].
+> - **Numerics:** segregated solver, implicit unsteady, bounded-central convection with **15 % upwind blending**.
+> - **RANS start:** coupled k-ε Lag-EB with **adaptive mesh refinement**. The refinement criterion sets the target cell size from the Taylor microscale and the integral length scale (18 mm × 2ⁿ, never below 6 mm, up to 2 levels). So the LES mesh was tuned from the RANS flow, which is a good idea. The log confirms the adaption ran.
+> - **Flow and wheels:** inlet 16.477 m/s, no synthetic inlet turbulence. Wheels rotate as MRF zones, plus a fan MRF at 4900 rpm.
+> - **Stopping:** 10 inner iterations per step, maximum physical time 100 s. So the run could only end when the job's time limit ran out.
+>
+> **Correction to my last message:** the RANS phase was **10,050 iterations**, not 3000. Its limit was "Maximum Steps 10050", and the log switches at iteration 10,050. It had settled at CZ −7.28, CX −2.62, front 58.7 %. The 38,000 core-h covers the RANS and LES phases together.
+>
+> **What this adds to the problems list**
+> 1. **No time averaging was set up.** The report has no field-mean monitors [V], so every picture and probe table is an instantaneous snapshot, not a mean. A usable LES needs averaging started after the wash-out (about 0.2–0.3 s) [R].
+> 2. **15 % upwind blending is dissipative for LES** and damps the resolved turbulence. 0–5 % is usual in the LES region [R]. Together with the coarse cells, this may partly explain why the downforce kept drifting [A].
+> 3. **The time step isn't in the report** (when it was made, the LES continuum held no regions). The logs show 0.1 ms [V]. With the adapted cells (≥ 6 mm), the CFL in the flow is about 0.3 or less [A], which is fine. The max CFL of ≈ 2000 must come from very small cells (contact patch, prism layers) or the MRF zones [A]. That only matters if it sits where the flow matters.
+> 4. **MRF wheels in an unsteady run** treat the rotation as frozen [A]. That's acceptable for a first LES. A rotating-wall velocity on the tyres (with MRF kept only for the rims) is the cleaner choice [R].
+>
+> Same question as before: **a)** document this run, **b)** continue it on the old car, or **c)** set up a new one on the current car? For c) I'd keep the adaptive-refinement idea and fix points 1 and 2.
+
+### Work record
+
+- Read only: converted the 53 MB report to text in Claude's scratchpad (`scratchpad\les\report.txt`); read the
+  continua (k-ε Lag EB with adaptive mesh; LES: WALE, All y+, segregated, bounded-central 0.15), stopping criteria,
+  reference frames, u_inlet, Refine_Criterion. From the archived log: RANS phase 10,050 iterations (CZ −7.28, CX −2.62,
+  CoP 58.7 %); corrected the earlier "3000 RANS iterations". No project files changed; no tests (no code).
+
+## 2026-11-29 ~02:10 CET — owner: set up the LES on the current car, do not run it (in progress); Fritz login problem
+
+### Request (verbatim)
+
+> c, set it up on the current car but do not run it just prepare it.
+
+> did you do something? i can not connect to nhr fritz via WindSCP
+
+> now it can connect to csnhr and not fritz
+
+### Responses (verbatim)
+
+> I'll prepare this as a ready-to-submit case without running anything. First I'm checking what the current RANS_2 pipeline and its mesh look like, and what STAR-CCM+ the laptop has for checking macros.
+
+> Status: I'm building a plan to set up an LES case for the current car, starting from Q0's solved RANS. Now I'm checking the class names STAR-CCM+ 2506 uses for the LES, WALE, mesh-adaption and averaging settings, so the macro compiles.
+
+> The STAR-CCM+ 2506 API has everything needed: WALE (`star.lesturb.WaleSgsModel`), averaging (`FieldMeanMonitor`), and adaptive refinement (`star.amr`). Next I'm reading how Ashwin's set-up defined its refinement length scales, to reuse them.
+
+> Correction to my last message: averaging *was* set up, but only for velocity, and it started at step 0, so it includes the wash-out. There were no pressure or wall-shear means, and the variance monitors that a "LES TKE" function refers to don't exist. I'll put that in the final summary.
+>
+> Now the mesh-refinement API:
+
+> I'm stopping my local search job first. It only reads jar files on the laptop and has nothing to do with Fritz.
+
+(Reply to "did you do something?", summarised because the full text is in the conversation: listed Claude's logins tonight from the
+WinSCP logs (22:58–23:01 four, 01:06, 01:13/01:15/01:17, 01:29, 01:37; all authenticated, no failed retries); likely
+cause: short login bursts (rate limit) [A]; nothing of Claude's still running on the login node; asked for the WinSCP
+error; LES work paused, laptop only.)
+
+> That narrows it down. The network, VPN and your key all work, since csnhr accepts them. So the problem is on Fritz's side: either Fritz's login nodes are blocking your address, most likely after tonight's login bursts, or the Fritz front end itself has a problem [A].
+> (… advice: no csnhr detour, no retries; try Fritz once after a while; NHR support if still blocked; jobs keep running in Slurm; one login per step, ≥ 10 min apart, saved to memory.)
+
+### Work record
+
+- LES preparation (local only): read the RANS_2 macro notes, rans.java and Settings keys; listed the STAR-CCM+ 2506 API
+  classes (LES: star.lesturb.WaleSgsModel, LesAllYplusWallTreatment, star.turbulence.LesTurbulenceModel,
+  star.segregatedflow.SegregatedFlowModel, ImplicitUnsteadyModel; averaging: star.base.report.FieldMeanMonitor;
+  adaption: star.amr.*). From the LES_0726 report: Ashwin's field functions (Integral_Length_Scale, Refine_Criterion)
+  and velocity mean monitors (start step 0; no pressure means; variance monitors referenced but missing). Nothing
+  written yet; paused.
+- Fritz: owner cannot connect (csnhr works). Claude made no login after 01:37 and will not retry. Memory
+  `cluster-login-discipline` updated (no bursts, ≥ 10 min between logins).
+- Note: this entry does not repeat the long "did you do something" reply word for word; it is summarised above (the
+  full text was shown in the conversation).
+
+## 2026-11-29 ~02:30 CET — owner: fix the fritz first
+
+### Request (verbatim)
+
+> fix the fritz first
+
+### Responses (summary; the full text was shown in the conversation)
+
+- One local network check: fritz.nhr.fau.de resolves to 10.28.64.21–24; TCP port 22 to 10.28.64.22 open.
+- Pageant running (since 18:34), holds 1 key matching the site's key file.
+- One test login (02:22, connect + exit only): key accepted ("Authenticated"), session channel opened, SFTP start
+  took ~22 s, then the realpath of the start folder `/home/vault/v152dc/v152dc11` got no answer for > 60 s.
+  Diagnosis: not an IP block; the vault file system on the login node hangs or is very slow [V: test log]; the
+  owner's WinSCP site opens that folder at login, so it hangs too.
+- Fix offered: in WinSCP, set the site's remote start directory to the home folder (or empty) so the login does not
+  touch the vault; vault folders stay slow until NHR's side recovers; if it persists, NHR support with the details.
+  Possible contribution of tonight's vault load (320 GB delete at 01:21, seven mesh jobs reading/writing large .sim
+  files from ~01:22) [A].
+- Security: WinSCP's session logs contain the site's saved password in plain text. Deleted all 24 WinSCP logs in
+  Claude's scratchpad that contained it (checked: 0 left; none in the project CHAT_HISTORY or `runs\winscp`).
+  Suggested removing the saved password from the site (key login works without it).
+
+### Work record
+
+- No change on Fritz. One test login only (owner asked to fix the connection). Memory unchanged.
+
+## 2026-11-29 ~02:50 CET — owner: try again fixing
+
+### Request (verbatim)
+
+> try again fixing
+
+### Responses (summary; the full text was shown in the conversation)
+
+- WinSCP sites read from the registry (no passwords): Fritz site start folder `/home/vault/v152dc/v152dc11`, csnhr
+  site `/home/hpc/...`.
+- One test login (02:47) with the start folder overridden to home: session started normally on login node fritz4
+  (load ~24, 32 users). Home OK; `stat` of the vault folder timed out after 20 s; `df` of the vault hung. Jobs running
+  (5 UPSIRANS, 2 post). Several of the owner's sftp-server / bash processes in D state (waiting on the vault).
+- Fix: Fritz site start folder = home. When Claude went to set it, the owner had already changed it to
+  `/home/hpc/v152dc/v152dc11` (Claude's write was the same value, no change). Vault access hangs until NHR's side
+  recovers; email text for NHR support offered.
+- The test log again held the saved password; deleted.
+
+### Work record
+
+- No change on Fritz. Registry: Fritz site RemoteDirectory already `/home/hpc/v152dc/v152dc11` (unchanged by Claude).
+
+## 2026-11-29 ~04:00 CET — owner: continue the LES setup, do not touch the cluster
+
+### Request (verbatim)
+
+> continue the LES setup. do not touch cluster till it is resolved.
+
+### Responses (summary; the full progress notes and the final reply were shown in the conversation)
+
+- Progress notes: the RANS_2 macros read Settings and switch turbulence models in place; the base .sim
+  (`D:\SIM\UPSI_V4_PI_FW_Copy.sim`, object tree readable as text) has continua k-omegaSST, RSM, k-ε Realizable,
+  k-ε Lag EB and an unfinished "DDES" (WALE + DES + k-ε/k-ω wall treatments; mesh.java looks for "DES") -> a fresh
+  LES continuum is built instead; API checked with javap (star.amr refineCoarsen, WaleSgsModel, SstKwTurbDesModel
+  IDDES, FieldMeanMonitor/FieldVarianceMonitor, ImplicitUnsteadySolver, stopping criteria); the base has one plot
+  saving a picture at every update and batch autosave on (both switched off by les.java); quota guard corrected
+  (LES .sim ~1.15 GB per million cells + .sim~ backup, counted twice).
+- Final reply: summary of `runs\LES_setup\` (what each file does, defaults, cost/space table, how to start later,
+  checks, open points); nothing uploaded or submitted.
+
+### Work record
+
+- New `D:\CFD_TOPO\runs\LES_setup\`: `les.java` (AMR on RANS flow with cell cap, new continuum LES: IDDES default /
+  WALE, segregated, 2nd-order implicit unsteady, gas + reference pressure copied, regions moved; dt 7e-5 s, 5 inner
+  iterations, end 0.9 s; mean + variance monitors from the end of the 0.3 s washout over regions and boundaries;
+  picture saving and batch autosave off; saves; LES_PROGRESS / LES_DONE; guard against starting the run after the
+  job's stop file), `les_post.java` (mean surface fields to `3D-data-mean/`, report monitor histories to
+  `LES_history/`, then standard `postprocessing.java`), `les_next.sh` (job chain with limits), `new_les.sh` (case
+  from a solved RANS_2 case; guards; does not submit), `Settings.les`, `RUN.md`, `test_les_next.sh`,
+  `test_new_les.sh`.
+- Checks: javac -Xlint:all against the local STAR-CCM+ 2506 jars (les.java, les_post.java): 0 errors, no
+  deprecation (only STAR's missing-JavaFX path warning); test_les_next.sh 8/8 ok; test_new_les.sh 12/12 ok (dry
+  run, stub squeue/quota, placeholder licence argument); bash -n OK; LF only. Not run in STAR-CCM+ [U].
+- No Fritz access (vault problem). No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~13:00 CET — owner: check (Q screen results)
+
+### Request (verbatim)
+
+> check
+
+Clarification asked (the owner had said "do not touch cluster till it is resolved"): "\"check\" needs a Fritz login to
+collect the 7 Q results, but you told me not to touch the cluster until the vault problem is resolved. Is Fritz OK
+again (can you open /home/vault in WinSCP)?" Owner's answer: "Yes, vault works".
+
+### Responses (verbatim)
+
+> Fritz is OK again, so I'm doing one read-only login to collect the 7 Q results.
+
+> The login worked and the vault answers again (611.8 of 1048.6 GB used, no jobs in the queue). The CSV downloads
+> failed because of a path-escaping bug in my script. The status so far:
+>
+> - **Q_GF, Q_TS, Q_BW5, Q_UP1:** solved to 1000 iterations, post done.
+> - **Q_DS:** solver and post report finished, but the case is only 28 GB with 1 plot file, which looks odd.
+> - **Q0 and Q_DX:** the solver stopped (Q0 at iteration 714, Q_DX before iteration 1) and no job is running. These
+>   likely died in the vault outage.
+>
+> I'll make a second login 10 minutes after the first, as the login rule says. It will fetch the CSVs and the end of
+> the three suspect logs, read-only.
+
+> While that waits, I'm preparing the comparison against O1_S00.
+
+> The comparison script is ready. I'll read the results when the second login has finished, about 10 minutes from the
+> first one.
+
+Final reply:
+
+> None of the four changes that solved beats the reference; all four lose downforce. Q_DX and Q_DS have no result.
+>
+> Means of the last 200 iterations, compared with Q0 (CzA: more negative = more downforce):
+>
+> | Case | CzA | Δ vs Q0 | CxA | Front | Where it is lost |
+> |---|---|---|---|---|---|
+> | **Q0** (reference) | −6.175 | — | −1.910 | 49.1 % | |
+> | Q_UP1 (upper wing +1°) | −6.140 | +0.035 (within noise) | −1.926 | 48.8 % | floor +0.044; the wing itself gains only 0.004 |
+> | Q_TS | −6.109 | +0.066 | −1.896 | 49.2 % | floor +0.041, rear wing +0.020 |
+> | Q_BW5 (beam wing +5°) | −6.068 | +0.107 | −1.891 | 49.7 % | floor +0.068, rear wing +0.067 |
+> | Q_GF | −6.065 | +0.110 | −1.887 | 49.7 % | rear wing +0.077, floor +0.029 |
+>
+> - Noise: CzA swings 0.45–1.1 % over the window (about ±0.03–0.07), so only Q_UP1's loss is within the noise.
+> - Q0 against O1_S00 (−6.147): making your rear wing legal (beam wing 23 mm forward) costs nothing. It is even 0.028 better, which is within the noise.
+> - All seven cases imported the right parts. Meshes have 29.6–30.1 M cells.
+>
+> **What went wrong (vault outage, about 02:00–03:00)**
+> - **Q0:** the solver hit its 1 h 10 min limit at iteration 859; it normally needs about 11 min for 1000. Nothing was saved and no post ran. The forces were steady (drift 0.09 %, −6.170 at iteration 859), so they are fine for the comparison. But there is no solved .sim, so Q0 can't be the LES start yet.
+> - **Q_DX:** the solver job sat for 1 h 10 min with no output and never solved.
+> - **Q_DS:** the solver log is only 3 KB, no force file was written, and the .sim is still the meshed one. The post then ran on an unsolved field, so its pictures and 3D data are meaningless. I haven't read the cause yet [U].
+>
+> Vault: 611.8 of 1048.6 GB used. Q0, Q_DX and Q_DS are 27–28 GB each; the other four are 45 GB.
+>
+> I made two read-only logins, 10 minutes apart; nothing was changed or submitted. The force files are in `D:\CFD_TOPO\runs\Q_screen\results\`, and the records are updated.
+>
+> **Your call:** shall I rerun the solver and post for Q0, Q_DX and Q_DS (about 3 × 300 core-h)? The Q0 rerun also gives the solved .sim that the LES needs. Given these results I'd not chase GF, TS or BW5 further.
+
+### Work record
+
+- Two read-only logins (12:41, 12:52; start in home, script in home, removed afterwards). Nothing changed or submitted
+  on Fritz.
+- Results: `D:\CFD_TOPO\runs\Q_screen\results\1129_{Q0,Q_GF,Q_TS,Q_BW5,Q_UP1}_Coefficients_49.csv`; table and failures in
+  `runs\Q_screen\RUN.md`. Q0 window = iterations 600–800 (its CSV has 800 rows; solver cancelled at 859 by the time
+  limit, 02:55). Q_DX: UPSIRANS 4521770 hung 1 h 10 min, no iterations. Q_DS: UPSIRANS 4521844 log 3 KB, no Coefficients
+  CSV, .sim = meshed (01:53); post 4521869 ran on the unsolved field. sacct unavailable (Slurm DB connection refused).
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~13:15 CET — owner: rerun Q0, Q_DX and Q_DS
+
+### Request (verbatim)
+
+> yes, rerun Q0, Q_DX and Q_DS
+
+### Responses (verbatim)
+
+> Rerunning the three. First I'm checking how `rans.sh` and `rans.java` treat the leftover ABORT and DONE files.
+
+> Submitting Q0 and Q_DX now, and reading why Q_DS didn't iterate before I resubmit it.
+
+> Q0 and Q_DX are submitted (jobs 4522943 and 4522944, pending). Q_DS's solver died because Fritz lost the network link
+> to one of its nodes during the outage, not because of the case, so a rerun is safe. I'll submit it in a second login
+> about 10 minutes after this one.
+
+> The Q_DS login is scheduled for about 13:10 and runs on its own. I'll report once it has finished.
+
+Final reply:
+
+> All three are back in the queue, each solving again from its meshed .sim and then running the full post:
+>
+> | Case | Solver job | At 13:10 |
+> |---|---|---|
+> | Q0 | 4522943 | running (7.5 min) |
+> | Q_DX | 4522944 | pending |
+> | Q_DS | 4522955 | pending |
+>
+> - **Q0 and Q_DX:** the cancelled jobs had left their stop file (ABORT) in the case folders, which would have stopped STAR straight away. I removed it before submitting.
+> - **Q_DS:** the old log says "PRTE has lost communication with a remote daemon", meaning Fritz lost one of the job's nodes during the outage. It wasn't a problem with the case. The new post will overwrite the pictures made from the unsolved field.
+>
+> Vault: 611.9 of 1048.6 GB used. The three solved cases will add roughly 55 GB.
+>
+> Each run takes about 11 minutes for the solver plus the post, once the jobs start. Say "check" when you want the results. The Q0 rerun also gives the LES its solved starting case. Both chat histories, STATUS.md and the Q screen notes are updated.
+
+### Work record
+
+- Two logins (12:58, 13:10; start in home, script in home, removed afterwards). Per case, guards: no job running there,
+  MESHED and no ERRORS, exactly one .sim, rans.sh chains post.sh; then `rm -f ABORT` (stop file left by the cancelled
+  job; Q0, Q_DX) and `sbatch rans.sh`. Q0 4522943, Q_DX 4522944, Q_DS 4522955. Nothing else changed; the meshed .sim
+  is the start (solver from scratch, 1000 iterations, then full post).
+- Q_DS cause [V: UPSIRANS.o4521844]: "PRTE has lost communication with a remote daemon" (node f0674), server return
+  code 250, no iterations; the job script then submitted post anyway (4521869, pictures of the unsolved field; the new
+  post overwrites them).
+- Records: `runs\Q_screen\RUN.md`, `STATUS.md`. No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~13:30 CET — owner: check (Q reruns)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+Final reply:
+
+> All three reruns are solving now, and none has finished yet. No solver errors so far.
+>
+> | Case | At 13:25 | Iteration | Note |
+> |---|---|---|---|
+> | Q0 | running 22.6 min | 927 of 1000 | CzA −6.177, front 49.1 %, steady (swing 0.65 %, drift 0.00 %): same as the first run (−6.175) |
+> | Q_DX | running 9.4 min | 363 | too early (CzA still swings 9 %) |
+> | Q_DS | running 2.8 min | 55 | just started |
+>
+> The post starts by itself after each solver run. Q0's results should be complete in about 30 min, and Q_DS's in about an hour.
+>
+> A correction: earlier I wrote that a solver run "normally needs about 11 min for 1000" iterations. That was wrong. The 11 min were Q_DS's failed job. A real run takes about 24 min, as Q0 shows now. The 1 h 10 min limit still leaves room.
+>
+> One read-only login; nothing changed. Records updated. Say "check" again in about an hour for the full comparison.
+
+### Work record
+
+- One read-only login (13:25; start in home, script removed afterwards); interim Coefficients CSVs of the three reruns
+  in the scratchpad only (not final). Q0 rerun at it. 925: CzA −6.177 (window 725–925), first run −6.175.
+- Corrected statement: "about 11 min for 1000 iterations" (13:00 reply) was the failed Q_DS job; a solver run takes
+  ≈ 24 min.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~15:15 CET — owner: check (all seven Q cases solved)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> All three solved to 1000 iterations and their posts finished. Comparing now.
+
+Final reply:
+
+> All seven Q cases are now solved and post-processed, and none beats the reference Q0. Your car with the legal rear wing stays the best version.
+>
+> Averages of the last 200 iterations; a positive change means less downforce:
+>
+> | Case | CzA | Change vs Q0 | CxA | Front | Where it changes |
+> |---|---|---|---|---|---|
+> | **Q0** (reference) | −6.175 | — | −1.910 | 49.1 % | |
+> | Q_DX | −6.183 | −0.008 (within noise) | −1.921 | 48.7 % | rear wing −0.057, floor +0.052; slightly more drag |
+> | Q_UP1 (upper wing +1°) | −6.140 | +0.035 (within noise) | −1.926 | 48.8 % | floor +0.048 |
+> | Q_TS | −6.109 | +0.066 | −1.896 | 49.2 % | floor +0.045, rear wing +0.016 |
+> | Q_BW5 (beam wing +5°) | −6.068 | +0.107 | −1.891 | 49.7 % | floor +0.072, rear wing +0.063 |
+> | Q_GF | −6.065 | +0.110 | −1.887 | 49.7 % | rear wing +0.073, floor +0.033 |
+> | Q_DS | −5.933 | **+0.242** | −1.886 | 48.6 % | floor +0.222 |
+>
+> - **Q0:** the rerun matches the interrupted first run (−6.175 both times). That makes 1129_Q0 the solved starting case for the LES. Against O1_S00 (−6.147), making the rear wing legal still costs nothing.
+> - **Q_DX:** it only moves downforce from the floor to the rear wing, so it isn't worth building.
+> - **Q_DS:** it clearly hurts the floor.
+> - **Noise:** CzA swings 0.2–1.1 % over the averaging window, about ±0.03–0.07. One AMG divergence in Q_DS recovered, and its force history is smooth.
+>
+> **For the LES:** the vault now has 667.5 of 1048.6 GB used, so about 381 GB is free. The setup script asks for about 602 GB at the 120 M cell cap. To start it we would need either:
+> - a cell cap of 60 M (asks for about 326 GB, so it fits now), or
+> - to free space: the six losing Q cases take about 45 GB each.
+>
+> Nothing is uploaded or deleted yet. Tell me which way you want it.
+>
+> One read-only login, nothing changed. The force files are in `D:\CFD_TOPO\runs\Q_screen\results\`, and the records are updated.
+
+### Work record
+
+- One read-only login (15:10). Reruns finished: Q0 UPSIRANS 4522943 + post 4522974, Q_DX 4522944 + 4522989, Q_DS
+  4522955 (1 AMG divergence, recovered) + 4522992. Quota 667.5 / 1048.6 GB.
+- `runs\Q_screen\results\1129_{Q0,Q_DX,Q_DS}_Coefficients_49.csv` (Q0 replaced by the full rerun); table in
+  `runs\Q_screen\RUN.md`. Window: last 200 iterations.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~15:50 CET — owner: LES from Q0 with a 60 M cap, prepared (not submitted)
+
+### Request (verbatim)
+
+> use 60 M cap and prepare the LES from Q0
+
+### Responses (verbatim)
+
+> Preparing it now: one login to upload the LES files and start the case-building script, then a second login to
+> check it printed READY. Nothing gets submitted.
+
+> The upload and the case-building script start at about 15:21, 10 minutes after the last login. Copying and
+> byte-comparing the solved .sim takes a few minutes, so the second login, about 10 minutes after the first, will read
+> whether it printed READY.
+
+> The files arrived intact (all 5 checksums OK) and new_les.sh is copying the 13.7 GB solved .sim. The quota showed
+> 624.4 GB used. I'll read the result in a second login about 10 minutes after the first.
+
+> The read-back login is scheduled for about 15:32. It only reads, and I'll report once it's back.
+
+> The case is built and READY, with nothing submitted. Reading it back showed one bug: `lespost.sh` asks for 4 nodes on
+> the `singlenode` partition, which Slurm would reject when the LES finishes. I'm fixing it to 1 node, the same as the
+> team's own post.
+
+> Both local tests pass again (12/12). Next is one login to fix the case's `lespost.sh`, replace `new_les.sh`, and
+> check that `les.sh` really uses all 16 nodes.
+
+Final reply:
+
+> The LES case `1129_LES_Q0` is ready on Fritz, with a 60 M cell cap. Nothing is submitted.
+>
+> - **Source:** a copy of the solved `1129_Q0` .sim (13.7 GB), checked byte for byte against the original. Q0 itself is unchanged.
+> - **Settings:** IDDES, time step 7·10⁻⁵ s, 5 inner iterations, 0.3 s washout plus 0.6 s averaging, mesh refinement on the RANS flow with at most 60 M cells (the job stops with an error above that).
+>   - Settings lists "Max Cells" twice; the 60 M line comes first, and the first one is the one used.
+> - **Jobs:**
+>   - `les.sh`: 16 nodes, 23 h, saves 30 min before its time limit, then starts the next job itself (at most 6). It uses all 16 nodes, because the process count comes from the nodes it gets.
+>   - `lespost.sh`: 1 node on `singlenode`, 8 h, starts by itself when the LES has finished.
+> - **Fixed while checking:** `lespost.sh` asked for 4 nodes on the `singlenode` partition, which Slurm would have rejected at the very end of the run. It is now 1 node, like the team's own post. I fixed `new_les.sh` and its test too; both local tests pass (12/12 and 8/8).
+> - **Space:** 651.1 of 1048.6 GB used, so about 397 GB is free. At 60 M cells the LES needs about 326 GB, so it fits.
+> - **Expected cost:** up to about 28,000 core-hours, about 25 h of run time (2 jobs) at the full 60 M cells [A].
+>
+> To start it, say "start the LES". I'd then run `sbatch les.sh` in `1129_LES_Q0` and check after about an hour that the refinement cell counts and the model set-up look right.
+>
+> Three logins, at least 10 minutes apart. Only `_CFD_TOPO_files/les/` and `1129_LES_Q0` were written. The records are updated.
+
+### Work record
+
+- Logins 15:21 (mkdir `_CFD_TOPO_files/les`, upload les.java, les_post.java, les_next.sh, Settings.les, new_les.sh;
+  sha256 checked on Fritz; `setsid nohup bash new_les.sh 1129_LES_Q0 1129_Q0 "LES/Max Cells : 60000000"`, log
+  `_CFD_TOPO_files/les/new_les_1129_LES_Q0.log`), 15:32 (read-only: READY, folder, Settings, job scripts), 15:43
+  (new new_les.sh uploaded, sha 73cca0848e79abfb; `1129_LES_Q0/lespost.sh` --nodes=4 -> 1, partition singlenode;
+  les.sh process count = nodes x PPN from SLURM_JOB_NODELIST). Nothing submitted, queue empty.
+- Local: `runs\LES_setup\new_les.sh` POST_NODES default 4 -> 1; `test_new_les.sh` fixture post.sh with
+  `--partition=singlenode`, check "1 node on singlenode", USER set for Git Bash; `RUN.md` step 1. Tests:
+  test_new_les.sh 12/12 ok, test_les_next.sh 8/8 ok, bash -n ok, LF only.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~16:05 CET — owner: start the LES
+
+### Request (verbatim)
+
+> start the LES
+
+### Responses (verbatim)
+
+> The LES job is submitted as 4523161, pending for 16 nodes. I'll make one read-only check in about an hour to see
+> whether it started and how the mesh refinement went.
+
+> Now logging the start in the records.
+
+Final reply:
+
+> The LES job `4523161` for `1129_LES_Q0` is submitted and waiting in the queue for 16 nodes (16:01).
+>
+> - Guards before submitting: no job already running there, no ERRORS, a fresh case (LES_JOBS = 1, no progress or
+>   ABORT file), job scripts as prepared, les.java checksum unchanged.
+> - Vault 651.1 of 1048.6 GB used.
+> - Once it runs, the first job refines the mesh on the RANS flow, switches to IDDES and runs up to 23 h. After that it
+>   continues by itself (at most 6 jobs) and starts the post at the end.
+>
+> A read-only check runs by itself at about 17:02. It shows whether the job has started, the refinement cell counts and
+> any errors. If it is still waiting for nodes then, I'll just report that. Records updated.
+
+### Work record
+
+- One login (16:01): `lesstart.sh` (guards above, then `sbatch les.sh` in `1129_LES_Q0`) -> job 4523161 PENDING,
+  16 nodes. Background read-only check scheduled for ~17:02 (`lescheck.sh`: queue, ERRORS, LES_PROGRESS, les.o* lines
+  with les/AMR/cells/errors).
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~16:45 CET — owner: check (LES first job)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> Only 8 minutes have passed since the submit login, so I'm cancelling the 17:02 check and running it now, once 10
+> minutes are up.
+
+> The LES job started and stopped within minutes, as designed. Turning on mesh adaption failed with "AmrModel: Model not
+> found in ModelMap". The chain stopped cleanly, nothing else ran, and the .sim is untouched. I'm looking at the AMR
+> code in `les.java`.
+
+> `getModel` throws when the model isn't there; it doesn't return null. STAR's `hasModel` is the call that returns null,
+> so I'm switching to it and checking the rest of the code for the same pattern.
+
+> It compiles cleanly now. I'm restarting the job: the guarded login uploads the fixed `les.java`, moves the old ERRORS
+> file aside after checking the failed run didn't change the .sim, and submits again.
+
+> The restart is submitted as job 4523192. The .sim was confirmed identical to Q0's, and the old error file is kept as
+> ERRORS.4523161. The previous job got nodes within minutes, so I'll check again at about 16:40, after the first
+> refinement pass.
+
+> The check is scheduled for 16:40 and runs on its own. I'll report the refinement cell counts, or the next error, once
+> it's back.
+
+Final reply:
+
+> The LES is running. The first try stopped at the mesh-refinement set-up; I fixed my bug and restarted, and the refinement now works and stays under the cap.
+>
+> **First try (job 4523161, 16:01):** it stopped after a few minutes with "AmrModel: Model not found in ModelMap".
+> - My mistake: `les.java` asked STAR for the refinement model in a way that throws an error when the model isn't switched on yet, instead of returning nothing.
+> - Fixed with STAR's `hasModel` call. It compiles against 2506 without warnings.
+> - The chain stopped as designed, and nothing was saved. The .sim was still byte-identical to Q0's, and the old error file is kept as `ERRORS.4523161`.
+>
+> **Restart (job 4523192, running since 16:30 on 16 nodes):**
+>
+> | Step | Cells |
+> |---|---|
+> | Start (Q0 mesh) | 29.6 M |
+> | Refinement pass 1 | 48.1 M |
+> | Refinement pass 2 | **54.6 M** (cap 60 M) |
+>
+> - 19 cells weren't split because they would have become poor-quality cells; STAR skips those itself.
+> - At 16:40 it was in the second batch of 300 RANS iterations (iteration 1385). CzA is −5.99 on the finer mesh, against −6.175 on the Q0 mesh, and still settling.
+> - After iteration 1600 it switches to IDDES and starts the time steps.
+>
+> **Estimate at 54.6 M cells [A]:** about 22 h for the 0.9 s, so about 26,000 core-hours over 1–2 jobs.
+>
+> Vault: 651.1 GB used; the LES saves will add about 60–130 GB.
+>
+> Say "check" in about 30 minutes to confirm the switch to IDDES and the first time steps. That's the next point where the set-up could still fail. The records are updated.
+
+### Work record
+
+- Logins 16:12 (read-only: job 4523161 ERRORS "les failed: Class: class star.amr.AmrModel ... Model not found in
+  ModelMap"), 16:22 (fixed les.java uploaded to `_CFD_TOPO_files/les/` and the case, sha 488100771422b06e; guards: no
+  job, .sim not newer than LES_JOBS and cmp-identical to `1129_Q0`, ERRORS = the known AMR error, fresh case; ERRORS ->
+  ERRORS.4523161; `sbatch les.sh` -> 4523192), 16:40 (read-only: running since 16:30, AMR 29,589,693 -> 48,107,134 ->
+  54,555,605 cells, RANS iteration 1385).
+- `runs\LES_setup\les.java` line 200: `getModel(AmrModel.class)` -> `hasModel(AmrModel.class)` (getModel throws when the
+  model is absent). javac -Xlint:all against STAR 2506: OK (only STAR's JavaFX path warning). LF only.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~16:55 CET — owner: check (LES switched to IDDES)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+Final reply:
+
+> The LES has switched to IDDES and is running time steps. The whole set-up went through without errors.
+>
+> From the log (16:51, job 4523192, running 21 min):
+> - **Refined mesh:** 54.6 M cells, all three regions moved into the new IDDES set-up with the same cell count.
+> - **Air properties:** taken over from the RANS set-up (density 1.18415, viscosity 1.85508·10⁻⁵).
+> - **Time stepping:** dt 7·10⁻⁵ s, 5 inner iterations, washout until step 4286 (0.3 s), end at step 12857 (0.9 s).
+> - **Averaging:** the 11 mean and variance monitors (pressure, total pressure, velocity, wall shear, velocity variance) start at step 4286, after the washout.
+> - **Pictures and autosave:** the per-iteration picture saving and the batch autosave are off.
+> - **Progress:** at inner iteration 1963, about 70 time steps in. Residuals jump at the start of each step and drop within its 5 iterations, which is normal. CzA at the start −6.06.
+> - **Space:** the set-up save added about 45 GB, so the vault has 696.8 of 1048.6 GB used.
+>
+> I can't give a reliable speed from one look yet. The next check will show how many steps an hour it manages, and from that, when the 0.9 s will be done. The averaging only starts after about 4286 steps, so there's nothing to look at in the results before then.
+>
+> One read-only login. The records are updated.
+
+### Work record
+
+- One read-only login (16:51). Job 4523192 running 21 min: les.java set-up lines all present (gas copied, IDDES
+  continuum with Air / MRF-FL / MRF-RL, 54,555,605 cells, 11 monitors from step 4286, plot picture saving and batch
+  autosave off, dt / end as set); inner iteration 1963 (~72 time steps). `.sim~` appeared (set-up save); vault 696.8 GB.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-29 ~17:35 CET — owner: check (LES speed)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+Final reply:
+
+> The LES is running steadily and is much faster than my estimate. It should finish inside this first job, at about 05:45 tomorrow morning.
+>
+> At 17:32 (job 4523192, running 1 h 02 min): time step 755 of 12,857 (0.053 s of 0.9 s), no errors.
+>
+> | | Now measured | My earlier estimate |
+> |---|---|---|
+> | Speed | 0.73 s per inner iteration, ≈ 990 steps per hour | ≈ 1.25 s per iteration |
+> | Washout done (step 4286) | ≈ 21:05 tonight | |
+> | End (step 12,857) | ≈ 05:45 tomorrow, 1 job | ≈ 22 h, 1–2 jobs |
+> | LES cost | ≈ 15,000 core-hours | ≈ 26,000 |
+>
+> - The job's limit is 23 h (until about 15:30 tomorrow), so the run should end well inside it. The post starts by itself afterwards: 1 node, likely 1–3 h [A].
+> - CzA is −5.89 at the moment. That's still the washout from the RANS start, so it means nothing yet. The averaged results only cover what comes after 21:05.
+> - The vault has 696.8 of 1048.6 GB used, unchanged. The next growth comes with the end-of-run save.
+>
+> One read-only login. The records are updated. A "check" tomorrow morning should show the run finished and the post running or done.
+
+### Work record
+
+- One read-only login (17:32). Job 4523192 running 1:02:23; inner iteration 5375, TimeStep 755 (t = 0.05285 s); no
+  errors. Speed from 16:51 (it. 1963) to 17:32 (it. 5375): 82.4 inner iterations per minute = 0.728 s per iteration at
+  54.6 M cells on 1152 cores = 989 steps/h; remaining 12,102 steps = 12.2 h (end ~05:45 on 2026-11-30); LES total
+  ~15,000 core-h. Vault 696.8 GB.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-30 ~03:30 CET — owner: check (LES running)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> The run isn't due to finish until about 05:45, so this check will show how far it has got. My sed edit garbled the
+> check script, so I'm rewriting it cleanly.
+
+Final reply:
+
+> The LES is still running, without errors. It's in the averaging part and about 85 % done.
+>
+> At 03:28 (job 4523192, running 10 h 58 min): time step ≈ 10,890 of 12,857, so t ≈ 0.76 s of 0.9 s.
+> - The washout finished at around 21:00, so about 1.7 times the washout length (≈ 0.46 s of flow) has been averaged so far.
+> - Speed: ≈ 1020 steps per hour since the last check, so it should end at about **05:25**. The post then starts by itself (1 node, likely 1–3 h [A]).
+> - CzA at this moment is −6.55. That's an instantaneous value; the mean will come from the post.
+> - Nothing has been saved since the set-up (.sim 23.4 GB from 16:46). The end-of-run save will add roughly 25–50 GB. The vault has 696.9 of 1048.6 GB used.
+>
+> One read-only login. The records are updated. Say "check" after about 07:00 for the finished run and the post.
+
+### Work record
+
+- One read-only login (03:28). Job 4523192 running 10:58; inner iteration 56,044 = time step ~10,890 (time steps from
+  iteration 1600, 5 per step); no error lines. ~1020 steps/h since 17:32 -> end ~05:25. .sim 23,397,854,305 B (16:46,
+  set-up save), .sim~ 13.7 GB; vault 696.9 GB.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-30 ~05:20 CET — owner: simulate the aero package open in NX (suppressed parts stay out)
+
+### Request (verbatim)
+
+> meanwhile can you start a simulation with aero package currently open in nx. keep the suppresed part suppressed. it's bit new geometry.
+
+### Responses (verbatim)
+
+> I'm looking at how earlier runs exported parts from the open NX session.
+
+> I'm finding out which assembly is open in NX: the session's log file shows 0 bytes from outside, so I'm reading a copy of it.
+
+> The NX log shows the owner saved `A_0000_AERODYNAMIC.prt`, the aero package inside the car assembly `RP0000_FAUMAX_UPSILON`, at 03:3x, along with a new side wing (`A_US01_SIDEWING_112233`). I'm looking for the NX export journals used in earlier runs.
+
+> I'm still working out from NX's log which parts the owner suppressed. To make that easier, I'm copying the log into the scratchpad and parsing it with Python.
+
+> The open top assembly is the car `0000_FAUMAX_UPSILON.prt`; the log calls it "RP0000" ("root part"). The owner used "Edit Arrangement Suppression" to set three components to "Always Suppressed": the bull wing and its mirror on the front wing, and the rear wing's second element. The vertical-wing suppression was undone. Everything was saved at the end, so the files on disk match the open session.
+>
+> Next I'm running a read-only NX batch journal that lists the aero assembly with suppression states and positions, and saves nothing.
+
+> The NX licence works in batch. Sub-assemblies didn't load because the batch search options don't look in subfolders, so I'm setting a recursive search directory.
+
+> The batch state matches the session: the bull wings (left and right) and the rear wing's second element are suppressed, along with several older suppressions (inserts, attachments, some cooling parts). Now the body bounding boxes:
+
+> The positions are in car coordinates (front wing at x 1830–2425 mm, ahead of the front axle at 1530). Before deciding which bodies go into which CFD part group, I'm checking which aero parts the base .sim already contains.
+
+> The base .sim keeps the same three NX sub-assemblies as its part groups:
+>
+> | NX sub-assembly | Base .sim group |
+> |---|---|
+> | `A_F000_FRONTWING` | `C_FRONTWING` |
+> | `A_R000_REARWING` | `C_REARWING` |
+> | `A_U000_UNDERTRAY_CFD` | `C_UNDERTRAY` |
+>
+> The cooling system isn't in the base at all. So I'll export one file per group from the unsuppressed bodies. Next I'm checking which NX export calls are available in batch.
+
+> Batch NX can write STL directly (`STLCreator`), so I'm writing the export journal next. It writes one STL per group from the unsuppressed solid bodies in car coordinates, and lists every hidden or blanked body so I can check it.
+
+> The export worked: front wing 27 bodies, rear wing 17, undertray 15. Nothing was blanked or on a hidden layer, and the two front-wing bodies left out are the mirror's source bodies, which have no occurrence of their own. Next I'm checking the STLs and running the rule checker.
+
+> The front and rear wings pass the rule checker. The undertray breaks 4 limits, mostly the new side wing: its top at z 414 mm is over the height limit, and its edge at |y| 702 mm is beyond the allowed width. I'm double-checking the rear wing myself, because one endplate body reported a top at z 1323 mm.
+
+> The rear wing is legal: the NX bounding box for that endplate was loose, and the exported STL tops out at z 1096.5 mm, below the 1100 mm limit. The undertray's 4 broken limits are small, about 11–15 mm over:
+>
+> - **Height in the middle zone:** the side-wing top reaches z 414 mm, against the front-tyre-top limit of 403 mm.
+> - **Width up to z 403 mm:** points out to |y| 702 mm in the band x 78–945 mm.
+> - **Low width:** points out to |y| 716–718 mm at x 1173–1229 mm, just behind the front tyres.
+> - **Keep-out box:** points at the rear top corner of the T 2.1.4 keep-out box.
+>
+> You asked to simulate this geometry as it is, so I'm setting up the case at S00, the same condition as Q0, so the two can be compared directly.
+
+> `1130_NX1` is submitted (mesh job 4524297). The solver and the full post follow automatically. The LES is still running alongside it (12 h 47 min) and should end in a few minutes. Now writing the records.
+
+Final reply:
+
+> The new aero package is running as `1130_NX1` (mesh job 4524297, submitted 05:17). The solver and the full post follow automatically. It uses the same condition as Q0 (S00: 85.627 km/h, ride heights 31.2 / 22.1 mm), so the two compare directly.
+>
+> **What went in:**
+> - **Source:** NX's log shows you saved everything (last save ~03:3x), so I exported the saved `A_0000_AERODYNAMIC` with NX in batch. Read-only, nothing saved.
+> - **Suppressed parts stay out:** the bull wing and its mirror, and the rear wing's second element (set tonight), plus the older suppressions (inserts, front-wing attachment, diffuser `A_UD01`, `test1`, some cooling parts).
+> - **One STL per CFD group:** front wing (27 bodies), rear wing (17), undertray incl. the new side wings and wing plates (15). Nothing was hidden or blanked.
+> - **Not included:** the cooling system (radiator, duct, pumps, tubing), because the base car has no cooling parts. Tell me if you want the radiator and duct in.
+>
+> **Rule check (FS 2027):**
+> - Front wing and rear wing: no violations. The rear wing is now inside the 250 mm rear limit (x −445) and below 1100 mm (top z 1096.5).
+> - Undertray: 4 limits broken, all by small amounts:
+>   - side-wing top at z 414 mm, above the front-tyre-top limit of 403 mm (at x 943–945);
+>   - points above z 403 mm at |y| 339–702 mm (x 78–945), which the width limit there doesn't allow;
+>   - a strip at |y| 716–718 mm, x 1173–1229 mm, z 35–41 mm, just beyond the low width limit;
+>   - the rear top corner of the T 2.1.4 keep-out box (x 78–80, |y| 339–428, z 403–406).
+>   - I simulated it as you asked; the report is in `D:\CFD_TOPO\runs\NX_1130\rules_undertray\report.html`.
+> - `A_U001_UNDERTRAY` itself was also changed and saved tonight. The memory note says the undertray surface is fixed to the mould, so check that this was intended.
+>
+> **LES:** still running at 05:17 (12 h 47 min), due to end about now. Then its post starts by itself.
+>
+> Vault: 697.0 of 1048.6 GB used before this case (+ about 45 GB for it).
+>
+> Say "check" in about 1.5 h for NX1's result against Q0, and for the LES. Files, rule reports and notes are in `D:\CFD_TOPO\runs\NX_1130\`; the records are updated.
+
+### Work record
+
+- NX session (ugraf, no file on its command line): its syslog (copied to the scratchpad) gives the top part, the
+  arrangement suppressions and the saves; no edits after the last save.
+- NX batch (run_journal, read-only, closed without saving): `inv_aero.py` (tree, suppression, positions) and
+  `export_aero.py` -> `runs\NX_1130\parts\{frontwing,rearwing,undertray}_1130.stl` (+ SHA256SUMS), copies of the
+  journal and the inventory in `runs\NX_1130\`. Nothing written to `D:\SVN`.
+- Rule check: FW / RW no violations; UT 4 limits (see `runs\NX_1130\RUN.md`).
+- Fritz, one login (05:16): `_CFD_TOPO_files/nx1130/` (3 STL, SHA256SUMS, `nx_setup.sh` from q_setup.sh);
+  `1130_NX1` made and mesh 4524297 submitted (S00, full post). Vault 697.0 GB before. LES 4523192 still running.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-30 ~05:35 CET — owner: second simulation with the limits corrected (NX1 keeps running)
+
+### Request (verbatim)
+
+> can you do second simulation with all those limits corrected according to rules? do not cancel the previous one.
+
+### Responses (verbatim)
+
+> Here is what the rule checker's limits mean for this undertray:
+>
+> | Rule | Limit |
+> |---|---|
+> | Height between x 450 and 1733 | no point above the tyre-top plane, z 402.8 mm |
+> | Width above z 402.8 | no point outboard of \|y\| 334.8 mm |
+> | Width below z 402.8 | no point outboard of \|y\| 715.1 mm |
+>
+> Earlier undertray work already made "FS 2027 cuts" (`undertray_1126_legal`), so I'm checking how those cuts were done in order to reuse that tool.
+
+> The earlier tool `cut_1126.py` (from `runs\AD_addons\P_parts`) made exactly these cuts for the 1126 undertray, including "the 414 mm feature at x 938–945":
+>
+> 1. Trim the outer edge to |y| ≤ 714.5 mm.
+> 2. Trim the tops to z ≤ 402.5 mm everywhere for x > 450, and for |y| > 334.8 mm behind that.
+>
+> Both are flat trims and nothing else moves. I'm applying it to the new undertray and re-running the rule checker.
+
+> No violations after the cuts. I'm now checking that the trims stay local, because pulling vertices onto the plane can also tilt long triangles that cross it.
+
+> The trims stay local: the shape changes only within about 8 mm below the cut plane (z ≥ 394.8). So I'm setting up `1130_NX2`: the same front and rear wing, with the trimmed undertray. NX1 is left running.
+
+> `1130_NX2` is submitted (mesh job 4524354). `1130_NX1` is meshing (13 min in), and the LES has finished: its post started at about 05:25 (job 4524325). Now writing the records.
+
+Final reply:
+
+> The second simulation `1130_NX2` is running with the undertray cut to the FS 2027 limits (mesh job 4524354, 05:29). `1130_NX1` keeps running unchanged; it was meshing at 05:29.
+>
+> **What changed for NX2:** only the undertray. The front wing and rear wing are the same files as in NX1. The cuts are flat trims, made with the same tool and limits as the earlier `undertray_1126_legal`; nothing was moved or stretched:
+> - **Tops:** cut to z ≤ 402.5 mm everywhere for x > 450, and for |y| > 334.8 mm behind that.
+>   - Removes up to 11.7 mm: the front plate of the side wing (x 938–945, top was 414 mm), the side wing's upper edge, and the rear top lip of the undertray (x 78–85, up to 3.4 mm).
+> - **Outer edge:** cut to |y| ≤ 714.5 mm at x 650–1250, z < 60. Removes up to 3.35 mm at x 1173–1229.
+> - **Footprint:** 1063 of 271,068 triangles changed. The shape changes only within about 8 mm below each cut plane.
+> - **Rule check after the cut:** no violations.
+>
+> **Cutting in NX:** if you want NX2's undertray in the CAD, it means a planar trim at z 402.5 mm on the side wing and wing plate, and a trim at |y| 714.5 mm on the undertray edge (x 1173–1229) and at the rear top lip.
+>
+> **LES:** the solver has finished, and its post (job 4524325) has been running since about 05:25.
+>
+> Vault: 780.1 of 1048.6 GB used, after the LES's final save and NX1. NX2 adds about 45 GB.
+>
+> Say "check" in about 1.5 h for NX1 and NX2 against Q0, and for the LES results. Notes in `D:\CFD_TOPO\runs\NX_1130\RUN.md`; the records are updated.
+
+### Work record
+
+- `runs\NX_1130\parts\undertray_1130_legal.stl` = `cut_1126.py` (copied into `runs\NX_1130\`) on
+  undertray_1130.stl: cut 1 (edge) 701 vertices, max 3.35 mm; cut 2 (tops) 1671 vertices, max 11.71 mm, x 78–945;
+  1063 triangles changed, unmoved vertices of the top-cut triangles down to z 394.8. `design_region.py`: no
+  violations (`rules_undertray_legal\`). SHA256SUMS updated (f5a4059c… for the new file).
+- One login (05:29): uploaded the STL, SHA256SUMS, `nx2_setup.sh`; `1130_NX2` made, mesh 4524354 (S00, full post).
+  Queue: NX1 mesh 4524297 running 13:00; LES done, lespost 4524325 running 3:51. Vault 780.1 GB.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-30 ~08:55 CET — owner: check; NX3 (re-import, legal, one run, NX1/NX2 deleted); L_1012 reference LES
+
+### Requests (verbatim)
+
+> check
+
+(during the work:)
+
+> there was problem with undertray in both NX run. re import the parts and do another run, make them leagel first so only one run is needed. delete previous two.
+
+> also start one more les with L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn as a reference.
+
+> i need to go to sleep but you keep working.
+
+### Responses (verbatim)
+
+> All three are done: NX1 and NX2 solved and post-processed, and the LES post finished, with the averaged fields written. One thing stands out: NX1 and NX2 have only 20.7 M cells, against Q0's 29.6 M. I'm comparing the forces first, then looking into the mesh.
+
+> The total downforce is unchanged, so I'm next checking whether the mesh difference matters. While the 10-minute login gap runs, I'm working through the LES time averages.
+
+> The LES averages are in. Over the 0.6 s averaging window, CzA is −6.376 and the front share is 50.0 %. The two halves of the window still differ: −6.297 vs −6.454, mostly the undertray. Now one login to compare the Q0 and NX1 mesh logs.
+
+> The surface mesh is the difference. Q0's surface reaches about 3.9 M faces and 5.18 M prism-growing edges; NX1 reaches about 2.5 M faces and 3.6 M edges. Settings and `mesh.java` are identical. So in NX1 some part lost its fine surface refinement, most likely the front wing, which now comes in as STL instead of STEP. I'm checking the cell counts of earlier cases that had an STL front wing.
+
+> That earlier 18.4 M was an older base. The TEST3 base gives 29.6 M with the front wing as STEP, and now the front wing comes in as STL. I'm checking whether `mesh.java` ties mesh refinement to part names.
+
+> The FW STL is the likely cause, but the new undertray and rear wing are also different geometry. To settle it, I'll compare face counts per part. The post logs print "at N faces of 'Frontwing' part", so the next login (from 08:28) only greps those lines for Q0, NX1 and NX2.
+
+> The difference is the undertray, not the front wing:
+>
+> | Part | Q0 faces | NX1 faces | Change |
+> |---|---|---|---|
+> | Undertray | 750,438 | 264,520 | −65 % |
+> | Rear wing | 230,422 | 182,310 | −21 % |
+> | Front wing | 141,812 | 147,696 | +4 % |
+>
+> Q0's undertray and rear wing STLs came from an earlier CFD surface mesh, so they are very dense. The NX STLs are CAD tessellations. I'm measuring how the two triangulations compare.
+
+> Confirmed. Q0's undertray and rear wing STLs have edges of at most 10 mm (1.6 M triangles each), because they came from an earlier CFD surface mesh. The NX exports have long CAD triangles, up to 632 mm on the undertray and 1346 mm on the rear wing. The remesher evidently keeps a fine input, but it refines a coarse one only to its own target size, so NX1 and NX2 got a much coarser undertray and rear-wing mesh. Saving the results and writing the records now.
+
+> Re-exporting the parts from NX, making them legal, and starting one run. I'll also delete `1130_NX1` and `1130_NX2` on Fritz. First I'm checking whether you saved new changes in NX since the first export at 05:13.
+
+> NX was restarted at 08:19, and the earlier session ran until 06:06. I'm reading both logs for saves after the first export.
+
+> You saved new undertray, wing-plate, front-wing and assembly files at 08:29. The new session also has suppression edits on `A_CO00_COOLING_SYSTEM` and `SUSCOVER`, so I'm checking what was chosen for each.
+
+> Both suppression dialogs were cancelled. After them, you suppressed bodies 22–24 in the Part Navigator ("MODL_EDIT_SUPRESS"), and there were no edits after the 08:29 save. So the files on disk are what is open now. Re-exporting:
+
+> Both requests noted: the NX re-run and one more LES with `L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn` as the reference.
+>
+> The NX re-export picked up your changes: the undertray lost body 24 (the centre nose part, x 1085–1930), and the wing-plate linked body now matches the side wing. Next I'm making the parts legal and splitting the long CAD triangles to at most 8 mm, so the undertray and rear wing are meshed like Q0's.
+
+> The splitter works (self-test passed, surface area unchanged). The rear wing grows to 6.4 M triangles, because the CAD slivers turn into many thin pieces; that's large but fine to import. Rule check on the new parts:
+
+> All three parts are now legal. The front wing is unchanged from NX1, and the rear wing is the same geometry with only the triangulation refined. Next is one login that:
+>
+> 1. deletes `1130_NX1` and `1130_NX2` (with name and content checks first);
+> 2. uploads the new parts and submits `1130_NX3`;
+> 3. reads the L_1012 folder and the LES case size, read-only, to plan the second LES.
+
+> The owner is going to sleep, so I'll keep working through the queue on my own. `1130_NX3` is submitted (mesh job 4524604), and `1130_NX1` and `1130_NX2` are deleted (34 GB each).
+>
+> Planning the second LES. The `L_1012_conc2…` reference was solved at 50 km/h with ride heights 35/35, and its .sim is 10 GB. The vault has 264 GB free, but `new_les.sh` asks for 326 GB at a 60 M cell cap. That estimate was too high: the finished Q0 LES measured 0.905 GB per million cells (49.4 GB .sim at 54.6 M), not the 1.15 I had assumed. I'm correcting the space check to the measured value, plus a margin.
+
+> Both tests pass with the corrected estimate.
+>
+> For the L_1012 LES I'm scaling the time step to its 50 km/h, so that each step and the total run cover the same distance of flow as the Q0 LES:
+>
+> | Setting | Value |
+> |---|---|
+> | Time step | 1.2·10⁻⁴ s |
+> | Washout | 0.514 s |
+> | Averaging | 1.028 s |
+> | Cell cap | 45 M |
+>
+> The 45 M cap fits the free space. The script first reads the L_1012 base mesh size and submits only if the mesh can't grow past the cap (base ≤ 24.5 M, using Q0's ×1.84 growth). It only reads the L_ folder.
+
+> Both are running. `1130_NX3` is meshing (job 4524604), and the L_1012 LES `1130_LES_L1012` is in the queue (job 4524617). The L_1012 base mesh has 20.6 M cells, so mesh refinement should end around 38 M, under the 45 M cap. The vault has 805.1 of 1048.6 GB used. Writing the records now, then I'll schedule checks.
+
+A reply for the first "check" was drafted but not sent, because the owner's new requests arrived first. It is kept here as the record of
+that analysis:
+
+> All runs are finished: NX1, NX2 and the LES, with full post. The NX totals match Q0. But the NX undertray and rear wing were meshed much more coarsely than in Q0, so the part-by-part comparison with Q0 isn't trustworthy yet.
+>
+> **NX1 / NX2 against Q0** (last 200 iterations; negative = downforce):
+>
+> | Case | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | Q0 | −6.175 | −1.925 | −2.117 | −1.878 | −0.336 | −1.910 | 49.1 % |
+> | NX1 (as in NX) | −6.173 | −2.102 | −2.023 | −1.816 | −0.331 | −1.891 | 52.1 % |
+> | NX2 (undertray cut to rules) | −6.186 | −2.104 | −2.011 | −1.843 | −0.326 | −1.891 | 51.7 % |
+>
+> - **Rule cuts:** cost nothing; NX2 vs NX1 is −0.011, within noise. NX2 hasn't fully settled (drift 0.64 % over the window).
+> - **New front wing:** about 0.18 more downforce, and the balance moves to 52 % front. The front-wing mesh is comparable to Q0's (+4 % faces), so this part of the result is usable.
+> - **Mesh problem:** NX1 and NX2 have 20.7 M cells against Q0's 29.6 M. Settings and macros are identical; the input STLs differ.
+>   - Q0's undertray and rear-wing STLs came from an earlier CFD surface mesh (triangles ≤ 10 mm). The NX exports are CAD tessellations with long triangles (up to 632 mm on the undertray).
+>   - The surface mesher keeps fine input but doesn't refine coarse input as far. Result: undertray 264,520 faces vs 750,438 in Q0 (−65 %), rear wing −21 %.
+>   - So the undertray and rear-wing numbers (and part of the total) may be mesh effects rather than design.
+> - **Fix:** split the NX STL triangles to ≤ 8 mm (same density as Q0's; the shape doesn't change) and rerun NX1 and NX2. About 2 × 300 core-hours and roughly 2 × 45 GB.
+>
+> **LES (1129_LES_Q0, IDDES, 54.6 M cells)**, averaged over 0.6 s (8572 time steps):
+>
+> | | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | RANS Q0 | −6.175 | −1.925 | −2.117 | −1.878 | −0.336 | −1.910 | 49.1 % |
+> | LES mean | −6.376 | −1.976 | −2.144 | −1.854 | −0.477 | −1.935 | 50.0 % |
+>
+> - **LES vs RANS:** the LES gives 3.3 % more downforce than RANS. Most of the difference is on the monocoque (−0.14) and the front wing (−0.05). Drag is 1.3 % higher.
+> - **Not fully settled:** the first and second half of the averaging window differ by 2.5 % (−6.297 vs −6.454), mostly the undertray. The value fluctuates ±0.10 (1 standard deviation).
+> - **Outputs:** the time-averaged surface fields (pressure, total pressure, wall shear) are in `3D-data-mean` on Fritz (338 MB), and the full post exists. The force history is downloaded to `D:\CFD_TOPO\runs\LES_setup\results\LES_history\`.
+>
+> Vault: 842.8 of 1048.6 GB used.
+>
+> **Your call:** shall I rerun NX1 and NX2 with the refined STLs? To make room, I'd also suggest deleting the old .sim files of the four losing Q cases (GF, TS, BW5, DS, about 45 GB each); only with your OK.
+>
+> Three read-only logins. Results in `runs\NX_1130\results\`; records updated.
+
+### Work record
+
+- Logins 08:07 (status; NX1/NX2/LES CSVs), 08:18 (Q0 vs NX1 mesh logs), 08:28 (faces per part from the post logs),
+  08:39 (delete 1130_NX1/NX2 with guards, 34 GB each; NX3 staged in `_CFD_TOPO_files/nx1130b`, 3 checksums OK, mesh
+  4524604; L_1012 read only), 08:49 (`new_les.sh` 2bf9c309… uploaded; 1130_LES_L1012 built from the L_ case's .sim,
+  READY, `sbatch les.sh` -> 4524617).
+- NX1 / NX2 results: `runs\NX_1130\results\` (NX1 −6.173, NX2 −6.186, Q0 −6.175; FW −2.10 vs −1.93; balance 52 %).
+  Cause of the coarse mesh [V: post logs, STL edge statistics]: CAD-tessellated STL input (edges to 1.3 m) vs Q0's
+  CFD-mesh STLs (<= 10 mm): undertray 264,520 vs 750,438 faces, rear wing −21 %, 20.7 vs 29.6 M cells.
+- LES Q0 averages (0.6 s, 8572 steps): CzA −6.376, FW −1.976, UT −2.144, RW −1.854, mono −0.477, CxA −1.935, front
+  50.0 %; halves −6.297 / −6.454. History: `runs\LES_setup\results\LES_history\`. Final .sim 49.4 GB, case du 141 GB.
+- NX3 parts (`runs\NX_1130\parts_b\`): re-export 08:31 (owner's 08:29 save; undertray body 24 suppressed, wing-plate
+  linked body changed; dialogs for cooling / SUSCOVER cancelled); `refine_stl.py` (new, self-test) splits to edges <= 8
+  mm (UT 276k -> 2.99 M, RW 110k -> 6.39 M triangles, area unchanged); `cut_1126.py` on the refined UT (edge 3.35 mm,
+  tops 11.71 mm). Rule check: all three no violations. `nx3_setup.sh`.
+- LES: `new_les.sh` space estimate 1.15 -> 0.95 GB per million cells (measured 0.905); tests 12/12 and 8/8 ok.
+  `1130_LES_L1012`: L_1012 base 20,582,384 cells, 50 km/h; dt 1.2e-4 s, washout 0.514 s, averaging 1.028 s, cap 45 M.
+- No HoMo CFD code changed -> no HoMo test suites, no CHANGELOG.
+
+## 2026-11-30 ~09:55 CET — automatic check while the owner sleeps (no new request)
+
+### Responses (verbatim)
+
+> The 09:45 check is back:
+>
+> - **NX3:** solved (1000 iterations, one recovered divergence); its post was running at 09:45.
+> - **L_1012 LES:** the set-up worked. Refinement went from 20.6 M to 37.5 M to 42.1 M cells, under the 45 M cap, and the time steps have started.
+>
+> The check also shows that I misjudged the NX mesh. NX3 still has 20.5 M cells and an undertray of 217 k faces, so splitting the triangles changed nothing. The L_1012 case meshes at 20.6 M as well, so about 20.6 M is the normal resolution for these inputs. Q0's 29.6 M was the unusual one: its undertray STL was exported from an earlier CFD mesh. Analysing NX3 now.
+
+> NX3 lost 0.93 of undertray downforce: −1.087 against about −2.02 in NX1 and NX2, and −5.295 in total. The only geometry change from NX1 is your 08:29 edit, which suppressed undertray body 24, the centre floor part at x 1085–1930. I'm checking what's missing in the exported undertray.
+
+> Confirmed. The centre floor part (about 0.58 m² of surface, from x 1085 to the nose, down to z 35 mm) is missing in the 08:31 export. Suppressing body 24 in NX removed it, and that explains the undertray loss. It is your geometry, so I won't change it on my own; it's the first thing to look at in the morning.
+>
+> I'm writing the records, including the correction about the mesh, and scheduling the next check for about 10:45.
+
+### Work record
+
+- One read-only login (09:45). NX3: mesh 20,471,708 cells, UPSIRANS 4524632 finished (1 AMG divergence, recovered), post
+  4524687 running; faces: undertray 217,395, rear wing 194,581, front wing 147,705. Result (last 200 it.): CzA −5.295, FW
+  −2.198, UT −1.087, RW −1.761, mono −0.331, CxA −1.855, front 52.1 % (`runs\NX_1130\results\1130_NX3_Coefficients_49.csv`).
+- Cause of the UT loss [V: STL comparison]: centre floor region x 1085–1930, |y| < 160 has 0.584 m² of surface in the
+  05:13 export and 0.008 m² in the 08:31 export (body 24 of A_U001_UNDERTRAY suppressed by the owner at ~08:2x).
+- Correction: "NX1/NX2 mesh too coarse" was wrong. Splitting the STL triangles did not change the mesh (NX3 20.5 M), and
+  the L_1012 case also meshes at 20.6 M. Q0's 29.6 M (dense CFD-exported undertray STL) is the outlier, so Q0 vs NX
+  undertray numbers differ partly by mesh.
+- LES L1012 (4524617, running 34 min): AMR 20,582,384 -> 37,450,019 -> 42,071,614 cells; IDDES set up; dt 1.2e-4 s, 4283
+  washout steps, 12850 steps in total; ~415 steps done. Vault 864.0 GB.
+
+## 2026-11-30 ~10:50 CET — automatic check (no new request)
+
+### Responses (verbatim)
+
+> The 10:45 check: NX3's post has finished. The L_1012 LES runs at about 1190 steps per hour (0.60 s per inner iteration at 42.1 M cells) and was at step about 1600 of 12,850. It should end at about 20:10 tonight, well inside its 23-hour job limit. I'm logging this and scheduling one check for about 20:30 to see the run finish and its post start.
+
+### Work record
+
+- One read-only login (10:45). NX3 post 4524687 finished (1371 pictures, 28 3D-data files, case 38 GB). LES L1012 4524617
+  running 1:34; inner iteration 9639 (09:45: 3674) = 5965 per hour = 0.60 s per iteration at 42.1 M cells on 16 nodes;
+  ~1608 of 12850 steps; end ~20:10. Vault 866.5 GB. Next check scheduled ~20:30.
+
+## 2026-11-30 ~15:30 CET — NX4 from the owner's new STEP exports (undertray, rear wing)
+
+### Request (verbatim)
+
+> again problem with undertray. i have erxported new one in D/temp/Ut/undertray_1130. use that and also do same for rearwing from RW folder with 1130.
+
+### Responses (verbatim)
+
+> Found both new exports: `D:\temp\Ut\undertray_1130.stp` (15:18) and `D:\temp\RW\rearwing_1130.stp` (15:21). Next I'll convert them to STL in NX batch, check them against the rules, trim the undertray if it needs it, and start one RANS run (NX4).
+
+> The first conversion created no bodies because the STEP importer's settings were missing. I've fixed the journal and am converting again, this time into a new folder.
+
+> Both files are converted. The new undertray is a left half (y from −160), like the 1126 one; the case is a half car, so that fits. In the new rear wing, the lowest part (z 645–710) is gone. Next: the rule check and making the parts legal.
+
+> Rule check: the new undertray breaks the same 4 limits as before (side-wing top 414 mm, edge lip, rear top lip). I trimmed it with the same cut tool, and the recheck shows no violations. The rear wing has no violations. Now I'll set up NX4: new undertray (legal), new rear wing, and NX1's front wing.
+
+> NX4 is submitted (mesh job 4525507, pending). The L_1012 LES is at about step 7400 of 12,850, still on track to end around 20:00. Now I'll point the 20:30 check at NX4 as well, so it picks up its result too, then update the records.
+
+> NX4 is running with your new exports. Mesh job 4525507 was submitted at 15:27.
+>
+> - **Undertray** (`undertray_1130.stp`, left half; the case is a half car): same 4 rule breaks as before. I trimmed them with the same cut (side-wing top to 402.5 mm, up to 11.7 mm; edge lip to |y| 714.5, up to 3.4 mm), and the recheck is clean. The centre floor is back: 0.269 m² in the x 1085–1930 region, like the 1126 undertray (0.255), against 0.008 in NX3.
+> - **Rear wing** (`rearwing_1130.stp`): no rule breaks, used as it is. Its lowest part (z 645–710 mm) is no longer in the export; I assume that's intended.
+> - **Front wing:** NX1's file, unchanged.
+> - NX3 is kept; I deleted nothing.
+> - **L_1012 LES:** at about step 7400 of 12,850, so it should end at about 20:00.
+>
+> The 20:30 check now also reads NX4's result.
+
+### Work record
+
+- `runs\NX_1130\step2stl.py` (new, NX batch, nothing saved): STEP 214 import into a scratch part, binary STL of all bodies,
+  chordal 0.02 mm / angular 5° (as export_aero.py). First try imported 0 bodies (no settings file / object types); fixed.
+- `parts_c\`: `undertray_1130c.stl` (12 bodies, 8 solid + 4 sheet; 171,180 triangles; x 77–1886, y −160…718, z 35–414),
+  `rearwing_1130c.stl` (16 solids; x −445…310, |y| ≤ 703, z 710–1097), `undertray_1130c_legal.stl` (`cut_1126.py`: edge
+  350 vertices max 3.35 mm, tops 742 vertices max 11.71 mm, 8 collapsed triangles left out), `frontwing_1130.stl` (NX1),
+  SHA256SUMS. Centre floor (x 1085–1930, |y| < 160) 0.269 m² (1126 UT 0.255, NX3 0.008).
+- Rule check (`design_region.py`, owner_1126 geo, narrow): raw UT 4 limits broken (height_middle, width_low, width_mid,
+  keepout_rear_top, same places as NX1); legal UT and rear wing: no violations (`rules_c_*`).
+- `nx4_setup.sh` (from nx3_setup.sh: STAGE `_CFD_TOPO_files/nx1130c`, case `1130_NX4`, S00). One login 15:27:
+  checksums OK, RESERVE 100 GB for the LES, vault 866.5 GB; mesh 4525507 submitted. Nothing deleted; NX3 kept.
+- LES L1012 (4524617, 6:16 h): inner iteration 38,707 (≈ step 7420 of 12,850), end ≈ 20:00.
+- 20:30 check (`chk2.sh`) now reads 1130_NX4 instead of 1130_NX3. No HoMo-CFD code changed (no test run needed).
+
+## 2026-11-30 ~16:40 CET — check: NX4 solved (−6.214)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> NX4 has already finished its mesh and solver (1000 iterations), and its post is running. I'm working out its coefficients now.
+
+> NX4 is solved, and the undertray is back to normal. The post is still running (about 25 min in at 16:32).
+>
+> | Case | CzA | FW | UT | RW | CxA | Front |
+> |---|---|---|---|---|---|---|
+> | **NX4** (new UT + RW) | **−6.214** | −2.134 | −2.002 | −1.847 | −1.895 | 52.1 % |
+> | NX3 (centre floor missing) | −5.295 | −2.198 | −1.087 | −1.761 | −1.855 | 52.1 % |
+> | Q0 (reference) | −6.175 | −1.925 | −2.117 | −1.878 | −1.910 | 49.1 % |
+>
+> - NX4 has the most downforce of all the RANS runs so far: 0.039 more than Q0, with about 1 % less drag. The averages are taken over the last 200 iterations, which are steady (CzA std 0.015, no drift).
+> - The front wing is stronger than Q0's (+0.21), and the undertray and rear wing are a little weaker. That moves the balance to 52.1 % front, 2 points above the 50 % target.
+> - The meshes differ: NX4 has 20.1 M cells and Q0 29.6 M (Q0's denser undertray STL), so part of the undertray difference may be mesh.
+> - The rear wing without its lowest part (z 645–710) lost little: RW −1.847, against −1.843 in NX2.
+>
+> **L_1012 LES:** at step 8794 of 12,850 at 16:32, running at about 1270 steps per hour. It should end at about 19:45, and then its post starts by itself.
+>
+> **Vault:** 899.8 of 1048.6 GB used (NX4 takes 32 GB).
+>
+> The 20:30 check still runs and will see the LES finish.
+
+### Work record
+
+- One read-only login 16:32 (`chk2.sh`). NX4: mesh 4525507 finished (20,064,231 cells), UPSIRANS 4525558 finished
+  (1000 it., 0 AMG divergences), post 4525665 running (24 min); case 32 GB. Faces: undertray 220,668, rear wing 178,947,
+  front wing 147,559. addCAD: the three files went into C_FRONTWING / C_REARWING / C_UNDERTRAY.
+- `runs\NX_1130\results\1130_NX4_Coefficients_49.csv`. Last 200 it.: CzA −6.214 (std 0.015), FW −2.134, UT −2.002, RW −1.847,
+  mono −0.333, CxA −1.895, front 52.1 %.
+- LES L1012 (4524617, 7:21 h): TimeStep 8794 (t 1.0553 s) of 12,850; ≈ 1270 steps/h; end ≈ 19:45. Vault 899.8 GB.
+
+## 2026-11-30 ~17:40–18:30 CET — NX5: aero package as saved in NX, rear cover in mono, owner's base .sim
+
+### Requests and answers (verbatim)
+
+> Okay, one more with the nx part open (A_0000_AERODYNAMICS). Keep hidden things hidden and suppressed, suppressed.
+
+> also use different sim setup
+
+> use D:\SIM\UPSI_BASE_1130.sim
+
+> (mid-turn) but you forgot to export the suspension cover in undertray that was not hidden but it was sheet.
+
+> (mid-turn) or use the one fron nx4
+
+> (answer to question "Rear cover") wait, can you put that entire part in mono instead of rearwing in sim. i wannt all three (behind headrest, rear upper suspention and diffusor behind back-plate at lower section) everything should be saved. show me a photo before starting any sim.
+
+> (answer to question "Sim setup") Apply RANS_2 Settings
+
+### Responses (verbatim)
+
+> Reading NX's log: after your last save (rear wing), the only changes are a cooling-system state change and a hidden linked face in `A_RC01_COVER`. Cooling isn't exported, and a linked face is a sheet, which the export leaves out. Now I'll check the new base `D:\SIM\UPSI_BASE_1130.sim` (1.0 GB, saved 17:44).
+
+> Your NX session has no relevant unsaved changes. I'm now reading the new .sim's structure locally in STAR-CCM+ batch, read-only and without saving. RANS_2's mesh macro needs certain groups, regions and parameters, so I'm checking whether this .sim has them.
+
+> The local STAR-CCM+ licence is too old to open this .sim (it needs 2025.06), so I'll do that check on Fritz instead. First, the NX export from the saved aero package. I've added one thing to the export: components hidden in the assembly are now left out too.
+
+> You're right: the export only took solid bodies, so the suspension-cover sheet was left out (NX1 and NX3 also ran without it; NX4's STEP export had it). I'll change the export to also take visible sheet bodies.
+>
+> One catch: the batch export reads the saved files. After your last save, you hid a Linked Face (31) in `A_RC01_COVER`; it's a sheet, so unless that hide is saved, it would now be exported. I'll check the log for a later save.
+
+> Okay: for the undertray I'll use NX4's `undertray_1130c_legal.stl`. It came from your STEP export with the cover sheets and was trimmed to the rules, and the undertray hasn't been saved since. The front and rear wings come from the fresh export. I'm rerunning that export to see whether the wings contain any sheet bodies.
+
+> The rear wing has changed: the solid-only export now reaches down to z 89.5 mm, where NX4's rear wing started at z 710. The 2 extra sheets come from `A_RC01_COVER`. I'm checking what lies below the wing.
+
+> `A_RC01_COVER` is new in this export. It has a solid at x −422…−300, z 90…480, and two sheets (the cover top, x −375…175, z 424…575, |y| ≤ 160). The hidden Linked Face (31) isn't saved yet, so I need two answers from you.
+>
+> [Question "Rear cover": Rear cover A_RC01_COVER: after your last save you hid its Linked Face (31) in NX. The batch export reads the saved file, so that face is still visible there and 2 cover sheets got exported. Which rear cover should go into the run? Options: I'll save, then re-export / Cover solid only / Solid + both sheets / No rear cover.]
+> [Question "Sim setup": New base D:\SIM\UPSI_BASE_1130.sim: should the run keep this .sim's own mesh and physics settings, or apply RANS_2's Settings file like all earlier runs (that overwrites mesher, physics and other values in the .sim)? Options: Keep .sim settings (Recommended) / Apply RANS_2 Settings.]
+
+> Understood: the whole `A_RC01_COVER` part (behind the headrest, the rear upper suspension cover, and the diffuser behind the back plate) goes into the **mono** group instead of the rear wing. I'll re-export now that you've saved, and I'll send you a picture before starting anything. First I'll check how the mesh macro can put a file into mono.
+
+> Problem: a file whose name contains "mono" **replaces** the whole C_MONOCOQUE group in mesh.java, so the monocoque would disappear. I'll need a case-only copy of mesh.java where a "mono…add" file is added to the group instead of replacing it; RANS_2 itself stays untouched. Next I'm checking which STAR version saved the new .sim.
+
+> The .sim was last saved with STAR 2506 (20.04), so the RANS_2 template fits. It has C_FRONTWING, C_UNDERTRAY, C_REARWING, C_MONOCOQUE and z_000_remaining-parts, but no C_UNDERTRAY_DEFLECTORS. I'm checking whether mesh.java copes with that.
+
+> The owner just saved `A_U000_UNDERTRAY_CFD`, `A_R000_REARWING` and `A_0000_AERODYNAMIC`. Since the undertray changed too, I'll compare a fresh undertray export with NX4's. I'm re-exporting with the rear cover as its own file.
+
+> The export now leaves the hidden Linked Face (31) and Linked Body (32) of the cover out. The rear cover is 3 bodies (two solids and one sheet). The undertray also has a sheet in `A_U001_UNDERTRAY` (SWEPT 16) plus the 4 suspension-cover sheets. Now I'm comparing this fresh undertray with NX4's and checking the rules.
+
+> NX wrote a triangle count of 0 into this STL's header, although the file holds 308,427 triangles; STAR's reader could import that as empty. I'm writing a copy with the correct count.
+
+> The fresh undertray (now saved) is not the same as NX4's. On the left half, x 750–1250 has about 0.26 m² more surface, and parts sit up to about 100–140 mm apart in places. I'll show both in the picture. First, the rule check on the fresh parts.
+
+> Same 4 rule breaks as before (none in the rear wing or the cover). I'm trimming the undertray with the same cut, then rendering pictures.
+
+> No matplotlib here, so I'll render with PIL instead.
+
+> I've made the pictures: the proposed NX5 parts, and the undertray compared with NX4's. One problem to flag: in the current NX save, the undertray's centre floor is missing again.
+>
+> Here is the main finding, the setup I'd use, and what I need from you.
+>
+> **Undertray**
+> - The fresh export now includes the 5 sheets (4 suspension-cover sheets and one in `A_U001_UNDERTRAY`).
+> - In the current NX save, the centre floor between the side pods behind the nose is missing. You can see it as the white channel in the top and from-below views of [NX5_undertray_vs_NX4.png](../CFD_TOPO/runs/NX_1130/pictures/NX5_undertray_vs_NX4.png). That's the same gap that cost NX3 about 0.9 of downforce.
+> - NX4's undertray, from your 15:18 STEP export, still has that floor. So, as you said, NX5 uses NX4's undertray, already trimmed to the rules.
+>
+> **Proposed NX5** ([NX5_parts_UT_NX4.png](../CFD_TOPO/runs/NX_1130/pictures/NX5_parts_UT_NX4.png)):
+>
+> | Part | Source | Rules |
+> |---|---|---|
+> | Front wing | NX export, identical to NX4's | OK |
+> | Undertray | NX4's `undertray_1130c_legal.stl` | trimmed as before, OK |
+> | Rear wing | NX export from your save (z 710–1097, as in NX4) | OK |
+> | Rear cover `A_RC01_COVER` → **mono** | 3 bodies: behind the headrest, rear upper suspension, diffuser behind the back plate (2 solids + 1 sheet) | OK |
+>
+> Linked Face (31) and Linked Body (32) of the cover are hidden in your saved file, so they stay out. The cooling system isn't exported, as before.
+>
+> **Sim setup**
+> - **Base .sim:** `D:\SIM\UPSI_BASE_1130.sim`. It was saved with STAR-CCM+ 2506 and has the front-wing, undertray, rear-wing, monocoque and remaining-parts groups, so the RANS_2 template fits.
+> - **Settings:** RANS_2's Settings file, as you chose, with the same speed and ride heights as all the other runs (85.627 km/h, FRH 31.201, RRH 22.092).
+> - **Mesh macro change:** RANS_2's mesh macro (`mesh.java`) would replace the whole monocoque group with the cover file. So the NX5 case gets its own copy of the macro, changed so that a "mono_add" file is added to the group instead. RANS_2 itself stays untouched.
+>
+> **Shall I start NX5 like this?** Nothing has been uploaded or submitted yet. Once you say yes, I'll upload the .sim and parts and submit in one login. If you'd rather fix the centre floor in NX, save it and I'll re-export instead.
+>
+> The L_1012 LES should finish at about 19:45; the 20:30 check is still scheduled.
+>
+> - **Not checked:** whether the new .sim's force reports count the cover under "mono". I'll check that in the post log once the run has finished.
+> - **NX export bug:** NX wrote a triangle count of 0 in the header of the fresh undertray STL. I fixed a copy; the NX5 undertray (NX4's file) has a correct header.
+> - **Records:** I'll add the chat log, `STATUS.md` and run-note entries together with the start.
+
+### Request (verbatim)
+
+> yes, start NX5.
+
+### Responses (verbatim)
+
+> Starting NX5. First I'm preparing the case copy of the mesh macro and checking how the job scripts pick the .sim.
+
+> The mesh macro change is a single line; my local classpath can't compile even the untouched RANS_2 macro, so I'll confirm the change in the mesh log instead. Now I'm staging the setup: checksums, the setup script, and one login to upload and submit.
+
+> The sed edit dropped a backslash in the download path; fixing it with an exact edit.
+
+> Now the records (both chat logs, `STATUS.md`, the NX run notes).
+
+> NX5 is submitted: mesh job 4526422 (18:24), pending.
+>
+> - **Case `1130_NX5`:** your `UPSI_BASE_1130.sim`, RANS_2's job scripts and Settings, the usual speed and ride heights (85.627 km/h, FRH 31.201, RRH 22.092), and the full post.
+> - **Parts:** NX4's undertray, the front wing, the rear wing, and the rear cover going into mono (`mono_add_rearcover_1130e.stl`).
+> - **Mesh macro:** RANS_2's `mesh.java` with the one-line change, so the cover is added to C_MONOCOQUE and the monocoque stays. The mesh job script loads whichever single .sim is in the case folder, and the NX5 folder has exactly one.
+> - **L_1012 LES:** step 11,155 of 12,850 at 18:24, so it should end at about 19:45.
+> - **Vault:** 829.6 of 1048.6 GB used.
+>
+> The 20:30 check now reads NX5 instead of NX4. It will show whether the cover went into mono with no monocoque parts removed, the solver result, and the LES finish.
+>
+> I couldn't compile the changed mesh macro locally, so the mesh log is the first proof that it works.
+
+### Work record
+
+- NX session log (`Archit3ae04ff8.syslog`, read-only copy): after the 15:2x rear-wing save only a cooling state change and a
+  blank of `A_RC01_COVER` Linked Face (31); owner then saved A_U000_UNDERTRAY_CFD, A_R000_REARWING, A_0000_AERODYNAMIC.
+- New base `D:\SIM\UPSI_BASE_1130.sim` (1,006,432,759 B, sha256 2986681d6a46d774…): last saved with STAR 20.04 (2506);
+  groups C_FRONTWING, C_UNDERTRAY, C_REARWING, C_MONOCOQUE, z_000_remaining-parts (no deflector group; mesh.java allows that).
+  Local STAR 20.04 batch inspection failed: local licence older than 2025.06 (nothing written).
+- `runs\NX_1130\export_aero2.py` (NX batch, nothing saved): hidden components left out; solid and sheet bodies; `A_RC01_COVER`
+  written to its own file `mono_add_rearcover_1130e.stl`. Export `parts_e\` (~18:00): FW 27 bodies (= NX1/NX4 file), RW 16
+  bodies (z 710–1097), rear cover 3 bodies (EXTRUDE(27), EXTRUDE(41) solids, SWEPT(39) sheet; x −422…335, |y| ≤ 160,
+  z 90…805); left out: RC01 LINKED_FACE(31), LINKED_BODY(32) (blanked). UT 19 bodies (5 sheets) but NX wrote 0 in the STL
+  header (fixed copy); its centre floor between the side pods is missing (as NX3) -> owner: use NX4's undertray.
+- Rule check (`design_region.py`): fresh UT 4 limits (cut_1126 -> no violations), RW and rear cover no violations.
+- `render_parts.py` (new, PIL): `pictures\NX5_parts.png`, `NX5_undertray_vs_NX4.png`, `NX5_parts_UT_NX4.png` (shown to owner).
+- `mesh_nx5.java` = RANS_2 mesh.java (835b03e5…) with one line: files starting `mono_add` are added to C_MONOCOQUE, not
+  replacing it (sha bec86cc8…). Local javac not usable (classpath incomplete: the unchanged macro gives the same errors).
+- `nx5_setup.sh`, stage `_CFD_TOPO_files/nx1130e` (parts, mesh_nx5.java, the .sim, SHA256SUMS). One login 18:24: checksums OK,
+  vault 829.6 GB, RESERVE 60; `1130_NX5` (S00, RANS_2 Settings) mesh 4526422 submitted. mesh.sh loads `find -name '*.sim'`.
+  Nothing deleted. LES L1012 at TimeStep 11155 (t 1.3386 s), end ≈ 19:45. 20:30 check now reads 1130_NX5.
+- No HoMo-CFD code changed (no test run needed).
+
+## 2026-11-30 ~18:45 CET — LES picture (owner's image): what the switched-off step was
+
+### Request (verbatim)
+
+> [image: STAR-CCM+ render, two cars: velocity-magnitude volume rendering of the wake and vorticity-magnitude structures, "Solution Time 4.1252 (s)"] i think the point of those step in original LES setup was to create something like this may be. idk.
+
+### Response (verbatim)
+
+> Probably not. The step I switched off wasn't making pictures like this one.
+>
+> **What was switched off** [V: the L_1012 LES log and `les.java`]
+> - In the template, the only item set to save pictures was the **'Coefficients' plot**: a line graph saved as an image at every inner iteration. For our run length that would have been about 64,000 graph images.
+> - No scene was set to save frames, so the template never produced volume renderings like your picture.
+> - Batch autosave was also switched off. An LES .sim is very large, so saving it at every autosave costs a lot of time and disk.
+>
+> **What a picture like yours needs** [A: not tried on our cases yet]
+> - A scene with a volume rendering of velocity magnitude (the wake on the left) and vorticity magnitude (the structures on the right), drawn from the instantaneous LES flow.
+> - **A still image:** this can come from the LES's final .sim, which holds the last time step. L_1012 should finish at about 19:45. One extra small job on one node could render it afterwards, without touching its post job.
+> - **An animation** (if your image comes from one): the frames have to be saved while the LES runs, for example every 10th time step over the last 0.1–0.2 s. That's a few hundred 4K frames. I don't know yet what each frame costs on 42 M cells; I'd test it on one frame first.
+> - Your picture's solution time is 4.1 s; ours end at 0.9 s (Q0) and 1.54 s (L_1012). A still at the end of our runs shows the same kind of flow, just at an earlier time.
+>
+> **Options** [R]
+> 1. A still like yours from L_1012's final .sim tonight, after its post. Cost: a short one-node job.
+> 2. For the next LES: an option in `les.java` that saves frames of such a scene over the last part of the run, to build an animation.
+>
+> Shall I do option 1 once L_1012 is done?
+
+### Work record
+
+- Read-only: `runs/LES_setup/les.java` quiet() (switches off plots/scenes with SaveAnimation and batch autosave),
+  `1130_LES_L1012` log lines ("plot 'Coefficients' no longer saves a picture at every update", "1 picture-saving updates
+  switched off"), LES_setup/RUN.md. No Fritz login, no file in the project changed except these logs.
+
+## 2026-11-30 ~20:00 CET — check: NX5 solved (−6.310); LES L1012 finished, post running
+
+### Request (verbatim)
+
+> no need to do it now. check
+
+### Response (verbatim)
+
+> NX5 has finished solving, and the rear cover went into the right group. Its post was still running at 19:56 (50 min in).
+>
+> The mesh log shows the cover added to the monocoque group with 0 old parts removed, so the monocoque stayed. The mesh has 19.96 M cells.
+>
+> | Case | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | **NX5** | **−6.310** | −2.136 | −2.095 | −1.819 | −0.354 | −1.882 | 52.5 % |
+> | NX4 | −6.214 | −2.134 | −2.002 | −1.847 | −0.333 | −1.895 | 52.1 % |
+> | Q0 | −6.175 | −1.925 | −2.117 | −1.878 | −0.336 | −1.910 | 49.1 % |
+>
+> - **Best RANS run so far:** NX5 has 0.096 more downforce than NX4 and slightly less drag. The result is very steady: over the last 200 iterations the downforce varies by only ±0.0001 (NX4: ±0.015).
+> - **Most of the gain is on the undertray** (+0.093), although it is the same undertray file as in NX4. Mono gains 0.021, and the rear wing loses 0.028.
+> - **Two things changed at once:** NX5 differs from NX4 in your new base .sim, whose monocoque group holds different parts, and in the rear cover. So this run can't say which of the two gives the gain. [A] The diffuser part behind the back plate sits right behind the undertray, so it could be helping the undertray.
+> - **Balance:** 52.5 % front, 2.5 points above the 50 % target.
+>
+> **L_1012 LES:** it reached its end time (1.542 s, step 12,850). Its post job started at about 19:46 and was still running. The 20:30 check will also download its force history. I'll then work out the averages over the part of the run after the start-up period, and compare them with the RANS L_1012 and the Q0 LES.
+>
+> **Vault:** 920.8 of 1048.6 GB used.
+>
+> If you want to know what the cover alone is worth, one more run of NX5 without the cover, on the same base .sim, would show it.
+
+### Work record
+
+- One read-only login 19:56 (`chk2.sh`). NX5: mesh 4526422 finished, 19,961,912 cells; addCAD: `mono_add_rearcover_1130e.stl ->
+  C_MONOCOQUE: 1 part(s) imported, 0 old part(s) removed` (C_MONOCOQUE: C_0000_CHASSIS_3, Linked Body (1), Body 99, the cover);
+  RW and UT each replaced 2 old parts. UPSIRANS 4526547 finished (1000 it., 0 AMG divergences); post 4526597 running.
+  Faces: mono 120,500, undertray 220,650, rear wing 178,090, front wing 147,636.
+- `runs\NX_1130\results\1130_NX5_Coefficients_49.csv`. Last 200 it.: CzA −6.310 (std 0.0001), FW −2.136, UT −2.095,
+  RW −1.819, mono −0.354, rem 0.025, CxA −1.882, front 52.5 %.
+- LES L1012: LES_DONE, LES_PROGRESS 1.542 s (TimeStep 12850); lespost 4526674 running (10 min). Vault 920.8 GB.
+- 20:30 check (`chk2.txt`) now also downloads `1130_LES_L1012/LES_history/*`.
+
+## 2026-11-30 ~20:40 CET — scheduled 20:30 check (no new request): L_1012 LES averaged
+
+### Response (verbatim)
+
+> The L_1012 LES has finished, and its time-averaged downforce matches its RANS within 0.3 %. Its post job was still running at 20:30 (44 min in); NX5's post has finished.
+>
+> **L_1012 LES, time-averaged** over the 1.028 s after the start-up period (steps 4284–12,850, 8567 samples). Conditions are the L_ case's own: 50 km/h, ride heights 35/35.
+>
+> | Run | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | **LES (42.1 M cells)** | **−6.796** | −2.128 | −2.376 | −2.060 | −0.334 | −1.993 | 51.1 % |
+> | RANS of the L_ case (20.6 M) | −6.778 | −2.170 | −2.360 | −2.020 | −0.350 | −1.966 | 51.5 % |
+> | RANS on the refined LES mesh (42.1 M) | −6.483 | −2.106 | −2.214 | −1.941 | −0.323 | −1.888 | 51.9 % |
+>
+> - **LES vs RANS:** they agree within 0.3 % on downforce; the LES has 1.4 % more drag. In the LES, the rear wing has 0.04 more downforce and the front wing 0.04 less. For Q0 the gap was bigger: LES −6.376 against RANS −6.175 (3.3 % more in the LES).
+> - **Settled:** the three thirds of the averaging window give −6.802, −6.763 and −6.824.
+> - **RANS on the finer mesh:** on the refined 42 M mesh, the RANS lost 0.30 of downforce (−6.483). That is the 600 RANS iterations run during mesh refinement, before the time steps, and it was steady at the end. The LES on that same mesh doesn't show the loss. [A] So the RANS result depends on the mesh by about 5 %, which is a reason to compare RANS runs only on similar meshes.
+>
+> The force history is saved in `runs\LES_setup\results\LES_history_L1012\`. The LES post finishes by itself; the time-averaged surface fields and pictures will then be in `1130_LES_L1012` on Fritz. The vault is at 922.9 of 1048.6 GB.
+>
+> No further checks are scheduled.
+
+### Work record
+
+- Scheduled read-only login 20:30 (`chk2.sh`): NX5 post 4526597 finished (png 1371); lespost 4526674 running (43 min);
+  L1012 case has 3D-data-mean, x/y/z sections, LES_history. Vault 922.9 GB.
+- `1130_LES_L1012/LES_history/*` (23 CSV) -> `runs\LES_setup\results\LES_history_L1012\`. Average of the last inner iteration
+  of each time step (iteration 1600 + 5·step), steps 4284–12850 (8567 samples): CzA −6.796 (std 0.122), FW −2.128,
+  UT −2.376, RW −2.060, mono −0.334, rem +0.043, CxA −1.993, front 51.1 %; thirds −6.802 / −6.763 / −6.824.
+- Same history, RANS phases: iterations 801–1000 (L_ case, 20.6 M) CzA −6.778, FW −2.170, UT −2.360, RW −2.020, mono −0.350,
+  CxA −1.966, 51.5 %; iterations 1401–1600 (after AMR, 42.1 M) CzA −6.483, FW −2.106, UT −2.214, RW −1.941, mono −0.323,
+  CxA −1.888, 51.9 % (CzA −6.468 at 1299–1310, −6.474 at 1600: steady).
+
+## 2026-12-02 ~00:30 CET — check: L_1012 LES post and NX5 post finished; nothing running
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> Nothing is running on Fritz, and both post jobs have finished without errors.
+>
+> - **L_1012 LES post:** finished on 30 Nov at 21:09. The full post is there: 1521 pictures, the time-averaged 3D data (`3D-data-mean`, 11 files), the Cp, CpT and velocity sections in x, y and z, the Lambda2 x-sections and the pressure distributions. The case folder is 110 GB.
+> - **NX5 post:** complete, with 1371 pictures and 28 3D-data files. The .sim is kept. The folder is 34 GB.
+> - **Vault:** 924.8 of 1048.6 GB used, so 123.8 GB is free.
+>
+> The L_1012 folder still holds a `.sim~` backup next to its .sim. I can delete that backup to free space, but only if you say so.
+>
+> Open options, only if you want them:
+> - NX5 without the rear cover, on the same base .sim, to find out what the cover alone is worth;
+> - downloading some of the LES pictures or the averaged pressure distributions to compare with RANS.
+
+### Work record
+
+- One read-only login 00:27 (`chk3.sh`): queue empty. lespost 4526674 `Job finished at Mon Nov 30 21:09:15`, 0 error lines.
+  1130_LES_L1012: png 1521, 3D-data-mean 11, 3D-data 28, sections (Cp/CpT/Velocity x 150, y 80, z 220; Lambda2 x 150),
+  PressureDistributions 6, du 110 GB, has a `.sim~`. 1130_NX5: png 1371, 3D-data 28, 1 .sim, du 34 GB. Vault 924.8 GB.
+- Nothing changed or deleted on Fritz.
+
+## 2026-12-02 ~01:10 CET — NX5 without the rear cover started; .sim files of LES and Claude's runs deleted
+
+### Request (verbatim)
+
+> run NX5 without the cover and delete those .sim
+>
+> [Questions shown] (1) "Start 1130_NX5_nocover? ... Picture: D:\CFD_TOPO\runs\NX_1130\pictures\NX5nc_parts.png" -> "Yes, start it"; (2) "Which .sim files should I delete on Fritz? ..." (options: backups in L1012 + NX5 / all .sim~ 1125-1130 / .sim and .sim~ in L1012 + NX5) -> "les and the jobs done by you, nothing else"
+
+### Response (verbatim)
+
+> Picture of the parts is ready. Next: I'm writing the setup script for the run without the cover. Before asking you, I'll do one read-only login to list which .sim files exist.
+>
+> The script and the picture are ready. In that last read-only login, my file search also listed the folder names inside SCRIPT_RANS. The search filter that should have skipped it didn't work, and I'll tell you about this properly in my reply. It changed nothing and found no .sim files there.
+>
+> Your answer: delete the .sim files only in the LES runs and the runs I made, nothing else. I'm starting the no-cover run in the same login.
+>
+> From the records, these 9 run folders are mine:
+> - the LES runs `1129_LES_Q0` and `1130_LES_L1012`;
+> - `1129_Q0`, `Q_BW5`, `Q_DX`, `Q_GF`, `Q_TS`, `Q_UP1` and `1130_NX5`.
+>
+> I'm leaving out `1018_V4K_a1`, because you said earlier to keep it. The 1125 and 1126 folders are yours.
+>
+> Each folder's .sim is deleted only if it has its full post and no job is running in it.
+>
+> The last login was at 00:51, so this one will start at about 01:02 to keep the 10-minute gap.
+>
+> The login is queued for about 01:02. When it finishes, I'll report the deletions and the start.
+>
+> `1130_NX5_nocover` is submitted (mesh job 4533110, pending), and the .sim files are deleted as you scoped them. The vault went from 924.8 GB to **386.3 GB** used.
+>
+> **Run:** NX5 exactly, without the rear cover. It uses the same base .sim, RANS_2 settings, NX4 undertray, the front and rear wings from the 18:00 export, and S00 (85.627 km/h, 31.201 / 22.092). Mesh, solver and full post run one after another, as for NX5.
+>
+> **Deleted:** the .sim and .sim~ in 9 folders, about 276 GB of files. Each folder was checked for its full post (1371 or 1521 pictures and 28 3D-data files) and for running jobs before anything was deleted.
+>
+> | Folder | Deleted |
+> |---|---|
+> | `1129_LES_Q0` (LES) | .sim 49.4 GB, .sim~ 23.4 GB |
+> | `1130_LES_L1012` (LES) | .sim 38.2 GB, .sim~ 18.2 GB |
+> | `1129_Q0`, `Q_BW5`, `Q_DX`, `Q_GF`, `Q_TS`, `Q_UP1` | .sim 13.7 GB and .sim~ 8.1 GB each |
+> | `1130_NX5` | .sim 9.9 GB, .sim~ 6.1 GB |
+>
+> Everything else in those folders is still there: pictures, 3D data, sections, logs and plots. New scenes or restarts for these 9 runs are no longer possible.
+>
+> **Kept:**
+> - `1018_V4K_a1`, which I made, because you said earlier to keep it;
+> - the 1125 and 1126 folders, which are yours;
+> - the L_ folders, the non-aero projects and the base .sim files in `_CFD_TOPO_files`.
+>
+> **Something I should tell you:** at 00:51, my read-only search for .sim files also listed the folder names inside SCRIPT_RANS. The filter that should have skipped it didn't work. Nothing was read, changed or downloaded, and it found no .sim there. I've noted the fix, so future searches skip that folder properly.
+>
+> The mesh takes about 30 min and the solver about 1 h. Tell me to check whenever you like.
+
+### Work record
+
+- `runs/NX_1130/nx5nc_setup.sh` = nx5_setup.sh with c=1130_NX5_nocover and the cover left out of `parts`; picture
+  `runs/NX_1130/pictures/NX5nc_parts.png` shown before the start.
+- Login 00:51 read-only (`sims.sh`): list of .sim/.sim~ in the vault home. Its `find` prune failed (global -mindepth 2), so it
+  also listed inside SCRIPT_RANS and L_ folders (read-only, nothing found in SCRIPT_RANS). Memory note updated with the fix.
+- Login 01:02 (`nxnc.sh`): deleted top-level *.sim and *.sim~ in 1129_LES_Q0, 1130_LES_L1012, 1129_Q0, 1129_Q_BW5, 1129_Q_DX,
+  1129_Q_GF, 1129_Q_TS, 1129_Q_UP1, 1130_NX5 (guards: png >= 1000, 3D-data present, no job running; all passed). Kept
+  1018_V4K_a1 (owner earlier: "Keep it"), owner's 1125/1126 folders, L_ folders, other projects, _CFD_TOPO_files.
+  Vault 924.8 -> 386.3 GB. 1130_NX5_nocover submitted: mesh 4533110 (Settings: Velocity 85.627, FRH 31.201, RRH 22.092;
+  CAD: frontwing_1130e, rearwing_1130e, undertray_1130c_legal).
+
+## 2026-12-02 ~01:55 CET — check: NX5_nocover mesh failed on the licence server; resubmitted once (4533187)
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> The mesh job for `1130_NX5_nocover` finished after only a few minutes. It left no MESHED flag and no ERRORS file, and the queue is empty, so the solver never started.
+>
+> My check didn't print the mesh log. To keep the 10-minute gap, I'll read it in one more read-only login at about 01:41.
+>
+> The mesh-log login runs at about 01:41. I'll report the cause once it's back. Nothing will be restarted without your OK.
+>
+> The mesh stopped on a licence error before it read anything. STAR couldn't reach the licence server: "Unable to find a path to any license file or license server", FLEXnet −7,10015. It aborted after 52 s, and the guard then kept the solver from starting.
+>
+> The case files are fine. NX5 ran with the same scripts on 30 Nov, so I think [A] this was a short licence-server outage at 01:04.
+>
+> At about 01:52, I'll submit the same mesh job once more, which is the run you already approved. In the same login, I'll compare the licence lines with NX5's working mesh log.
+>
+> The resubmit login is queued for about 01:52. It submits the mesh job only if no job is running in that folder and it isn't already meshed.
+>
+> The first mesh of `1130_NX5_nocover` failed on the licence, not on the case, so I've submitted it again: mesh job **4533187**, waiting in the queue at 01:52.
+>
+> - **What happened:** job 4533110 started at 01:04. After 52 s, STAR stopped with "Unable to find a path to any license file or license server" (FLEXnet −7,10015). It never got as far as loading the .sim or the parts. The guard in mesh.sh then kept the solver from starting.
+> - **The difference from NX5:** in NX5's mesh log, the same group licence setting led to "Checking license file: 1999@131.188.3.151". In the failed job, no licence server address was found at all. [A] So the licence server was probably unreachable for a short time, or the group licence setting was. Nothing in the case needed changing.
+> - **The resubmit:** the same mesh.sh in the same folder. It was submitted only after checking that no job was running there, that the case wasn't already meshed and that it held exactly one .sim. Nothing was deleted.
+>
+> If the licence fails again, this job will stop just as quickly and the solver won't start. Then it's an issue for NHR, not something to fix in the case. Mesh, solver and post together take about 3–4 hours. Tell me when you want me to check.
+
+### Work record
+
+- Login 01:30 read-only (`chk4.sh`): queue empty; 1130_NX5_nocover no MESHED/ERRORS, mesh.o4533110 finished. Vault 388.4 GB.
+- Login 01:41 read-only (`meshlog.sh`): mesh.o4533110 line 114 `Licensing problem: Unable to find a path to any license file or
+  license server` (FLEXnet -7,10015) x3, MPI_ABORT, elapsed 52 s on f0735; no addCAD lines. sacct unavailable (fadm2 refused).
+- Login 01:51 (`resub.sh`): NX5's mesh.o shows `Checking license file: 1999@131.188.3.151` after the same group setting; 4533110
+  found no path. Guards passed (no job in folder, no MESHED, one .sim); `sbatch mesh.sh` -> 4533187 PENDING. Nothing deleted.
+
+## 2026-12-03 ~01:15 CET — check: NX5_nocover mesh failed again; group licence module cdadapco/license-v152dc missing
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> The resubmitted mesh job (4533187) also ended without meshing. Nothing is running now, so the solver didn't start.
+>
+> I won't submit it again. At about 01:12, I'll do one read-only login to read why it stopped and what the licence module sets now.
+>
+> The read-only diagnosis login runs at about 01:12. I'll report what it shows.
+>
+> `1130_NX5_nocover` has still not meshed. The second try, job 4533187, failed in the same way as the first, after 51 s. I've found why, and it isn't something to fix in the case or retry: the group's STAR licence module on Fritz is gone.
+>
+> - **What the logs show:** the STAR module (`star-ccm+/2506-r8-clang`) still says "using group-specific license settings: cdadapco/license-v152dc". But today, `module show cdadapco/license-v152dc` answers "Unable to locate a modulefile", and `module avail cdadapco` lists nothing. So STAR gets no licence server address and stops ("Unable to find a path to any license file or license server").
+> - **When it changed:** on 30 Nov, NX5's mesh still got its server address (`Checking license file: 1999@131.188.3.151`). Both failures came after that, on 2 Dec at 01:04 and later. [A] So NHR, or whoever manages the group licence, removed or renamed that module in between. That may be on purpose, for example a licence renewal or a move. This affects every STAR job in this account, not only this run.
+> - **What it needs:** someone with access to the group licence, probably you or the team's licence contact, should ask NHR support why `cdadapco/license-v152dc` is no longer available. I can't fix that myself.
+> - **The case:** `1130_NX5_nocover` is complete and unchanged (2 GB). Once the licence works again, `sbatch mesh.sh` in that folder starts mesh, solver and post as planned. I won't submit it until you say so.
+>
+> I could also set the licence server by hand from NX5's log, but I don't recommend it. If the module was removed on purpose, that would go around NHR's licence setup.
+
+### Work record
+
+- Login 01:01 read-only (`chk4.sh`): queue empty; 1130_NX5_nocover no MESHED/ERRORS; mesh.o4533187 finished; no Coefficients.
+  Vault 388.4 GB.
+- Login 01:12 read-only (`lic.sh`): mesh.o4533187 same licence failure (FLEXnet -7,10015, 51 s, node f1053); mesh.sh line 24
+  `module load star-ccm+/2506-r8-clang`; `module show cdadapco/license-v152dc` -> `ERROR: Unable to locate a modulefile`;
+  `module avail cdadapco` empty. Not resubmitted; nothing changed or deleted.
+
+## 2026-12-03 ~01:35 CET — NX5_nocover switched to STAR 2606 (RANS_2_2606) and submitted (mesh 4537478)
+
+### Request (verbatim)
+
+> may be use the macros from RANS_2_2606
+>
+> [Question shown] "Both STAR modules (2506 and 2606) still set the FAU licence server ... What should I do?" (options: 2606 for NX5 and no-cover / 2606 for no-cover only / Wait for NHR) -> "2606 for no-cover only"
+
+### Response (verbatim)
+
+> The 2606 macros come with a catch, so I'll check two things before setting anything up.
+>
+> - **Results don't mix across versions:** in your 1 Nov test, 2606 gave 2.1 % less downforce than 2506 on the same case (−0.149 CzA). NX5 ran on 2506, and the cover's effect is probably about that size. So a 2606 no-cover run can't be compared with NX5 directly.
+> - **The licence may be missing on 2606 too:** if the 2606 module also uses the missing group licence module, it would fail the same way.
+>
+> I'll check the second point with one read-only login first.
+>
+> You chose 2606 for the no-cover run only. In `1130_NX5_nocover`, I'll swap in RANS_2_2606's three job scripts and its mesh.java, keeping the old ones as `*.2506`. Then I'll apply the same 2 h time and solver guard as before and submit it.
+>
+> The parts, Settings and .sim don't change, so the picture you approved still applies.
+>
+> The switch-and-submit login is queued for about 01:33, 10 minutes after the last one. I'll report the job number when it's back.
+>
+> `1130_NX5_nocover` now runs on 2606: mesh job **4537478** was waiting in the queue at 01:33.
+>
+> - **What changed in the case:** `mesh.sh`, `rans.sh`, `post.sh` and `mesh.java` now come from RANS_2_2606 (module `star-ccm+/2606-r8-clang`), and the old 2506 versions are kept beside them as `*.2506`. The other macros were checked identical to RANS_2_2606's. Mesh and post have 2 h each, and the solver starts only if the mesh succeeds. Settings (85.627 km/h, 31.201 / 22.092), the three parts and the .sim are unchanged. Nothing was deleted.
+> - **Licence:** if the 2606 job hits the same licence problem, it stops within about a minute and the solver doesn't start. I won't resubmit it.
+> - **Comparing with NX5:** keep in mind that 2606 gave 2.1 % less downforce than 2506 in your 1 Nov test. The difference to NX5 (2506) is therefore cover effect plus version offset (about −0.15 CzA, mainly undertray and rear wing).
+>
+> The queue also shows `1203_Akku27` (job `akku27mesh`), which isn't mine and which I didn't touch. It had been running for 2.5 min. If that is a STAR job, its licence works, which would be a good sign. [U] I don't know which module it uses.
+>
+> Tell me when you want me to check.
+
+### Work record
+
+- Local record `runs/RANS_2_macros_2026-11-01/README.md`: 2606 −2.1 % CzA vs 2506 (−0.149) on the same case.
+- Login 01:22 read-only (`mod.sh`): `module show` star-ccm+/2506-r8-clang and 2606-r8-clang both setenv CDLMD_LICENSE_FILE
+  1999@131.188.3.151:1999@hpclicense1.rrze.uni-erlangen.de; no cdadapco module in `module avail`. RANS_2 vs RANS_2_2606
+  differ in mesh.java, mesh.sh, rans.sh, post.sh only.
+- Login 01:32 (`to2606.sh`): in 1130_NX5_nocover, mesh.sh/rans.sh/post.sh/mesh.java backed up as *.2506 and replaced from
+  RANS_2_2606 (rans/postprocessing/export3D.java checked identical); mesh/post time 2 h; MESHED/ERRORS guard; Settings and CAD
+  unchanged. `sbatch mesh.sh` -> 4537478 PENDING. Queue also: 4537477 akku27mesh RUNNING 2:36 (1203_Akku27, not touched).
+
+## 2026-12-03 ~01:45 CET — check: 2606 NX5_nocover has its licence and meshes; 2506 copy started (1130_NX5_nocover_2506)
+
+### Request (verbatim)
+
+> check. if it is working start another one with 2506 again in new folder
+
+### Response (verbatim)
+
+> The 2606 run works: it got its licence and is meshing. So, as you asked, I started the 2506 copy in a new folder, `1130_NX5_nocover_2506` (mesh job **4537483**, waiting in the queue at 01:42).
+>
+> - **2606 (`1130_NX5_nocover`, mesh 4537478):** it had been running for 5 min. Its log shows the same "group-specific license settings" line, but then "Checking license file: 1999@131.188.3.151" and the hpclicense1 server, so it found the FAU licence. All three parts went into the right groups: front wing replaced 1 old part, rear wing and undertray 2 each, and the monocoque was left alone. Surface repair was under way ("0 pierced faces remain").
+> - **2506 copy (`1130_NX5_nocover_2506`):** same parts, settings and base .sim as the failed 2506 tries, built from RANS_2 in a new folder. Nothing in the old folder was changed.
+> - **Expectation for the 2506 copy:** [A] it will probably fail on the licence again. The 2506 build finds no licence path after the "group-specific" step, while the newer 2606 build goes on to the FAU server. If it fails, it stops in about a minute, the solver doesn't start, and I won't resubmit it.
+>
+> The queue also had `1203_Akku27` running (12 min), not touched. Vault: 388.7 of 1048.6 GB used. Tell me when you want me to check.
+
+### Work record
+
+- `runs/NX_1130/nx5nc2506_setup.sh` = nx5nc_setup.sh with c=1130_NX5_nocover_2506 (RANS_2, 2506), uploaded to the stage.
+- Login 01:41 (`chk5.sh`, starts the 2506 copy only if the 2606 log shows no licence failure and `Checking license file`):
+  mesh.o4537478: License build date 29 Jan 2026, `Checking license file: 1999@131.188.3.151` / hpclicense1; addCAD FW 1 old,
+  RW 2 old, UT 2 old parts removed; `0 pierced faces remain`; RUNNING 4:53. -> 1130_NX5_nocover_2506 created, Settings
+  85.627 / 31.201 / 22.092, CAD frontwing_1130e, rearwing_1130e, undertray_1130c_legal; mesh 4537483 PENDING. Vault 388.7 GB.
+  Queue also 4537477 akku27mesh RUNNING (not touched). Nothing deleted.
+
+## 2026-12-03 ~01:50 CET — owner signs off for the night
+
+### Request (verbatim)
+
+> i go sleep now
+
+### Response (verbatim)
+
+> Good night. Both runs carry on by themselves: 2606 `1130_NX5_nocover` (mesh 4537478) and 2506 `1130_NX5_nocover_2506` (mesh 4537483); each runs mesh, solver and full post on its own.
+>
+> I've scheduled no checks and won't log in until you say "check". Then I'll report both runs, including whether 2506 got its licence, and compare the 2606 result with NX5.
+
+### Work record
+
+- No login, no changes.
+
+## 2026-12-03 — owner: "the base value is 50 kmph why you using 85?"
+
+### Request (verbatim)
+
+> hey, the base value is 50 kmph why you using 85?
+
+### Response (verbatim)
+
+> You're right that the base is 50 km/h with ride heights 35/35. That's what RANS_2's Settings and the L_ cases use. The 85.627 km/h with 31.201 / 22.092 mm is scenario **S00, "typical straight"**, from the lap-time simulation file (`aeroClassicScenarios_V15`).
+>
+> How it came in:
+> - **28 Nov:** I ran the O baselines at both conditions, e.g. `1128_O1` at 50 km/h, 35/35 and `1128_O1_S00` at S00. The reason was that S00 is the speed and ride heights the car actually has on a straight, and on a straight a half-car run is valid.
+> - **From P0 on:** I used only S00, and NX1–NX5 and the Q runs followed, so all of them compare with each other. I can't find a message where you chose S00 over the 50 km/h base. That was my choice, and I should have asked.
+>
+> What it changes:
+> - **Speed:** CzA and CxA are already normalised by speed, so the speed itself changes them only a little (Reynolds number).
+> - **Ride heights:** this is the bigger difference. S00 has 8.9 mm of rake (31.2 front, 22.1 rear), against a flat 35/35. That changes how hard the undertray works and how the load splits between the axles, so the balance figures (e.g. NX5 52.5 % front) are S00 values.
+>
+> The two runs going now (2606 and 2506 without the cover) are at S00 like NX5, so the cover comparison stays clean. Tell me how you want it from here:
+> - keep S00 as the reference for the optimisation;
+> - switch everything to the 50 km/h, 35/35 base from now on;
+> - or also rerun NX5 and its no-cover runs at 50 km/h.
+
+### Work record
+
+- Looked up the origin in CHAT_HISTORY / runs/SC_scenarios/RUN.md: S00 = lap-sim typical straight (85.627 km/h,
+  31.201 / 22.092); O baselines 2026-11-28 ran both conditions, S00-only since P0; no owner message choosing S00 found.
+- No login, no changes; running jobs 4537478 (2606) and 4537483 (2506) left as they are. Waiting for the owner's choice.
+
+## 2026-12-03 — owner: base condition 50 km/h, 35/35 from now on
+
+### Request (verbatim)
+
+> use 50 kmph 35/35 from now on
+
+### Response (verbatim)
+
+> Done: from now on, every new run uses **50 km/h with ride heights 35/35**. That's the value in RANS_2's Settings, so new setups simply leave speed and ride heights as the template has them.
+>
+> - **Recorded:** in DECISIONS.md and STATUS.md, and in my memory, so later sessions use it too.
+> - **Older results stay S00:** NX1–NX5, the Q runs and the two no-cover runs going now are at 85.627 km/h, 31.2/22.1. When I compare them with new runs, I'll say so, because the ride heights move the undertray load and the balance.
+> - **The two running no-cover runs:** I've left them as they are, so the cover comparison with NX5 (also S00) stays like for like.
+>
+> If you want the current best package (NX5) as a reference at the new base, it needs one more run of NX5 at 50 km/h, 35/35. Say if I should start that, and I'll show you the picture first.
+
+### Work record
+
+- DECISIONS.md: new section (base condition); STATUS.md: new section; Claude memory `base-condition-50kmh`.
+- No login; running 4537478 / 4537483 (S00) left unchanged.
+
+## 2026-12-03 ~03:15 CET — NX5 and NX5 without cover at 50 km/h 35/35 (2506) submitted; S00 no-cover results
+
+### Request (verbatim)
+
+> redo them with these values
+>
+> [Question shown] "Which runs should I redo at 50 km/h, 35/35? ..." (options: NX5 + no-cover, 2506 (Recommended) / Both no-cover runs (2606 + 2506) / All three) -> "NX5 + no-cover, 2506 (Recommended)"
+
+### Response (verbatim)
+
+> You want "them" redone at 50 km/h, 35/35. First I'll check, read-only, whether the 2506 copy got its licence, because that decides which STAR version the redo can use.
+>
+> Both S00 no-cover runs worked, and their posts are running. The 2506 copy got its licence this time, so my guess that it would fail was wrong.
+>
+> One thing to settle before redoing the runs at 50 km/h: which set "them" means.
+>
+> You chose NX5 and the no-cover run on STAR 2506, at 50 km/h, 35/35. I'm building them as `1130_NX5_50` and `1130_NX5_nocover_50` from the same setup scripts, with only the folder name and condition changed. The same login also downloads the S00 no-cover results.
+>
+> The login for the two 50 km/h runs starts at about 03:10. I'll report the job numbers and the S00 no-cover results when it's back.
+>
+> Both 50 km/h, 35/35 runs are submitted on STAR 2506 and were waiting in the queue at 03:10:
+>
+> | Case | Mesh job | Parts |
+> |---|---|---|
+> | `1130_NX5_50` | 4537576 | NX5: front wing, rear wing, NX4 undertray, rear cover in the monocoque group |
+> | `1130_NX5_nocover_50` | 4537577 | the same without the rear cover |
+>
+> Both have Velocity 50.0, FRH 35.0, RRH 35.0 in their Settings (the template values), the same base .sim and RANS_2 scripts as NX5, and full post.
+>
+> **The S00 no-cover runs are solved** (their posts were still running). Last 200 iterations, at S00:
+>
+> | Case | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | NX5 (with cover, 2506) | −6.310 | −2.136 | −2.095 | −1.819 | −0.354 | −1.882 | 52.5 % |
+> | No cover, 2506 | −6.158 | −2.132 | −2.004 | −1.823 | −0.299 | −1.880 | 52.7 % |
+> | No cover, 2606 | −6.026 | −2.125 | −1.893 | −1.817 | −0.286 | −1.885 | 52.5 % |
+>
+> - **The rear cover is worth 0.152 CzA at S00,** at no extra drag. 0.091 of that is on the undertray and 0.055 on the monocoque group, which includes the cover itself. The balance hardly moves.
+> - **2606 vs 2506:** 2606 gives 0.132 less downforce (2.1 %), almost all on the undertray. That matches your 1 Nov test (−0.149), so the version offset is confirmed. The 2606 run is also less steady (±0.016 against ±0.001).
+> - **What NX5's gain over NX4 was made of:** without the cover, the new base .sim with the 18:00 rear wing gives 0.056 less than NX4. So NX5's +0.096 over NX4 is the cover (+0.152) minus that.
+>
+> These are S00 values. The 50 km/h pair will give the new reference and the cover's effect at the base condition. Mesh, solver and post take about 3–4 hours. Tell me when you want me to check.
+
+### Work record
+
+- DECISIONS.md: the base-condition section moved to the top (file is newest-first).
+- Login 02:59 read-only (`chk6.sh`): both S00 no-cover runs MESHED, UPSIRANS finished (1000 it.), post running; licence found
+  in all their logs (2506 too). Cells 19,874,809 (2606) / 19,807,303 (2506). Vault 461.6 GB.
+- `runs/NX_1130/nx5_50_setup.sh`, `nx5nc_50_setup.sh` (= nx5/nx5nc setup with c=1130_NX5_50 / 1130_NX5_nocover_50 and
+  v=50.0 frh=35.0 rrh=35.0). Login 03:10 (`nx50.sh`): mesh 4537576 (NX5_50, CAD incl. mono_add_rearcover) and 4537577
+  (nocover_50) PENDING; Settings 50.0 / 35.0 / 35.0 verified. Coefficients of both S00 no-cover runs ->
+  `runs/NX_1130/results/1130_NX5_nocover_{2506,2606}_Coefficients_49.csv`.
+- Last 200 it. (S00): no-cover 2506 CzA −6.158 (std 0.0014), FW −2.132, UT −2.004, RW −1.823, mono −0.299, CxA −1.880,
+  52.7 %; no-cover 2606 −6.026 (std 0.0163), FW −2.125, UT −1.893, RW −1.817, mono −0.286, CxA −1.885, 52.5 %.
+
+## 2026-12-03 ~15:05 CET — check: NX5 at 50 km/h 35/35 −5.886 (cover +0.078); S00 no-cover folders gone (not by Claude)
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> Both 50 km/h, 35/35 runs have finished, including the full post (1371 pictures and 28 3D-data files each). No licence problems and no solver divergences.
+>
+> Last 200 iterations:
+>
+> | Case | CzA | FW | UT | RW | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | **NX5_50 (with cover)** | **−5.886** | −2.130 | −1.785 | −1.764 | −0.295 | −1.858 | 53.0 % |
+> | NX5_nocover_50 | −5.808 | −2.126 | −1.727 | −1.788 | −0.252 | −1.879 | 52.8 % |
+> | for reference, NX5 at S00 | −6.310 | −2.136 | −2.095 | −1.819 | −0.354 | −1.882 | 52.5 % |
+>
+> - **New reference at your base condition:** NX5 gives CzA −5.886 and CxA −1.858, with 53.0 % on the front axle, 3 points above your 50 % target.
+> - **The rear cover at 50 km/h:** +0.078 downforce (undertray +0.058, monocoque group +0.043, rear wing −0.024) and slightly less drag (0.021). That's half its S00 value (+0.152). [A] Both runs swing by about ±0.02 at 50 km/h (range 0.06), far more than at S00, so read the cover's effect as roughly 0.08 ± 0.03.
+> - **S00 vs 50 km/h, 35/35:** the same car loses 0.42 of downforce at the base condition, 0.31 of it on the undertray. That fits the flat 35/35 against S00's rake (31.2 front, 22.1 rear).
+>
+> **Something I need to tell you:** the two S00 no-cover folders, `1130_NX5_nocover` (2606) and `1130_NX5_nocover_2506`, no longer exist on Fritz. I didn't delete them; none of my scripts since 03:10 removed anything. At 02:59 both were there with their posts running. Their force coefficients are saved locally in `runs\NX_1130\results\`, but their pictures and 3D data are gone. If you or someone else removed them, that's fine. If not, I can list the vault read-only to see whether anything else is missing.
+
+### Work record
+
+- Login 14:58 read-only (`chk7.sh`): queue empty. 1130_NX5_50: mesh 4537576 20,002,849 cells (cover -> C_MONOCOQUE, 0 old
+  removed), UPSIRANS 4537588 and post 4537673 finished; 1130_NX5_nocover_50: mesh 4537577 19,858,000 cells, UPSIRANS 4537582,
+  post 4537648 finished; both png 1371, 3D-data 28, 34 GB, 0 licence failures, 0 AMG divergences. Vault 469.0 GB.
+  `1130_NX5_nocover` and `1130_NX5_nocover_2506`: No such file or directory (present at 02:59; no Claude script deleted them).
+- Coefficients -> `runs/NX_1130/results/1130_NX5_50_Coefficients_49.csv`, `1130_NX5_nocover_50_Coefficients_49.csv`.
+  Last 200 it.: NX5_50 CzA −5.886 (std 0.021, range 0.060), FW −2.130, UT −1.785, RW −1.764, mono −0.295, CxA −1.858, 53.0 %;
+  nocover_50 −5.808 (std 0.021), FW −2.126, UT −1.727, RW −1.788, mono −0.252, CxA −1.879, 52.8 %.
+
+## 2026-12-05 — Does HoMo CFD work without CFD-Tool?
+
+### User messages (verbatim)
+
+> hi, long time no see. let's work some. does this work for someone who has never installed the CFD-tool?
+
+### Contributor responses
+
+Final response (verbatim):
+
+> Yes. CFD-Tool is only an optional shortcut: if it's installed, HoMo CFD takes its saved results folder on the first start. Without it, HoMo CFD asks for the folder itself [V: `find_working_dir` in `serve.py`; the browser test "first start" runs exactly that case, with no CFD-Tool].
+>
+> What a newcomer needs:
+> - **Viewing results:** nothing installed. The SVN copy brings its own Python. They create a results folder with `finished` (and `inProgress`) inside and choose it on the first start; the teammates' README explains this.
+> - **Fritz (Cluster page):** WinSCP with a saved session for Fritz and their own SSH key (unlocked in Pageant if it has a passphrase). For **New simulation on Fritz** they also need a template folder in their own Fritz folder (job scripts and macros) [A: not set up by HoMo CFD; that's the part a newcomer would still have to get from you].
+>
+> One thing I fixed: six messages still assumed CFD-Tool, e.g. "set the working directory to the **CFD-Tool folder** that contains finished…" and "install WinSCP, **as for CFD-Tool**". They now stand on their own ("your results folder with the folders finished and inProgress inside", "install WinSCP (winscp.net)"; for a refused password: "use a key in the WinSCP session, unlocked in Pageant if it has a passphrase").
+>
+> Tests: 115 unit tests and 229 browser checks pass.
+>
+> Also still open from last time: the download queue, Own speed and the Downforce vs drag extensions are tested but **not committed, pushed or published to SVN**. Say "push it" and I'll do all of it.
+
+### Work record
+
+- Read: `serve.py` (`cfd_tool_working_dir`, `find_working_dir`, `cfd_folders`), user-visible "CFD-Tool" strings in `web/app.js`, `serve.py`, `cluster.py`.
+- Changed wording (no behaviour change): `web/app.js` (download hint, cluster intro, WinSCP missing), `serve.py` (WinSCP hint, download error), `cluster.py` (password hint).
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 229/229 checks passed.

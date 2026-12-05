@@ -10,6 +10,7 @@ import http.client
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -251,7 +252,8 @@ class OpenAppTests(unittest.TestCase):
         chrome = os.path.expandvars(serve.APP_BROWSERS[2])
         with mock.patch.object(serve.os.path, "isfile", side_effect=lambda path: path == chrome):
             serve.open_app("http://127.0.0.1:5173", window=True)
-        self.assertEqual((self.started, self.tabs), ([[chrome, "--app=http://127.0.0.1:5173"]], []))
+        self.assertEqual((self.started, self.tabs), ([[chrome, "--app=http://127.0.0.1:5173/index.html"]], []),
+                         "/index.html: its own taskbar button, not shared with HoMo LTS at 127.0.0.1:5174/")
 
     def test_tab_without_edge_or_chrome_or_without_app(self):
         with mock.patch.object(serve.os.path, "isfile", return_value=False):
@@ -307,6 +309,7 @@ class ClusterApiTests(ApiTests):
         serve.Handler.winscp = self.fake
 
     def tearDown(self):
+        serve.Handler.download_queue.clear()
         for download in serve.Handler.downloads.values():
             download.cancel()
         serve.Handler.downloads.clear()
@@ -383,7 +386,7 @@ class ClusterApiTests(ApiTests):
         for _ in range(200):
             status, data = self.request("GET", "/api/cluster/downloads")
             state = json.loads(data).get(case, {}).get("state")
-            if state != "running":
+            if state not in ("running", "queued"):
                 return state
             threading.Event().wait(0.05)
         return "running"
@@ -427,12 +430,57 @@ class ClusterApiTests(ApiTests):
                 self.assertEqual(self.post("/api/cluster/download", body)[0], expected)
         self.fake.hold = True
         self.assertEqual(self.post("/api/cluster/download", {"case": "caseC"})[0], 200)
-        self.assertEqual(self.post("/api/cluster/download", {"case": "caseD"})[0], 409, "one at a time")
+        status, data = self.post("/api/cluster/download", {"case": "caseD"})
+        self.assertEqual((status, data["state"], data["position"]), (200, "queued", 1), "one at a time: the second one waits")
         status, data = self.post("/api/cluster/download/cancel", {"case": "caseC"})
         self.assertEqual(status, 200)
         self.assertEqual(self.wait_for_download("caseC"), "cancelled")
+        self.assertEqual(serve.Handler.downloads["caseD"].state, "cancelled", "cancelling the running one empties the queue")
         self.assertTrue((self.working_dir / "inProgress" / "caseC").exists())
         self.assertEqual(self.post("/api/cluster/download/cancel", {"case": "caseC"})[0], 400)
+
+    def test_queue_uses_the_handler_class_winscp(self):
+        """The queue starts downloads with the WinSCP of the server's handler class (a subclass can bring
+        its own, as the browser tests do), never with serve.Handler's."""
+        class Refuse:
+            def __getattr__(self, name):
+                raise AssertionError("serve.Handler's WinSCP was used")
+
+        handler = self.server.RequestHandlerClass
+        handler.winscp = self.fake
+        self.addCleanup(delattr, handler, "winscp")
+        serve.Handler.winscp = Refuse()  # tearDown puts the saved one back
+        self.save_cluster()
+        self.post("/api/cluster/cases", {})
+        self.assertEqual(self.post("/api/cluster/download", {"case": "caseC"})[0], 200)
+        self.assertEqual(self.wait_for_download("caseC"), "done")
+
+    def test_download_queue(self):
+        self.save_cluster()
+        self.post("/api/cluster/cases", {})
+        self.assertEqual(self.post("/api/cluster/download", {"cases": ["caseC", "caseA"]})[0], 409, "caseA is in finished: nothing queued")
+        self.assertEqual(self.post("/api/cluster/download", {"cases": []})[0], 400)
+        self.assertNotIn("caseC", serve.Handler.downloads)
+        self.fake.hold = True
+        status, data = self.post("/api/cluster/download", {"cases": ["caseC", "caseE", "caseC"], "includeSim": True})
+        self.assertEqual(status, 200)
+        self.assertEqual([(info["case"], info["state"], info.get("position")) for info in data["downloads"]],
+                         [("caseC", "running", None), ("caseE", "queued", 1)], "duplicates dropped, in order")
+        self.assertEqual(self.post("/api/cluster/download", {"case": "caseD"})[1]["position"], 2)
+        status, data = self.post("/api/cluster/download/cancel", {"case": "caseE"})
+        self.assertEqual((status, data["state"], data["message"]), (200, "cancelled", "Removed from the queue."))
+        downloads = json.loads(self.request("GET", "/api/cluster/downloads")[1])
+        self.assertEqual((downloads["caseD"]["position"], downloads["caseD"]["queued"]), (1, 1))
+        cases = {case["name"]: case for case in self.post("/api/cluster/cases", {})[1]["cases"]}
+        self.assertEqual(cases["caseD"]["download"]["position"], 1, "the case list shows the place in the queue too")
+        self.fake.hold = False
+        self.fake.release.set()  # caseC stops with an error; the queue still goes on
+        self.assertEqual(self.wait_for_download("caseC"), "failed")
+        self.assertEqual(self.wait_for_download("caseD"), "done")
+        synced = [re.search(r'"/home/vault/g/u/(\w+)"', next(line for line in script if line.startswith("synchronize"))).group(1)
+                  for script in self.fake.scripts if any(line.startswith("synchronize") for line in script)]
+        self.assertEqual(synced, ["caseC", "caseD"], "one after another, the removed case left out")
+        self.assertFalse(serve.Handler.busy())
 
     def save_with_jobs(self):
         serve.write_settings({"cluster": {"session": "Fritz", "remoteFolder": "/home/vault/g/u",

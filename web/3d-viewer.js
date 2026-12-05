@@ -340,22 +340,24 @@ function parseCsvLine(line){const cells=[];let cell="",quoted=false;for(let i=0;
   if(quoted){if(c==='"'&&line[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===","){cells.push(cell);cell="";}else cell+=c;}cells.push(cell);return cells;}
 function monitorKey(header){const lower=header.toLowerCase();if(/^iteration$/.test(lower))return"Iteration";const base=lower.startsWith("cza")?"CzA":lower.startsWith("cxa")?"CxA":null;if(!base)return null;
   if(base==="CzA"&&lower.includes("front (percentage)"))return"CzA Front";for(const [word,short] of [["frontwing","FW"],["undertray","UT"],["rearwing","RW"],["mono","MO"],["remaining","Rem"]])if(lower.includes(word))return`${base} ${short}`;return base;}
-function forceSettings(){try{const saved=JSON.parse(localStorage.getItem("homo-cfd-force-settings-v1")||"{}");return{speedKmh:saved.speedKmh>0?saved.speedKmh:60,density:saved.density>0?saved.density:1.18415};}catch{return{speedKmh:60,density:1.18415};}}
+function forceSettings(){try{const saved=JSON.parse(localStorage.getItem("homo-cfd-force-settings-v1")||"{}");return{speedKmh:saved.speedKmh>0?saved.speedKmh:60,density:saved.density>0?saved.density:1.18415,ownSpeed:saved.ownSpeed===true};}catch{return{speedKmh:60,density:1.18415,ownSpeed:false};}}
 async function caseCoefficients(directory){const parts=String(directory?.path??"").split("/").filter(Boolean);if(!directory?.homoServer||parts.length<2)return null;
   const caseHandle=new ServerDirectoryHandle(parts.slice(0,-1).join("/"),parts[parts.length-2]);let plots;try{plots=await caseHandle.getDirectoryHandle("plots");}catch{return null;}
   const files=[];for await(const entry of plots.values())if(entry.kind==="file"&&/^coefficients.*\.csv$/i.test(entry.name))files.push(await entry.getFile());if(!files.length)return null;
   const newest=files.reduce((a,b)=>b.lastModified>a.lastModified?b:a),lines=(await newest.text()).split(/\r?\n/).filter(line=>line.trim());if(lines.length<2)return null;
   const headers=parseCsvLine(lines[0]),row=parseCsvLine(lines[lines.length-1]),values={};headers.forEach((header,index)=>{const key=monitorKey(header),value=Number(row[index]);if(key&&!(key in values)&&String(row[index]??"").trim()&&Number.isFinite(value))values[key]=value;});
-  return{name:caseHandle.name,values};}
+  let ownSpeed=null;try{const text=await(await(await caseHandle.getFileHandle("Settings")).getFile()).text();const value=Number(text.match(/^Vehicle State\/Velocity\s*:\s*(\S+)/m)?.[1]);if(Number.isFinite(value)&&value>0)ownSpeed=value;}catch{}
+  return{name:caseHandle.name,values,ownSpeed};}
 async function showCoefficients(directory){coefficientBox.hidden=true;let result=null;try{result=await caseCoefficients(directory);}catch{}if(!result||directory!==selectedDirectory)return;
-  const {speedKmh,density}=forceSettings(),q=.5*density*(speedKmh/3.6)**2,v=result.values,fmt=(value,decimals)=>value===undefined||!Number.isFinite(value)?"–":value.toFixed(decimals).replace("-","−");
+  // The results table's "Own speed": the case's speed from its Settings (no forces if it has none).
+  const settings=forceSettings(),own=settings.ownSpeed,speedKmh=own?result.ownSpeed??NaN:settings.speedKmh,density=settings.density,q=.5*density*(speedKmh/3.6)**2,v=result.values,fmt=(value,decimals)=>value===undefined||!Number.isFinite(value)?"–":value.toFixed(decimals).replace("-","−");
   const rows=[["CzA",fmt(v.CzA,3)],["CxA",fmt(v.CxA,3)],["L/D",fmt(v.CzA/v.CxA,2)],["Downforce",v.CzA===undefined?"–":`${fmt(-v.CzA*q,1)} N`],["Drag",v.CxA===undefined?"–":`${fmt(-v.CxA*q,1)} N`],["Iteration",fmt(v.Iteration,0)]];
   const table=document.createElement("table");for(const [label,value] of rows){const tr=table.insertRow();tr.insertCell().textContent=label;tr.insertCell().textContent=value;}
   const parts=document.createElement("table");parts.className="coefficient-parts";const head=parts.createTHead().insertRow();for(const text of ["","CzA","CxA"])head.appendChild(Object.assign(document.createElement("th"),{textContent:text}));
   for(const part of ["FW","UT","RW"]){if(v[`CzA ${part}`]===undefined&&v[`CxA ${part}`]===undefined)continue;const tr=parts.insertRow();tr.insertCell().textContent=part;tr.insertCell().textContent=fmt(v[`CzA ${part}`],3);tr.insertCell().textContent=fmt(v[`CxA ${part}`],3);}
   const title=document.createElement("div");title.className="coefficient-title";const name=Object.assign(document.createElement("b"),{textContent:result.name,title:result.name});
   const close=Object.assign(document.createElement("button"),{type:"button",className:"small-control",textContent:"×",title:"Hide the coefficients"});close.setAttribute("aria-label","Hide the coefficients");close.addEventListener("click",()=>{coefficientBox.hidden=true;});
-  title.append(name,close);const note=Object.assign(document.createElement("small"),{textContent:`Forces at ${speedKmh} km/h, ρ ${density} kg/m³`});
+  title.append(name,close);const note=Object.assign(document.createElement("small"),{textContent:Number.isFinite(speedKmh)?`Forces at ${own?"its own ":""}${speedKmh} km/h, ρ ${density} kg/m³`:"No speed in its Settings: no forces"});
   coefficientBox.replaceChildren(title,table,parts,note);coefficientBox.hidden=false;}
 
 function showViewerError(e){if(e?.name==="AbortError")return;message.hidden=true;errorBox.textContent=e?.message||String(e);errorBox.hidden=false;}

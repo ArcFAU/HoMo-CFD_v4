@@ -451,6 +451,7 @@ class Handler(SimpleHTTPRequestHandler):
     status_lock = threading.Lock()
     download_lock = threading.Lock()
     downloads = {}          # case name → cluster.Download, for this server run
+    download_queue = []     # case names waiting for their download, in order
     creating = {}           # case name → cluster.Download used as a progress record
     submitted = {}          # case name → SLURM job id, for this server run
     remote_info = {}        # case name → case from the last status check
@@ -459,8 +460,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     @classmethod
     def busy(cls):
-        """A WinSCP download or new-simulation upload is running."""
-        return any(task.state == "running" for task in [*cls.downloads.values(), *cls.creating.values()])
+        """A WinSCP download or new-simulation upload is running (or a download is waiting for its turn)."""
+        return any(task.state in ("running", "queued") for task in [*cls.downloads.values(), *cls.creating.values()])
 
     def stop_server(self):
         # shutdown() waits for serve_forever, so it must run in another thread.
@@ -641,7 +642,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.winscp.executable() is None:
             return self.send_json({"ok": False, "error": "WinSCP is not installed (WinSCP.com not found).",
-                                   "hint": "Install WinSCP, as for CFD-Tool, then test again."})
+                                   "hint": "Install WinSCP (winscp.net), then test again."})
         if not self.cluster_lock.acquire(blocking=False):
             return self.send_json({"error": "A connection test is already running."}, HTTPStatus.CONFLICT)
         try:
@@ -730,39 +731,78 @@ class Handler(SimpleHTTPRequestHandler):
                 case["local"] = "finished"
             elif folders and (folders[1] / case["name"]).exists():
                 case["local"] = "partial"
-            download = self.downloads.get(case["name"])
-            case["download"] = download.describe() if download else None
+            case["download"] = self.download_info(case["name"]) if case["name"] in self.downloads else None
         self.send_json({"ok": True, "cases": cases, "checkedAt": time.time(), "canDownload": folders is not None,
                         "canSubmit": bool(saved["submitSession"]), "jobsChecked": queue is not None,
                         "templateFolder": saved["templateFolder"]})
 
     def api_cluster_downloads(self, _path):
-        self.send_json({case: download.describe() for case, download in self.downloads.items()})
+        self.send_json({case: self.download_info(case) for case in self.downloads})
+
+    @classmethod
+    def download_info(cls, case):
+        """A download's progress; a queued one also has its place ("position" of "queued")."""
+        info = cls.downloads[case].describe()
+        if info["state"] == "queued" and case in cls.download_queue:
+            info.update(position=cls.download_queue.index(case) + 1, queued=len(cls.download_queue))
+        return info
+
+    @classmethod
+    def start_next_download(cls):
+        """Start the first queued download unless one is running (one WinSCP login at a time)."""
+        with cls.download_lock:
+            if any(download.state == "running" for download in cls.downloads.values()):
+                return
+            while cls.download_queue:
+                download = cls.downloads.get(cls.download_queue.pop(0))
+                if download is None or download.state != "queued":
+                    continue
+                download.state, download.message = "running", ""
+                threading.Thread(target=cls.run_queued_download, args=(download,), daemon=True).start()
+                return
+
+    @classmethod
+    def run_queued_download(cls, download):
+        cluster.run_download(cls.winscp, download, download.lines, download.partial, download.finished)
+        cls.start_next_download()
 
     def api_cluster_download(self, body):
-        """Start downloading one case (skipping .sim unless includeSim)."""
+        """Download one case ("case") or several ("cases"), skipping .sim unless includeSim. One runs at a
+        time; the others wait in a queue and start by themselves, one WinSCP login each."""
+        several = isinstance(body.get("cases"), list)
+        raw = body["cases"] if several else [body.get("case")]
         try:
-            case = cluster.check_case_name(body.get("case"))
+            cases = list(dict.fromkeys(cluster.check_case_name(case) for case in raw))
         except ValueError as err:
             return self.send_json({"error": str(err)}, HTTPStatus.BAD_REQUEST)
-        if case not in Handler.remote_cases:
-            return self.send_json({"error": "That case is not in the last list from Fritz; refresh first."}, HTTPStatus.BAD_REQUEST)
+        if not cases:
+            return self.send_json({"error": "Choose the cases to download."}, HTTPStatus.BAD_REQUEST)
+        unknown = [case for case in cases if case not in Handler.remote_cases]
+        if unknown:
+            return self.send_json({"error": f"{', '.join(unknown)}: not in the last list from Fritz; refresh first."}, HTTPStatus.BAD_REQUEST)
         folders = self.working_dir.cfd_folders()
         if folders is None:
-            return self.send_json({"error": "Set the working directory to the CFD-Tool folder that contains finished "
+            return self.send_json({"error": "Set the working directory to your results folder with the folders finished "
                                             "(and inProgress) to download."}, HTTPStatus.BAD_REQUEST)
-        finished, partial = folders[0] / case, folders[1] / case
-        if finished.exists():
-            return self.send_json({"error": f"{case} is already in finished."}, HTTPStatus.CONFLICT)
+        present = [case for case in cases if (folders[0] / case).exists()]
+        if present:
+            return self.send_json({"error": f"{', '.join(present)}: already in finished."}, HTTPStatus.CONFLICT)
         saved = self.cluster_settings()
+        include_sim = body.get("includeSim") is True
         with self.download_lock:
-            if any(download.state == "running" for download in self.downloads.values()):
-                return self.send_json({"error": "Another download is running; wait for it or cancel it."}, HTTPStatus.CONFLICT)
-            download = cluster.Download(case, body.get("includeSim") is True)
-            self.downloads[case] = download
-        lines = cluster.download_script(saved["session"], saved["remoteFolder"], case, str(partial), download.include_sim)
-        threading.Thread(target=cluster.run_download, args=(self.winscp, download, lines, partial, finished), daemon=True).start()
-        self.send_json(download.describe())
+            for case in cases:
+                if self.downloads.get(case) and self.downloads[case].state in ("running", "queued"):
+                    continue  # already on its way
+                download = cluster.Download(case, include_sim)
+                download.state, download.message = "queued", "Waiting for the download before it."
+                download.partial, download.finished = folders[1] / case, folders[0] / case
+                download.lines = cluster.download_script(saved["session"], saved["remoteFolder"], case, str(download.partial), include_sim)
+                self.downloads[case] = download
+                self.download_queue.append(case)
+        self.start_next_download()  # on this class: it holds the WinSCP to use (a fake in the tests)
+        with self.download_lock:
+            infos = [self.download_info(case) for case in cases]
+        self.send_json({"downloads": infos} if several else infos[0])
 
     def api_settings_file(self, body):
         """Settings of the template folder or an existing case on Fritz, as pairs."""
@@ -886,10 +926,21 @@ class Handler(SimpleHTTPRequestHandler):
                         "output": output.strip()[-cluster.MAX_OUTPUT:]})
 
     def api_cluster_cancel(self, body):
+        """A queued case leaves the queue; cancelling the running one also empties the queue."""
         download = self.downloads.get(body.get("case")) if isinstance(body.get("case"), str) else None
-        if download is None or download.state != "running":
-            return self.send_json({"error": "No download of that case is running."}, HTTPStatus.BAD_REQUEST)
-        download.cancel()
+        if download is None or download.state not in ("running", "queued"):
+            return self.send_json({"error": "No download of that case is running or waiting."}, HTTPStatus.BAD_REQUEST)
+        with self.download_lock:
+            waiting = [download.case] if download.state == "queued" else list(self.download_queue)
+            for case in waiting:
+                if case in self.download_queue:
+                    self.download_queue.remove(case)
+                queued = self.downloads.get(case)
+                if queued and queued.state == "queued":
+                    queued.state = "cancelled"
+                    queued.message = "Removed from the queue." if queued is download else "Not downloaded: the queue was cancelled."
+        if download.state == "running":
+            download.cancel()
         self.send_json(download.describe())
 
     # --- results API ---------------------------------------------------
@@ -1005,10 +1056,13 @@ def open_app(url, window=False):
     """Show HoMo CFD: window=True as its own app window (Edge or Chrome), otherwise (or if neither
     is installed) in a tab of the default browser."""
     if window:
+        # The browser names an app window after the page's host and path, not its port; with "/" HoMo CFD
+        # and HoMo LTS (127.0.0.1:5174/) would share one taskbar button. Same page, same site settings.
+        page = url.rstrip("/") + "/index.html"
         for path in map(os.path.expandvars, APP_BROWSERS):
             if os.path.isfile(path):
                 try:
-                    subprocess.Popen([path, f"--app={url}"])
+                    subprocess.Popen([path, f"--app={page}"])
                     return
                 except OSError:
                     pass

@@ -35,7 +35,7 @@ HINTS = [
                    "Pageant asks for the passphrase in its own window, then WinSCP can use the key. Then test again."),
     ("host key", "WinSCP does not know Fritz's host key yet. Open WinSCP, log in with this session once and accept the key, then test again."),
     ("authentication failed", "Fritz refused the login. Check the user name and key in this WinSCP session (log in with WinSCP to try it)."),
-    ("password", "The session asks for a password, which HoMo CFD cannot type. Use a key (as with CFD-Tool), or log in with WinSCP to check."),
+    ("password", "The session asks for a password, which HoMo CFD cannot type. Use a key (an SSH key in the WinSCP session, unlocked in Pageant if it has a passphrase), or log in with WinSCP to check."),
     ("changing directory", "Logged in, but the remote folder could not be opened. Check the path."),
     ("does not exist", "WinSCP found no saved session or host with this name. Check the session name in WinSCP."),
     ("refused", "Fritz turned the connection away. NHR's jump host does this now and then when logins come in quick "
@@ -273,7 +273,8 @@ def case_status_command():
     P newest post log finished ("Job finished at", written last by post.sh),
     F newest post log has an uncaught macro error (POST_FAILED below).
     Also prints "HOMOCSV|<name>|h|<header>" and "HOMOCSV|<name>|r|<last row>" of the
-    case's newest plots/Coefficients*.csv, for the results table (parse_results).
+    case's newest plots/Coefficients*.csv, and "HOMOCSV|<name>|v|<Velocity line of its
+    Settings>" (for forces at the case's own speed), for the results table (parse_results).
     """
     return (
         'for d in */; do d="${d%/}"; '
@@ -287,7 +288,8 @@ def case_status_command():
         f"grep -E -q '{POST_FAILED}' \"$p\" && f=\"${{f}}F\"; fi; "
         'l=$(ls -t "$d"/*.o* 2>/dev/null | head -n 1); t=0; [ -n "$l" ] && t=$(stat -c %Y "$l"); '
         'c=$(ls -t "$d"/plots/Coefficients*.csv 2>/dev/null | head -n 1); '
-        f'if [ -n "$c" ]; then echo "{RESULT_PREFIX}$d|h|$(head -n 1 "$c")"; echo "{RESULT_PREFIX}$d|r|$(tail -n 1 "$c")"; fi; '
+        f'if [ -n "$c" ]; then echo "{RESULT_PREFIX}$d|h|$(head -n 1 "$c")"; echo "{RESULT_PREFIX}$d|r|$(tail -n 1 "$c")"; '
+        f'echo "{RESULT_PREFIX}$d|v|$(grep -m 1 "^Vehicle State/Velocity" "$d/Settings" 2>/dev/null)"; fi; '
         f'echo "{CASE_PREFIX}$d|$f|$t"; done'
     )
 
@@ -305,22 +307,31 @@ def status_script(session, remote_folder):
 
 
 def parse_results(output):
-    """{case: {"headers": [...], "values": [...]}}: the header and last row of each case's
-    newest coefficients CSV, from the status command. Cases without a data row are left out."""
+    """{case: {"headers": [...], "values": [...], "speedKmh": float or None}}: the header and last
+    row of each case's newest coefficients CSV and the Velocity of its Settings (km/h), from the
+    status command. Cases without a data row are left out."""
     found = {}
     for line in output.splitlines():
         if not line.startswith(RESULT_PREFIX):
             continue
         parts = line[len(RESULT_PREFIX):].split("|", 2)
-        if len(parts) != 3 or parts[1] not in ("h", "r"):
+        if len(parts) != 3 or parts[1] not in ("h", "r", "v"):
             continue
         name, kind, text = parts
+        if kind == "v":
+            speed = re.match(r"\s*Vehicle State/Velocity\s*:\s*([0-9.eE+-]+)", text)
+            try:
+                value = float(speed.group(1)) if speed else None
+            except ValueError:
+                value = None
+            found.setdefault(name, {})["speedKmh"] = value if value and value > 0 else None
+            continue
         try:
             cells = next(csv.reader([text.strip()]))
         except (csv.Error, StopIteration):
             continue
         found.setdefault(name, {})["headers" if kind == "h" else "values"] = cells
-    return {name: result for name, result in found.items()
+    return {name: {"speedKmh": None, **result} for name, result in found.items()
             if result.get("headers") and result.get("values") and result["values"] != result["headers"]
             and len(result["values"]) == len(result["headers"])}
 

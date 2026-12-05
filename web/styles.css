@@ -529,6 +529,105 @@ select {
   border-top: 1px dashed #56657a;
 }
 
+/* X, Y, Colour, Best designs, Connect sweeps, Reset zoom (app.js drawTradeoffChart). */
+.tradeoff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tradeoff-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tradeoff-controls label[hidden] {
+  display: none;
+}
+
+.tradeoff-controls select {
+  max-width: 190px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #0c1219;
+  color: var(--text);
+  font: inherit;
+}
+
+.tradeoff-controls input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+.tradeoff-chart {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Best designs: none of the others has more downforce for less drag. */
+.tradeoff-best {
+  fill: none;
+  stroke: #e8eef6;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.tradeoff-sweep {
+  fill: none;
+  stroke: #8a96a8;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+  stroke-linejoin: round;
+}
+
+.tradeoff-sweep-label {
+  fill: var(--muted);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 9.5px;
+}
+
+.tradeoff-zoom-box {
+  fill: rgb(61 156 240 / 12%);
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.tradeoff-dot.highlighted circle:not(.tradeoff-reference-ring) {
+  stroke: #e5b64b;
+  stroke-width: 2.5;
+}
+
+.tradeoff-key.best {
+  width: 20px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2px solid #e8eef6;
+}
+
+.tradeoff-key.sweep {
+  width: 20px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 1.5px dotted #8a96a8;
+}
+
+/* Colour scale of the third column: low (dark) → high (light). */
+.tradeoff-gradient {
+  display: inline-block;
+  width: 90px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 2px;
+}
+
 /* Residuals (app.js residualChart): log-scale lines, recessive grid. */
 .residual-legend {
   display: flex;
@@ -2008,6 +2107,23 @@ select {
 .cluster-new-case > summary {
   cursor: pointer;
   font-weight: 650;
+}
+
+/* Case names on the cluster page: one very long name (e.g. 53 characters) would widen the column for
+   every row; longer names end in … and show in full on hover (title). */
+.cluster-table td:first-child,
+.cluster-results-table td:first-child {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tick boxes for downloading several cases (app.js clusterCasesSection). */
+.cluster-select,
+.cluster-select-all {
+  margin: 0 7px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--accent);
 }
 
 /* CAD files for a new simulation: name → the part group mesh.java swaps it into, size, remove. */

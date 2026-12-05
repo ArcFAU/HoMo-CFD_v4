@@ -163,6 +163,8 @@ def make_handler(serve, working_dir):
             self.send_bytes(b"ok", "text/plain")
             type(self).result_ready.set()
 
+    # Also on the base class, so code that reaches serve.Handler directly can't start the real WinSCP either.
+    serve.Handler.winscp = TestHandler.winscp
     return TestHandler
 
 
