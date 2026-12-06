@@ -10403,3 +10403,25 @@ Final response (verbatim):
 - Delayed 22:05 login (background task) stopped before it ran.
 - `runs/NX_1130/results/1206_NX6L_50_Coefficients_49.csv`: last 200 it. CzA −6.559 (std 0.034), FW −2.248, UT −2.165, RW −1.854,
   mono −0.370, remaining +0.024, CxA −1.920, front 55.2 %. Nothing deleted. No HoMo-CFD code changed.
+
+## 2026-12-06 — Push and SVN update (image viewer field switch)
+
+### User
+
+> push it and update svn
+
+### Assistant
+
+> Pushed and published.
+>
+> - **Git:** commit `23d0749` ("Image viewer: field switch keeps image number and zoomed area") is on `night-2026-10-02` and `master`.
+> - **SVN folder:** only `web\image-viewer.js` changed, and it is byte-identical to the repository. Commit it with TortoiseSVN (right-click → SVN Commit…).
+>
+> Teammates get it after their SVN Update and a restart of HoMo CFD. The simulation with `COVER_1206.stp` and `rearwing_1206.stp` is still not started.
+
+### Work record
+
+- Commit 23d0749 (CHANGELOG, CHAT_HISTORY, STATUS, tests/README, tests/browser/picker-mode.html, web/image-viewer.js), pushed to
+  origin/night-2026-10-02 and origin/master (both heads checked with `git ls-remote`).
+- `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 1 changed (web\image-viewer.js); `cmp` identical.
+- Tests were run for the change itself (115 unit, 237 browser checks); nothing changed since.
