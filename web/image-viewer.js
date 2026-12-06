@@ -25,8 +25,16 @@ const viewerId = crypto.randomUUID();
 const zoomChannel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("homo-cfd-image-zoom");
 // Refit on the next frame: resizing inside the callback (e.g. when zoom adds
 // scrollbars) would trigger a "ResizeObserver loop" error.
+// Refits a panel's image when the panel's size changes (also once for every new panel), keeping its view
+// centre; a centre waiting from a redraw (restoreCenters) wins, as the new panel's final size comes only now.
 const imageStageObserver = new ResizeObserver((entries) => {
-  requestAnimationFrame(() => entries.forEach((entry) => fitZoomedImage(entry.target)));
+  requestAnimationFrame(() => entries.forEach(({ target }) => {
+    // A new panel can report provisional sizes first, so the centre from the redraw stays the target until the user
+    // pans or zooms (the panel is replaced on the next redraw anyway).
+    const center = target.pendingCenter ?? centerOf(target);
+    fitZoomedImage(target);
+    scrollToCenter(target, center);
+  }));
 });
 
 function openSettingsDb() {
@@ -396,6 +404,7 @@ function enableDragPan(imageStage, caseIndex) {
     pointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
+    visibleStages().forEach((panel) => delete panel.pendingCenter);  // the user pans: their view wins
     startScrollLeft = imageStage.scrollLeft;
     startScrollTop = imageStage.scrollTop;
     if (caseIndex !== null) focusCase(caseIndex);
@@ -420,21 +429,26 @@ function enableDragPan(imageStage, caseIndex) {
   imageStage.addEventListener("lostpointercapture", finishPan);
 }
 
-// Switches one panel to a field/axis (keeping the axis when the field has
-// it) and resets to the first image.
+// Switches one panel to a field/axis (keeping the axis when the field has it). Another field on the
+// same axis keeps the image number (the last one if it has fewer) and the zoomed area; another axis
+// starts at the first image.
 async function showSection(index, field, axis) {
   const item = compareCases[index];
   if (!item) return;
+  const previousAxis = item.axis;
   item.field = field;
   const axes = axesForCase(item);
   item.axis = axes.includes(axis) ? axis : axes[0] ?? "x";
-  item.frameIndex = 0;
+  const sameAxis = item.axis === previousAxis;
+  if (!sameAxis) item.frameIndex = 0;
+  const centers = sameAxis ? stageCenters() : null;
   await loadCaseImages(item);
   if (syncImages) {
     syncFrameIndexes(index);
     await ensureCurrentFramesReady();
   }
   renderFrame();
+  if (centers) restoreCenters(centers);
 }
 
 function axesForCase(item) {
@@ -472,21 +486,42 @@ function fitZoomedImage(imageStage) {
   image.style.height = `${height}px`;
 }
 
+const visibleStages = () => (compareKey ? [...document.querySelectorAll(".compare-image-stage")] : [stage]);
+
+// A panel's view centre as a fraction of its zoomed image, to keep the same area in view after a zoom or redraw.
+const centerOf = (imageStage) => ({
+  x: imageStage.scrollWidth ? (imageStage.scrollLeft + imageStage.clientWidth / 2) / imageStage.scrollWidth : 0.5,
+  y: imageStage.scrollHeight ? (imageStage.scrollTop + imageStage.clientHeight / 2) / imageStage.scrollHeight : 0.5,
+});
+
+function scrollToCenter(imageStage, center) {
+  imageStage.scrollLeft = center.x * imageStage.scrollWidth - imageStage.clientWidth / 2;
+  imageStage.scrollTop = center.y * imageStage.scrollHeight - imageStage.clientHeight / 2;
+}
+
+const stageCenters = () => visibleStages().map(centerOf);
+
+// After a redraw the new panels get their final size a moment later: the resize observer scrolls to the centre then.
+function restoreCenters(centers) {
+  visibleStages().forEach((imageStage, index) => {
+    if (!centers[index]) return;
+    scrollToCenter(imageStage, centers[index]);
+    imageStage.pendingCenter = centers[index];
+  });
+}
+
+// Sizes every panel's image to its zoom, keeping each panel's view centre.
 function applyZoomToVisiblePanels() {
-  const stages = compareKey ? [...document.querySelectorAll(".compare-image-stage")] : [stage];
-  const centers = stages.map((imageStage) => ({
-    x: imageStage.scrollWidth ? (imageStage.scrollLeft + imageStage.clientWidth / 2) / imageStage.scrollWidth : 0.5,
-    y: imageStage.scrollHeight ? (imageStage.scrollTop + imageStage.clientHeight / 2) / imageStage.scrollHeight : 0.5,
-  }));
-  stages.forEach((imageStage) => fitZoomedImage(imageStage));
-  stages.forEach((imageStage, index) => {
-    imageStage.scrollLeft = centers[index].x * imageStage.scrollWidth - imageStage.clientWidth / 2;
-    imageStage.scrollTop = centers[index].y * imageStage.scrollHeight - imageStage.clientHeight / 2;
+  const centers = stageCenters();
+  visibleStages().forEach((imageStage, index) => {
+    delete imageStage.pendingCenter;  // the user zooms: their view wins
+    fitZoomedImage(imageStage);
+    scrollToCenter(imageStage, centers[index]);
   });
 }
 
 function syncPanFromStage(sourceStage) {
-  if (syncingPan) return;
+  if (syncingPan || sourceStage.pendingCenter) return;  // still restoring its own view after a redraw: don't push it
   const horizontalRange = sourceStage.scrollWidth - sourceStage.clientWidth;
   const verticalRange = sourceStage.scrollHeight - sourceStage.clientHeight;
   const horizontalPosition = horizontalRange > 0 ? sourceStage.scrollLeft / horizontalRange : 0;

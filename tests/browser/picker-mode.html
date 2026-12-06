@@ -77,8 +77,24 @@ runTests(async () => {
   key(win, "x"); await idle(win);
   check("multi: switching back to a section reuses its loaded frames", win.eval("compareCases[1].images") === cpFrames &&
     cpFrames.every((frame) => frame.image), `${cpFrames.filter((frame) => frame.image).length}/${cpFrames.length}`);
+  // Another field on the same axis keeps the image number and the zoomed area (another axis starts at 1, see Y above).
+  win.eval("compareCases[1].frameIndex = 3; renderFrame()"); await idle(win);
+  key(win, "+"); key(win, "+"); await idle(win);
+  const fieldStage = () => viewer.querySelectorAll(".compare-image-stage")[1];
+  await waitFor(() => fieldStage().scrollWidth > fieldStage().clientWidth + 40 && fieldStage().scrollHeight > fieldStage().clientHeight + 30, 5000);
+  fieldStage().scrollLeft = 40; fieldStage().scrollTop = 30;
+  await waitFor(() => fieldStage().scrollLeft === 40 && fieldStage().scrollTop === 30, 2000);
+  const centerBefore = win.eval("stageCenters()[1]"), zoomBefore = win.eval("compareCases[1].zoom");
   key(win, "t"); await idle(win);
   check("multi: T key switches the focused panel to CpT", viewer.querySelectorAll(".compare-case-controls select")[1].value === "CpT");
+  const centerAfter = win.eval("stageCenters()[1]");
+  check("multi: another field keeps the image number and the zoomed area", captionIndex(viewer, 1) === 4 && zoomBefore > 1 &&
+    win.eval("compareCases[1].zoom") === zoomBefore && Math.abs(centerAfter.x - centerBefore.x) < 0.02 && Math.abs(centerAfter.y - centerBefore.y) < 0.02,
+    `${captionIndex(viewer, 1)} zoom ${zoomBefore} ${JSON.stringify(centerBefore)} → ${JSON.stringify(centerAfter)}`);
+  win.eval("compareCases[1].frameIndex = 5; renderFrame()"); await idle(win);
+  key(win, "l"); await idle(win);
+  check("multi: a field with fewer images shows its last one", captionIndex(viewer, 1) === 4 &&
+    viewer.querySelectorAll(".compare-case-controls select")[1].value === "Lambda2", String(captionIndex(viewer, 1)));
   win.eval("window.__removed = compareCases[1]");
   viewer.querySelectorAll(".compare-image-panel")[1].querySelector(".remove-case").click();
   await idle(win);

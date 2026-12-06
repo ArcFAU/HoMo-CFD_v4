@@ -3,6 +3,12 @@
 User-visible changes, newest first. Detailed reasoning lives in
 `CHAT_HISTORY.md`; decisions in `DECISIONS.md`.
 
+## 2026-12-06
+
+### Changed
+- **Image viewer: switching the field keeps your place.** Another field on the same axis (e.g. CpT → Velocity, also with T/V/P/L) stays on the same image number (the last one if that field has fewer images) and on the same zoomed area. Another axis (X/Y/Z) still starts at the first image.
+- Image viewer: resizing the window keeps each panel's view centre.
+
 ## 2026-12-05
 
 ### Added

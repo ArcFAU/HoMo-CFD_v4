@@ -10151,3 +10151,255 @@ Final response (verbatim):
 
 - `git fetch`: HEAD and both remote branches at f28bd50; licence-key scan: nothing. `git commit` 6ef26bc, pushed to both branches.
 - `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 3 changed; compared byte for byte; no `__pycache__`. SVN commit left to the user. This entry committed and pushed separately.
+
+## 2026-12-06 ~05:00 CET — 1206_NX6_50 started: NX5_50 with rearwing_1206 and COVER_1206 (50 km/h 35/35, 2506)
+
+### Request (verbatim)
+
+> can you start one sim with D:\Temp\COVER_1206.stp and D:\Temp\RW\rearwing_1206.stp
+>
+> (later) i am going to sleep just start whatever you have
+
+### Response (verbatim)
+
+> I'm converting the two STEP files to STL in NX. My first try passed broken file paths, a quoting mistake on my side, so I'm running it again with fixed paths. A picture follows before anything starts.
+>
+> Both parts converted cleanly: the cover has 3 bodies (2 solids and a sheet), and the rear wing 12 solids. A geometry comparison with NX5's versions is still running, and I'm writing the setup script meanwhile.
+>
+> The geometry comparison is still running; it prints only when it finishes. Once it's done, I'll show you the picture and wait for your OK before starting anything.
+>
+> You said to go ahead, so I'm starting it now: `1206_NX6_50`. It is NX5_50 with your new rear wing and cover, at 50 km/h, 35/35, on STAR 2506.
+>
+> `1206_NX6_50` is started: mesh job **4553768**, waiting in the queue at 04:57. Mesh, solver and full post follow by themselves, about 3–4 hours in total.
+>
+> - **What's in it:** NX5_50 with your two new files:
+>   - `rearwing_1206.stl`, from `D:\Temp\RW\rearwing_1206.stp` (12 solid bodies; NX5's rear wing had 16), goes in the rear wing group;
+>   - `mono_add_rearcover_1206.stl`, from `D:\Temp\COVER_1206.stp` (2 solids and 1 sheet, the same 3 pieces as before), is added to the monocoque group, as in NX5.
+>
+>   The rest is unchanged: NX4 undertray, 1130e front wing, base .sim `UPSI_BASE_1130`, STAR 2506 (RANS_2) and 50 km/h, 35/35. The Settings on Fritz confirm 50.0 / 35.0 / 35.0.
+> - **Pictures** (you didn't get to see them before the start):
+>   - `D:\CFD_TOPO\runs\NX_1130\pictures\NX6_parts.png`, the whole package;
+>   - `D:\CFD_TOPO\runs\NX_1130\pictures\NX6_rw_cover_vs_NX5.png`, the new rear wing and cover in colour over NX5's in grey.
+>
+>   Both parts keep NX5's outer bounds. The new rear wing's top is 6.5 mm lower (z 1090 instead of 1096.5), and the cover's middle piece (rear upper suspension) has a new shape. My detailed comparison of where the surfaces differ hadn't finished by the start.
+> - **Compare with:** NX5_50, CzA −5.886, CxA −1.858, 53.0 % front.
+>
+> **Vault:** 199.5 of 1048.6 GB used, down from 469 GB on 3 Dec, with about 30,000 fewer files. Someone has cleared folders since then. I didn't delete anything. The staged NX5 files this run needs were still there and passed their checksums.
+>
+> Good night. Tell me "check" when you're back.
+
+### Work record
+
+- NX batch `step2stl.py` (chordal 0.02 mm): COVER_1206.stp -> `runs/NX_1130/parts_f/mono_add_rearcover_1206.stl` (3 bodies, 2 solid;
+  81,128 tris), rearwing_1206.stp -> `parts_f/rearwing_1206.stl` (12 solids; 107,352 tris). First attempt failed: shell
+  quoting broke the paths (no file written). Bounds equal to 1130e except RW z max 1090.0 (1130e 1096.5).
+- Pictures `pictures/NX6_parts.png`, `pictures/NX6_rw_cover_vs_NX5.png`. Stage `stage_nx6/` (+SHA256SUMS) -> Fritz
+  `_CFD_TOPO_files/nx1206/`; `nx6_setup.sh` = nx5_50_setup.sh with c=1206_NX6_50 and the two new parts from nx1206.
+- Login 04:57: vault 199.5 GB (11,638 files; 3 Dec: 469.0 GB, 42,380 files; not deleted by Claude). Checksums OK;
+  1206_NX6_50 Settings 50.0 / 35.0 / 35.0; CAD frontwing_1130e, mono_add_rearcover_1206, rearwing_1206, undertray_1130c_legal;
+  mesh 4553768 PENDING. Owner said start without waiting for the picture.
+- Surface comparison finished after the start: cover 41 % of area > 5 mm from 1130e (max 23 mm, middle piece z 445–800);
+  rear wing 70 % (max 82 mm, all elements).
+
+## 2026-12-06 — Image viewer: a field switch keeps the image number and zoomed area
+
+### User messages (verbatim)
+
+> can you start one sim with D:\Temp\COVER_1206.stp and D:\Temp\RW\rearwing_1206.stp
+> [Request interrupted by user]
+
+> can you do something? when one scene is open and if i change the view, i.e, from CpT to velocity, and if it zoomed it should stay on same number of image and same zoom area as well. if i chage the view then it is fine if it starts from first image. do you understand?
+
+### Contributor responses
+
+The contributor's short progress notes between steps are in the Claude Code session transcript and are not repeated here.
+
+Final response (verbatim):
+
+> Yes, and it's done. In the image viewer:
+>
+> - **Another field on the same axis** (CpT → Velocity, from the drop-down or with T/V/P/L) now **stays on the same image number** and on **the same zoomed area**. If the new field has fewer images (e.g. Lambda2), it shows its last one.
+> - **Another axis** (X/Y/Z) still starts at the first image, as you said.
+> - Bonus: resizing the window now keeps each panel's view centre too.
+>
+> It took a few rounds: a newly drawn panel reaches its final size in several small steps, and the panels' shared scrolling was pushing stale positions between them. Both are handled now, and the new test (step to image 4, zoom in, scroll, switch CpT) passes reliably.
+>
+> Your first request, starting a simulation with `COVER_1206.stp` and `rearwing_1206.stp`, you interrupted, so I didn't start anything on Fritz. Tell me if you still want it.
+>
+> Reload the image viewer to get it. Tests: 115 unit tests and 237 browser checks pass. Not committed, pushed or published to SVN yet.
+
+### Work record
+
+- First request interrupted by the user before any action; nothing started on Fritz.
+- `web/image-viewer.js`: `showSection` resets the frame only when the axis changes, otherwise keeps it (`loadCaseImages` already clamps to the field's count) and restores the panels' view centres; helpers `centerOf`, `scrollToCenter`, `stageCenters`, `restoreCenters` (sets `pendingCenter`), `visibleStages`; the panels' ResizeObserver refits and scrolls to the pending (or current, measured before the refit) centre; `syncPanFromStage` skips panels still restoring; a user pan or zoom clears the pending centres; `applyZoomToVisiblePanels` uses the helpers.
+- Found with temporary probes (removed): a new panel grows 298 → 429 → 618 → 890 → 966 px over a few frames, and pan sync pushed stale positions between panels.
+- Tests: `picker-mode.html` 2 checks (same field-axis switch keeps image 4, zoom and centre within 2 %; Lambda2 with fewer images shows its last).
+- Docs: `CHANGELOG.md`, `STATUS.md`, `tests/README.md`.
+- Checks: `py -m unittest discover -s tests -v`: 115 tests OK. `py tests/run_browser_tests.py`: 237/237 checks passed (twice).
+
+## 2026-12-06 ~15:10 CET — 1206_L12_NX6_50: base .sim + L_1012 front wing and undertray + rear wing and cover 1206
+
+### Request (verbatim)
+
+> can you use this cover and rearwing with L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn? do one sim.
+
+### Responses (verbatim, before the interruption)
+
+> Setting up the L_1012 + new cover + new rear wing case now: checking how the mesh macro treats a solved .sim before I log in.
+>
+> Using the L_ case's meshed, unsolved backup (`.sim~`, 6.1 GB, as with TEST3 for B1) as the base. Now drawing the picture you want before any start.
+>
+> Rendering the two pictures now (whole car, and L_ rear wing vs the new parts).
+>
+> The new parts' centre-plane triangles show as stripes on the right; clipping them cleanly and redrawing.
+
+### Clarification (verbatim)
+
+> stop
+>
+> use our base sim. use front wing and undertray from L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn and cover and rearwing from earlier. no need to show me image.
+
+### Responses (verbatim)
+
+> Understood: base sim `UPSI_BASE_1130`, the L_1012 front wing and undertray, and the 1206 cover and rear wing, with no picture. Preparing the parts now.
+>
+> Now exporting the L_ front wing to a full-car STL, taking the L_ undertray as it is (the raw file, without the two legal cuts), and staging them with checksums.
+>
+> Writing the setup script (a copy of NX6's with the two parts swapped), then one login to upload and submit.
+>
+> `1206_L12_NX6_50` is submitted as mesh job 4555419. Writing the records now.
+>
+> `1206_L12_NX6_50` is submitted: mesh job **4555419**, waiting in the queue at 15:08. Mesh, solver and full post follow by themselves.
+>
+> - **What's in it:** base .sim `UPSI_BASE_1130`, STAR 2506 (RANS_2), 50 km/h, 35/35 (the Settings on Fritz confirm 50.0 / 35.0 / 35.0).
+>   - **Front wing and undertray from L_1012.** That case has no CAD files on Fritz, so both come from its exported wall surfaces (STAR's surface mesh, not the CAD), mirrored to the full car. The undertray is as is, without the two legal cuts from 11-28.
+>   - **Rear wing `rearwing_1206` and cover `mono_add_rearcover_1206`**, the same files as NX6.
+> - **NX6 (`1206_NX6_50`) has finished**: mesh, solver and post all ran. I haven't downloaded its numbers yet; say "check" and I'll fetch both.
+> - **Vault:** 234.9 of 1048.6 GB.
+>
+> Not checked: whether the L_ front wing and undertray fit the base .sim's monocoque and wheels without gaps or overlaps (I only compared extents). A clash would stop the mesh job with an ERRORS file, and the solver wouldn't start.
+
+### Work record
+
+- Before the owner's clarification (not used): exported the L_ parts from `runs/UT_frozen/L_1012_geo` and drew
+  `runs/NX_1130/pictures/L12_NX6parts_parts.png` and `L12_NX6parts_rw_vs_L.png` (L_ car with the new rear wing and cover).
+- `runs/NX_1130/stage_l12/`: `frontwing_L1012.stl` (`code/ensight_to_stl.py --part Frontwing --mirror-y`, 1,165,826 tris,
+  SHA b58f039b…), `undertray_L1012.stl` (= `runs/UT_frozen/undertray_frozen_raw.stl`, SHA 75a0bff5…), SHA256SUMS
+  -> Fritz `_CFD_TOPO_files/l1206/`. `runs/NX_1130/l12_setup.sh` = nx6_setup.sh with c=1206_L12_NX6_50 and the front wing and undertray from l1206.
+- Login 15:08: vault 234.9 GB. 1206_NX6_50 finished (MESHED, mesh.o4553768, UPSIRANS.o4553774, post.o4553830).
+  Checksums OK; 1206_L12_NX6_50 Settings 50.0 / 35.0 / 35.0; CAD frontwing_L1012, mono_add_rearcover_1206,
+  rearwing_1206, undertray_L1012; mesh 4555419 PENDING. Nothing deleted. No HoMo-CFD code changed (tests not run).
+
+## 2026-12-06 ~19:10 CET — 1206_NX6L_50 (NX6 + L_ front wing) for the side-wing adjoint; NX6_50 and L12_NX6_50 results
+
+### Request (verbatim)
+
+> okay, now some more adjoint. in nx6_50. use same undertary but the frontwing from L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn, rearwing and cover 1206. and apply adjoint on sidewing of undertray.
+
+### Responses (verbatim)
+
+> The plan, in two steps:
+> 1. Today: a new primal case, `1206_NX6L_50`. It is NX6_50 with the L_1012 front wing. The undertray stays NX4's (`undertray_1130c_legal`), and the rear wing and cover are the 1206 parts.
+> 2. Once that run has solved, the adjoint (cost: CzA), and from it the side-wing sensitivity.
+>
+> Setting up step 1 now, and checking that the adjoint tools are still on Fritz after the vault clean-up.
+>
+> `1206_NX6L_50` is submitted (mesh 4555986). The adjoint tools are still on Fritz (adjoint.java 01b024b2…, the validated version). Both earlier runs have finished, so I'm averaging their coefficients.
+>
+> The averages:
+>
+> | Case | CzA | Front wing | Undertray | Rear wing | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | NX5_50 | −5.886 | −2.130 | −1.785 | −1.764 | −0.295 | −1.858 | 53.0 % |
+> | NX6_50 | −5.956 | −2.134 | −1.844 | −1.789 | −0.287 | −1.851 | 54.2 % |
+> | L12_NX6_50 | −6.715 | −2.154 | −2.381 | −1.970 | −0.327 | −1.956 | 52.2 % |
+>
+> Next, preparing the adjoint so it can follow as soon as NX6L has solved.
+>
+> Now finding the side wing inside the NX4 undertray file, so the sensitivity can be cut out for it later.
+>
+> The side wing is a separate body in the NX4 undertray: x 937–1224, y 241–702, z 303–401, 20,688 triangles. Its end plate at y 702–712 is another body.
+>
+> Next, one delayed login in about 3 h. If NX6L's solver has finished by then, it submits the adjoint with the settings that converged on V4: cost CzA, 600 steps, Krylov 500, 8 nodes. If not, it changes nothing and only reports.
+>
+> Writing the records.
+>
+> I've started the run for the adjoint, `1206_NX6L_50`: mesh job **4555986**, queued at 19:04 CET. It is NX6_50 with the L_1012 front wing. The NX4 undertray, the 1206 rear wing and cover, the base .sim and 50 km/h at 35/35 stay as they were.
+>
+> **The adjoint isn't running yet; it needs this run's solved .sim first.** I've set up a single login for about 22:05 CET:
+> - **If the solver has finished,** it starts the adjoint with the settings that worked on V4: CzA as the target, 600 steps, 8 nodes.
+> - **If it hasn't,** it changes nothing and I try once more later.
+>
+> I changed one line in my `new_adjoint.sh` so it accepts December case names.
+>
+> From the adjoint I'll take the sensitivity on the side wing. In the NX4 undertray that is its own body, at x 937–1224, y 241–702, z 303–401. Its end plate is a separate body and isn't included.
+>
+> On V4 the adjoint converged, but on V1 it never did. If it doesn't converge here, I'll tell you instead of using the map.
+>
+> **The two earlier runs have finished** (last 200 iterations, 50 km/h, 35/35):
+>
+> | Case | CzA | Front wing | Undertray | Rear wing | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | NX5_50 | −5.886 | −2.130 | −1.785 | −1.764 | −0.295 | −1.858 | 53.0 % |
+> | NX6_50 (rear wing + cover 1206) | −5.956 | −2.134 | −1.844 | −1.789 | −0.287 | −1.851 | 54.2 % |
+> | L12_NX6_50 (+ L_ front wing and undertray) | −6.715 | −2.154 | −2.381 | −1.970 | −0.327 | −1.956 | 52.2 % |
+>
+> - **NX6 vs NX5:** CzA −0.070, from the undertray (−0.059) and the rear wing (−0.025). The balance moves forward, to 54.2 %.
+> - **L12 vs NX6:** CzA −0.759. Almost all of it comes from the undertray (−0.537) and the rear wing (−0.181); the L_ front wing itself adds only −0.020. Drag is 5.7 % higher (CxA −1.956).
+>   - The L_ undertray isn't the one your mold builds: one wall is about 15 mm further out. This copy also doesn't have the two cuts that make it legal.
+>
+> Not checked: that `CzA` is the name of the total-downforce report in `UPSI_BASE_1130` (it was in V4). If the name differs, the adjoint job stops with an error and I'll fix the name.
+
+### Work record
+
+- `runs/NX_1130/nx6l_setup.sh` = nx6_setup.sh with c=1206_NX6L_50, undertray_1130c_legal (nx1130e) + frontwing_L1012 (l1206).
+- Login 19:03 CET: vault 279.6 GB; 1206_NX6_50 and 1206_L12_NX6_50 finished (mesh, solver, post); adjoint tools present
+  (adjoint.java 01b024b2…, new_adjoint.sh, job_scripts/rans.sh 2506). 1206_NX6L_50 Settings 50.0/35.0/35.0; CAD frontwing_L1012,
+  mono_add_rearcover_1206, rearwing_1206, undertray_1130c_legal; mesh 4555986 PENDING. Coefficients downloaded ->
+  `runs/NX_1130/results/1206_NX6_50_Coefficients_49.csv`, `1206_L12_NX6_50_Coefficients_49.csv`.
+- `runs/new_adjoint.sh`: case-name check `10[1-3][0-9]_*` -> `1[0-2][0-3][0-9]_*` (December names); uploaded with the delayed login.
+- Side wing in undertray_1130c_legal.stl = connected body x 937–1224, y 241–702, z 303–401 (20,688 tris); end plate y 702–712 separate.
+- Delayed login (~22:05 CET, one login): starts `1206_ANX6L_adj` from 1206_NX6L_50 (8 nodes, 1:40:00, Steps 600, Report CzA,
+  Krylov 500, Sweeps 3, Save true) only if the solver finished; otherwise reports only. Nothing deleted. No HoMo-CFD code changed.
+
+## 2026-12-06 ~20:20 CET — check: NX6L_50 −6.559 (L_ front wing −0.603); adjoint 1206_ANX6L_adj submitted (4556241)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> Last login was at 19:03 CET, so a check now is fine. I'll run the same script the 22:05 login would: it starts the adjoint only if the solver has finished. The later login would then find the case already there and do nothing.
+>
+> The adjoint is submitted (job 4556241). Cancelling the 22:05 login, which isn't needed any more.
+>
+> **The adjoint is submitted:** `1206_ANX6L_adj`, job **4556241**, waiting in the queue at 20:17 CET. It runs from NX6L's solved .sim: CzA as the target, 600 steps, 8 nodes, at most 1 h 40 min. I cancelled the 22:05 login, since it isn't needed any more.
+>
+> **NX6L's solver has finished.** Its post job was running (25 min in) at 20:17 CET.
+>
+> | Case | CzA | Front wing | Undertray | Rear wing | Mono | CxA | Front |
+> |---|---|---|---|---|---|---|---|
+> | NX6_50 | −5.956 | −2.134 | −1.844 | −1.789 | −0.287 | −1.851 | 54.2 % |
+> | **NX6L_50** (NX6 + L_ front wing) | **−6.559** | −2.248 | −2.165 | −1.854 | −0.370 | −1.920 | 55.2 % |
+> | L12_NX6_50 (+ L_ undertray too) | −6.715 | −2.154 | −2.381 | −1.970 | −0.327 | −1.956 | 52.2 % |
+>
+> - **The L_ front wing alone is worth −0.603 CzA.** Only −0.114 of that is on the wing itself; the undertray gains −0.321, the mono −0.083 and the rear wing −0.065.
+>   - The L_ wing seems to feed the floor much better than 1130e does.
+>   - Drag goes up 3.7 % (CxA −1.920).
+>   - The balance moves further forward, to 55.2 %, away from the 50 % target.
+> - **The L_ undertray adds only another −0.156 on top**, and pulls the balance back to 52.2 %.
+> - **The scatter over the last 200 iterations is small** (CzA std 0.034), so this is a clear result.
+>
+> Treat the L_ front wing number with some care: the wing comes from STAR's surface mesh of that run, not from CAD, so its edges are slightly coarser.
+>
+> When the adjoint finishes (it's queued; usually about 1–1½ h once it starts), I'll download the sensitivity, check that it converged, and map it onto the side wing. Say "check" when you want it.
+
+### Work record
+
+- Login 20:16 CET (adj1.sh + coefficient download): vault 321.9 GB; 1206_NX6L_50 MESHED, solver finished, post 4556077 RUNNING.
+  `new_adjoint.sh` (December-name fix) uploaded; `1206_ANX6L_adj` made from 1206_NX6L_50 (sim copy SHA 7852c99c…, adjoint.java
+  01b024b2…), 8 nodes 1:40:00, Steps 600, Report CzA, Krylov 500, Sweeps 3, Save true; job 4556241 PENDING.
+- Delayed 22:05 login (background task) stopped before it ran.
+- `runs/NX_1130/results/1206_NX6L_50_Coefficients_49.csv`: last 200 it. CzA −6.559 (std 0.034), FW −2.248, UT −2.165, RW −1.854,
+  mono −0.370, remaining +0.024, CxA −1.920, front 55.2 %. Nothing deleted. No HoMo-CFD code changed.
