@@ -10727,7 +10727,7 @@ Final response (verbatim):
 
 ### Clarification (question and the owner's answer)
 
-> Q: Old run folders in D:\CFD_TOPOuns: which groups should go to the Recycle Bin? [...] Options: Leftovers (1 MB); Dead-end wings (279 MB); October geometry (334 MB); 1126 rear-wing variants (234 MB).
+> Q: Old run folders in D:\CFD_TOPO\runs: which groups should go to the Recycle Bin? [...] Options: Leftovers (1 MB); Dead-end wings (279 MB); October geometry (334 MB); 1126 rear-wing variants (234 MB).
 >
 > A: Leftovers (1 MB), Dead-end wings (279 MB), October geometry (334 MB), 1126 rear-wing variants (234 MB)
 
