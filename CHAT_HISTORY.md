@@ -10811,3 +10811,19 @@ Final response (verbatim):
 ### Work record
 
 - Owner committed the SVN folder (web\image-viewer.js, field switch keeps image number and zoomed area). Nothing changed here.
+
+## 2026-12-08 — Push chat history
+
+### User
+
+> push
+
+### Assistant
+
+> Pushed. The log is on `night-2026-10-02` and `master`. On the way I fixed one problem: another session had written `D:\CFD_TOPO\runs` with `\r` turned into a real carriage return. Because of that, git stored the whole file with Windows line endings in the first commit (`cba26f3`); the next commit (`66f60ce`) puts that back. Net result against before: only the new entries were added.
+
+### Work record
+
+- cba26f3: CHAT_HISTORY.md with other sessions' entries and the 12-08 entries; stored as CRLF because a lone CR (line 10730, `D:\CFD_TOPO<CR>uns`) stopped autocrlf normalisation.
+- 66f60ce: lone CR replaced by `\r` (text), file back to LF; `git diff cba26f3~1` = 386 insertions, 0 deletions.
+- Both heads on origin checked with `git ls-remote`. No code changed; tests not run.
