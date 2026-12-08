@@ -10425,3 +10425,389 @@ Final response (verbatim):
   origin/night-2026-10-02 and origin/master (both heads checked with `git ls-remote`).
 - `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 1 changed (web\image-viewer.js); `cmp` identical.
 - Tests were run for the change itself (115 unit, 237 browser checks); nothing changed since.
+
+## 2026-12-06 ~22:20 CET — check: adjoint 1206_ANX6L_adj done; side wing has little leverage (flatten 5° ≈ −0.03)
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> Last login was at 20:16 CET. One login now: adjoint status, and if it has finished, its sensitivity export and residuals.
+>
+> The adjoint finished at 21:14 CET (55 min). Downloaded its sensitivity export (about 110 MB). Now checking convergence and the side-wing map.
+>
+> The residual history is only in the job log, which I didn't download. I'll fetch it in a second login after the 10-minute gap. Meanwhile, analysing the side-wing sensitivity from the export.
+>
+> The adjoint concentrates on the wings and the front wheel, not the side wing. The next login has to wait for the 10-minute gap, so I've scheduled it for about 22:19 CET.
+>
+> Meanwhile, drawing the side-wing sensitivity map.
+>
+> matplotlib isn't installed, so I'm skipping the picture; the numbers are clear enough. Waiting for the residual login.
+>
+> The adjoint has finished and I've worked through the side-wing numbers. Before I report them, I need its convergence, which a login at about 22:19 CET will read (it has to wait 10 minutes after the last one). I'll report everything together as soon as it's back.
+
+### Request (verbatim)
+
+> what's the cost function for that?
+
+### Response (verbatim)
+
+> The cost function is the **total CzA of the car**: the STAR report `CzA`, the same number as the "CzA Monitor" column (−6.559 for NX6L). The setting is `Adjoint/Report : CzA`, so adjoint.java builds its cost function, "Adjoint CzA", from that report. It's the same choice that converged on V4.
+>
+> **What the sensitivity tells you:** for each wall face, how much the car's total CzA changes when that face moves along its normal. A negative change is more downforce. For the side wing it answers: "how should this part move to give the whole car more downforce?" That includes its effect on the floor, the rear wing and everything else, not only the load on the side wing itself.
+>
+> **What it leaves out:**
+> - **Balance.** NX6L is already at 55.2 % front. A change that adds downforce near the front would push that further from 50 %.
+> - **Drag.** CxA isn't in the cost at all.
+>
+> If you'd rather steer by something else, the same run can be repeated with a different report: rear-axle CzA to pull the balance back, or undertray-only CzA. That takes one more adjoint job of about an hour.
+>
+> The convergence check (the 22:19 login) is still pending. I'll report it with the side-wing result.
+
+### Response after the residual login (verbatim)
+
+> The adjoint residual is back. Writing the records, then the report.
+>
+> **The adjoint ran through.** Its residual fell from 1 to 0.012 by step 1500 and then stayed flat to step 1600. That is a drop of about two orders, a little short of V4's 0.006, so I'd trust the large features and treat values near zero with care.
+>
+> **Where the sensitivity is** (total over each part's faces of the absolute sensitivity, |s|):
+>
+> | Part | Σ\|s\| |
+> |---|---|
+> | Front wing | 237 |
+> | Rear wing | 229 |
+> | Undertray | 93 |
+> | Front wheel | 90 |
+> | Mono | 47 |
+> | **Side wing** | **5.4** |
+>
+> The side wing carries about 6 % of the undertray's sensitivity and under 1 % of the car's. Within the side wing, nearly all of it sits on the front 75 mm (x 1150–1225), mostly at y 480–600. There, the upper surface wants to move up and the lower surface doesn't want to move down.
+>
+> **What that means for the side wing** (first order, a straight-line estimate):
+>
+> | Move | Predicted ΔCzA | Possible? |
+> |---|---|---|
+> | Lift the whole wing | −0.0011 per mm | No: its rear edge is already at the 402.5 mm height limit |
+> | Flatten it by raising the leading edge, pivot at the trailing edge | **−0.006 per degree** | Yes: 5° raises the leading edge by about 25 mm, to z ≈ 374, with no new shape needed |
+> | Turn it the other way (leading edge down) | +0.006 per degree (loses) | — |
+> | Reshape the front 75 mm along the map | small, same direction | It would need a new side-wing shape |
+>
+> So even 5° of flattening predicts only about **−0.03**. That is about the same as the run's own scatter over the last 200 iterations (std 0.034). One CFD run wouldn't show it clearly.
+>
+> **My recommendation:** if you want to test it, one run with the side wing flattened by 5° about its trailing edge. It's a rigid move, so the part stays buildable. Otherwise, use this adjoint where it's strong: the front wing and the rear wing. The L_ front wing alone was worth −0.603.
+>
+> Should I start the 5° side-wing run, or look at the front and rear wing sensitivity instead?
+
+### Work record
+
+- Login 22:08 CET (read-only): 1206_NX6L_50 post finished 20:51; 1206_ANX6L_adj ADJ_DONE (job 4556241, 55 min, finished 21:14).
+  Downloaded `3D-data-adjoint` (346 MB on Fritz) and plots -> `runs/NX_1130/adjoint_NX6L/`. Vault 402.3 GB (other users' Akku27 jobs running).
+- Login 22:18 CET (read-only): adjoint residual 1.0 (step 1001) -> 0.948 (1200) -> 0.562 (1300) -> 0.096 (1400) -> 0.01215 (1500) -> 0.01214 (1600).
+- Analysis (field SurfaceSensitivityAdjointCzAwrtNormalDi, "fluid" convention as validated on V4): Σ|s| FW 237, RW 229, UT 93, wheel-fl 90,
+  mono 47, remaining 18, wheel-rl 12. Side wing = export faces nearest to STL body 3 of undertray_1130c_legal (61,657 faces, 0.182 m²):
+  Σ|s| 5.4, Σs −0.95. Rigid moves: +z −0.0011/mm; rotation about y at the trailing edge (x 937, z 399) +0.0062/deg (leading edge down),
+  i.e. leading edge up −0.0062/deg; about the leading edge +0.0008/deg; x 1150–1226 upper faces Σs −1.46. Saved `adjoint_NX6L/sidewing_sens.npz`.
+- Picture skipped (no matplotlib). Nothing started, nothing deleted. No HoMo-CFD code changed.
+
+## 2026-12-06 ~22:45 CET — 1206_NX6L_SW5_50 submitted (4556423): side wing 5° leading edge up; adjoint pictures
+
+### Request (verbatim)
+
+> start the 5° side wing run. i also want to see the result of previous run.
+
+### Responses (verbatim)
+
+> Starting both: the 5° side-wing case, and pictures of the adjoint result. First, rotating the side wing and checking it against the height limit.
+>
+> The rotated wing sat 4.2 mm over the 402.5 mm limit, so I've lowered it by 4.2 mm to stay legal. Its leading edge goes from z 352 to about 365. Now the rule check.
+>
+> Both pass the rule check with no violations. Writing the setup script and staging the new undertray.
+>
+> `1206_NX6L_SW5_50` is submitted as mesh job **4556423**. Now drawing the adjoint result as pictures.
+>
+> The side-wing sheet's title shows boxes where the dashes are (the font lacks that character). Fixing that and redrawing.
+>
+> Also a quick picture of the side wing before and after the 5° turn.
+>
+> **The 5° side-wing run is started:** `1206_NX6L_SW5_50`, mesh job **4556423**, queued at 22:29 CET. It is NX6L with only the side wing changed. Everything else is the same: L_ front wing, 1206 rear wing and cover, base .sim, 50 km/h at 35/35 (the Settings on Fritz confirm this).
+>
+> **The side wing:**
+> - Turned 5° about its trailing edge, leading edge up.
+> - That put its top 4.2 mm over the 402.5 mm height limit, so I lowered the whole wing by 4.2 mm. Its leading edge goes from z 352 to about 365.
+> - The rule check shows no violations.
+> - Expected change (first order): −0.031 from the turn, +0.005 back from the lowering, so about **−0.026**. That is within the run-to-run scatter, so don't expect a clear signal.
+> - **Buildable as a rigid move:** same part, new angle. At the front, the wing's outer corner now stands up to 5 mm above the end plate's top edge (z 402 vs 397). The end plate is unchanged, so building it would mean making the plate 5 mm taller there.
+> - Picture: `D:\CFD_TOPO\runs\NX_1130\pictures\SW5_sidewing_before_after.png`
+>
+> **The adjoint result in pictures:**
+> - `D:\CFD_TOPO\runs\NX_1130\pictures\ANX6L_sens_car.png`: the whole half car from the top, the underside, the side and a 3/4 view.
+> - `D:\CFD_TOPO\runs\NX_1130\pictures\ANX6L_sens_sidewing.png`: the side wing close up, with its end plate and the deflector fins.
+>
+> How to read the colours: blue means pushing the surface outward into the air adds downforce (total CzA), red means it costs downforce, and white means no effect. All parts share one scale.
+>
+> What stands out:
+> - **The strongest areas are on the rear wing and the front wing:**
+>   - rear wing: the edges of the main element and flap, and the endplate tips;
+>   - front wing: the trailing edges, and the region in front of the front tyre.
+> - **The side wing is almost white.** Only its front edge on the upper surface shows blue, which is the area the 5° turn uses.
+>
+> NX6L's own full post (pressure plots, sections and other scenes) finished at 20:51 on Fritz in `1206_NX6L_50`; you can open it in HoMo-CFD.
+
+### Work record
+
+- `runs/NX_1130/parts_sw/undertray_sw5.stl` (= stage_sw, SHA f87fa1be…): undertray_1130c_legal with body 3 (side wing, 20,688 tris)
+  rotated −5° about y through its trailing edge (x 936.8, z 397.9), then −4.17 mm in z (max z 406.7 -> 402.5). Leading edge z 351.9 -> ~365.
+  `code/design_region.py` (adjoint geo, narrow): no violations (old and new). Wing to other UT bodies min distance 0.1 -> 0.3 mm.
+  At x 1200 the wing tip reaches z 402 vs end plate top 397.
+- `runs/NX_1130/nx6lsw5_setup.sh` (nx6l_setup.sh + undertray_sw5 from `_CFD_TOPO_files/sw1206`). Login 22:29 CET: vault 402.4 GB;
+  1206_NX6L_SW5_50 Settings 50.0/35.0/35.0; CAD frontwing_L1012, mono_add_rearcover_1206, rearwing_1206, undertray_sw5; mesh 4556423 PENDING.
+- `runs/NX_1130/render_sens.py` (PIL): `pictures/ANX6L_sens_car.png`, `pictures/ANX6L_sens_sidewing.png`; `pictures/SW5_sidewing_before_after.png`.
+- Nothing deleted. No HoMo-CFD code changed.
+
+## 2026-12-06 ~23:00 CET — check: login failed (my quoting error + Fritz not responding); no retry
+
+### Request (verbatim)
+
+> check
+
+### Responses (verbatim)
+
+> Last login was at 22:29 CET. One status login now.
+>
+> The login went through, but my inline status command had a quoting error, so nothing ran. While it hung on that broken command, Fritz also stopped responding for over 15 s, and WinSCP closed the session. Following the login rule, I'm not retrying on my own. I'm preparing a corrected script, in the same file-based form as the other logins, so a retry is a single login.
+>
+> I don't have a status for the side-wing run (`1206_NX6L_SW5_50`, mesh job 4556423, queued at 22:29). The check login at about 22:57 CET failed and returned no information.
+> - **My mistake:** the status command I sent had a quoting error, so the shell on Fritz never ran it.
+> - **At the same time,** Fritz stopped answering for more than 15 seconds, and WinSCP closed the session.
+>
+> Nothing on Fritz was changed. The run itself isn't affected; it was never touched.
+>
+> Following the login rule, I haven't tried again on my own. A corrected script is ready: it's a file, like the other logins, and only reads. It checks the run's status, any mesh errors and the latest coefficients.
+>
+> Should I run it? It needs 10 minutes after the failed login, so from about 23:08 CET. Or wait until you say "check" again later; mesh, solver and post together take about 2–3 hours.
+
+### Work record
+
+- Login ~22:57 CET: authenticated; the inline `call` command (nested quotes) failed in bash ("unexpected EOF while looking for matching");
+  WinSCP reported the host not communicating for > 15 s and closed the session. Nothing ran, nothing changed.
+- Prepared `chk11.sh` / `chk11.txt` (file-based, read-only status of 1206_NX6L_SW5_50); not run. No HoMo-CFD code changed.
+
+## 2026-12-06 ~23:10 CET — retry check: 1206_NX6L_SW5_50 meshed (27.2 M cells), solver at iteration 600
+
+### Request (verbatim)
+
+> yes run it
+
+### Response (verbatim)
+
+> The login worked this time (23:09 CET).
+>
+> **`1206_NX6L_SW5_50` is running fine:**
+> - **Mesh:** finished without errors, at 27.2 M cells.
+> - **Solver** (job 4556457): running for 14 minutes and at iteration 600 of 1000. It should finish around 23:25 CET. The full post then starts by itself and takes about 30–40 min.
+> - **At iteration 600:** CzA −6.559, front 54.2 %. That's a single iteration, not the 200-iteration average, so it doesn't tell us anything yet. NX6L's average was −6.559, and the expected change is only about −0.026.
+>
+> Say "check" after about 23:30 CET and I'll fetch the final numbers.
+
+### Work record
+
+- Login 23:09 CET (chk11, read-only): MESHED, mesh.o4556423 (27,181,947 cells; 54 cells below the quality threshold after
+  optimisation), UPSIRANS 4556457 RUNNING 14:22; Coefficients it. 600: front 0.5425, CzA −6.5585. Nothing changed. No HoMo-CFD code changed.
+
+## 2026-12-07 ~00:45 CET — 1206_NX6L_SW5_50 result: CzA −6.554 vs NX6L −6.559 (+0.005, std 0.028), side wing 5° no measurable gain
+
+### Request (verbatim)
+
+> check
+
+### Response (verbatim)
+
+> `1206_NX6L_SW5_50` is finished, including the full post (checked at 00:44 CET).
+>
+> **The 5° side wing changes nothing measurable.** Averages over the last 200 iterations:
+>
+> | | NX6L_50 | SW5 | Change | Scatter (std) |
+> |---|---|---|---|---|
+> | **CzA total** | −6.559 | −6.554 | +0.005 | 0.028 |
+> | Front wing | −2.248 | −2.228 | +0.019 | 0.010 |
+> | Undertray | −2.165 | −2.183 | −0.019 | 0.011 |
+> | Rear wing | −1.854 | −1.862 | −0.008 | 0.022 |
+> | Mono | −0.370 | −0.360 | +0.010 | 0.002 |
+> | CxA | −1.920 | −1.905 | +0.015 | 0.015 |
+> | Front % | 55.2 | 54.8 | −0.4 | 0.4 |
+>
+> - **Adjoint check:** it predicted about −0.026, and the result is +0.005 ± 0.028, so the two agree that the side wing is a weak lever. The undertray gains 0.019 as expected, but the front wing and mono lose about the same.
+> - **Where the adjoint says to look:** the front wing and rear wing (sensitivity sums 237 and 229) carry far more than the whole side wing (5.4).
+>
+> Files: `runs/NX_1130/results/1206_NX6L_SW5_50_Coefficients_49.csv`; RUN.md, STATUS.md and both CHAT_HISTORYs are updated.
+
+### Work record
+
+- Login 00:44 CET (chk12, read-only; one login): MESHED, UPSIRANS.o4556457 and post.o4556493 present, no own jobs in the queue, 1001 CSV lines,
+  3D-data present. Downloaded plots/Coefficients_49.csv -> `D:/CFD_TOPO/runs/NX_1130/results/1206_NX6L_SW5_50_Coefficients_49.csv`.
+- Last 200 it. vs NX6L_50 as in the table. RUN.md (result), STATUS.md (new section) updated. Nothing changed on Fritz. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-07 ~01:00 CET — post images of 1206_NX6L_SW5_50 vs 1206_NX6L_50 side by side (30 pairs)
+
+### Request (verbatim)
+
+> show me the post images
+
+### Response (verbatim)
+
+> I downloaded the post images for both cases (SW5 and NX6L_50, for comparison) and put them side by side, NX6L_50 on the left and SW5 on the right: 30 images in [pictures/post_SW5/](../CFD_TOPO/runs/NX_1130/pictures/post_SW5/).
+>
+> **Best ones for the side wing:**
+> - [Cp_y-Section_520mm.png](../CFD_TOPO/runs/NX_1130/pictures/post_SW5/Cp_y-Section_520mm.png): side view through the middle of the side wing span. The side wing is the profile above the floor, between the wheels.
+> - [CpT_x-Section_1100mm.png](../CFD_TOPO/runs/NX_1130/pictures/post_SW5/CpT_x-Section_1100mm.png): cross-section at mid-chord, showing the end-plate vortex and the wake under the side wing.
+> - The same cuts as Velocity and CpT, plus a z-cut at 360 mm: `Velocity_*`, `CpT_*`, `Cp_*` in the same folder.
+> - 21 overview images from the post's `3D/` folder (Cp, CpT, Cp X, Cp Z, Cp Z − Cp X, SFC, flow pattern): `3D__*.png`.
+>
+> **What they show:** the two cases look almost the same. The side wing sits a little steeper, and the end-plate vortex and the wake under the side wing change shape slightly. Nothing else moves visibly, which matches the +0.005 CzA.
+>
+> Note: the numbers printed on the images (CzA −6.619 vs −6.555) are from the last iteration only. The 200-iteration averages are −6.559 vs −6.554.
+>
+> Also: the 3D z-section view (`3D__Cp_z-Section.png` and the other `3D__*_z-Section` images) shows only the upper part of the car. That framing comes from the post scene itself and is the same in both cases.
+>
+> I only picked one slice per cut near the side wing (y 520, x 1100, z 360 mm). The other ~1,470 slices per case are still on Fritz; tell me if you want more positions.
+
+### Work record
+
+- Login 00:54 CET (sel.sh, one login, ≥10 min after 00:44): per case 3D/ (21 png) and 9 section folders (x −480..2500 / y 0..790 / z 0..1095 mm);
+  packed 3D/ plus the slice nearest y 520, x 1100, z 360 mm per section folder into tars in $HOME, downloaded (2 × 28 MB), tars and script removed.
+  The case folders were only read.
+- `runs/NX_1130/pair_post.py` (PIL) -> `runs/NX_1130/pictures/post_SW5/` (30 side-by-side PNGs). Raw images in the scratchpad only.
+- No HoMo-CFD code changed, so no tests.
+
+## 2026-12-07 ~02:40 CET — SW5 .sim deleted on Fritz (20.5 GB); D:/CFD_TOPO cleaned (1.2 GB to the Recycle Bin)
+
+### Request (verbatim)
+
+> delete the SW5 sim and also clean up the entire cfd-topo folder (remove unnccessary items)
+
+### Clarification (question and the owner's answer)
+
+> Q: D:\CFD_TOPO is 4.1 GB (3.9 GB in runs\). Which groups should I remove? Everything goes to the Windows Recycle Bin, not deleted permanently. [...] Options: Leftovers (~0.5 MB); Upload stage folders (171 MB); NX3 fine STLs (589 MB); Duplicate STLs (~560 MB).
+>
+> A: Duplicate STLs (~560 MB), NX3 fine STLs (589 MB), Upload stage folders (171 MB), Leftovers (~0.5 MB)
+
+### Response (verbatim)
+
+> Done.
+>
+> **Fritz:** the SW5 `.sim` (12.8 GB) and its `.sim~` backup (7.7 GB) are deleted, 20.5 GB in total. Before deleting, I checked that the full post is there (1,371 images, 3D-data), and it is kept.
+>
+> **D:\CFD_TOPO:** 1.2 GB moved to the Windows Recycle Bin, so everything can still be restored. The folder went from 4.1 GB to 2.9 GB.
+> - **Leftovers:** the Python `__pycache__` folders and 2 old `.bak` script copies.
+> - **Upload stage folders** `runs/NX_1130/stage_l12`, `stage_nx5`, `stage_nx6`, `stage_sw` (171 MB). Every file in them has an identical copy elsewhere in `runs/`. The copies on Fritz are unchanged.
+> - **NX3 fine parts:** `parts_b/*_fine.stl` and `undertray_1130b_legal.stl` (589 MB). They are still on Fritz in `_CFD_TOPO_files/nx1130b`.
+> - **Duplicates:** 6 duplicate STLs (473 MB), not 7: all three copies of `undertray_1126_legal.stl` were on the list, so I kept the one in `P_cut_base`. The other kept copies are in `RW_owner` and `P_screen`. `Q_screen/RUN.md` and `AD_addons/RUN.md` now say where they are.
+>
+> **Left untouched:** project notes, `code/`, `design_region/`, `Doc FS/`, results, pictures and the 3D-data downloads.
+>
+> The space on D: is only freed once you empty the Recycle Bin.
+
+### Work record
+
+- Fritz login 02:28 (del5.sh, one login): 1206_NX6L_SW5_50 png 1371, 3D-data 28 -> deleted UPSI_BASE_1130.sim 12,803,951,792 B and .sim~ 7,653,414,981 B. Nothing else touched.
+- Local: SHA256 check of all files > 5 MB in runs/design_region/analysis for duplicates; every stage_* file verified to have an identical copy outside stage_*.
+  Kept copies checked to exist before removal. Moved to the Recycle Bin (VisualBasic FileSystem, SendToRecycleBin): runs/new_case.sh.bak_1101,
+  runs/new_adjoint.sh.bak_upsirans, NX_1130/parts_b/{rearwing_1130b_fine,undertray_1130b_fine,undertray_1130b_legal}.stl,
+  Q_screen/{rearwing_1126_up1,rearwing_1126_legal,rearwing_1126_bw5,undertray_1126_legal}.stl, AD_addons/P_parts/undertray_1126_legal.stl,
+  AD_addons/P_parts/rw2/rearwing_conc2w_p2.stl, code/__pycache__, NX_1130/__pycache__, NX_1130/stage_{l12,nx5,nx6,sw}. Total 1,234 MB; folder 4.1 -> 2.9 GB.
+- Notes added: NX_1130/RUN.md, Q_screen/RUN.md, AD_addons/RUN.md (Clean-up 2026-12-07), STATUS.md. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-07 ~03:00 CET — old run folders cleaned (798 MB to the Recycle Bin; CFD_TOPO 2.9 -> 2.1 GB)
+
+### Request (verbatim)
+
+> check the other old run folders too
+
+### Clarification (question and the owner's answer)
+
+> Q: Old run folders in D:\CFD_TOPOuns: which groups should go to the Recycle Bin? [...] Options: Leftovers (1 MB); Dead-end wings (279 MB); October geometry (334 MB); 1126 rear-wing variants (234 MB).
+>
+> A: Leftovers (1 MB), Dead-end wings (279 MB), October geometry (334 MB), 1126 rear-wing variants (234 MB)
+
+### Response (verbatim)
+
+> Done. 798 MB more went to the Recycle Bin, and D:\CFD_TOPO is now 2.1 GB (it was 4.1 GB before both rounds).
+>
+> **Removed:**
+> - **Leftovers:** `runs/winscp/` (135 old WinSCP scripts and logs) and the empty `A_adjoint_K3`.
+> - **Dead-end wings:** the K3 front wing and the conc2w rear wings (E_round, P_screen).
+> - **October geometry:** V4_test2 undertray and front wing, P1 undertray, W1 `frontwing_piref.stl`, and the PI_ref 3D-data in piref_data. Its CSV is kept.
+> - **1126 rear-wing variants:** `rw_a15`, `up1`, `bw5`. `rearwing_1126.stl` and `rearwing_1126_legal.stl` stay.
+>
+> **Kept:** UT_frozen, ref_conc2 (the only local copy of the L_1012 front wing), UT_mold, P_cut_base, AD_addons, LES_setup, the RANS_2 macros, and every folder's notes and result CSVs.
+>
+> My first clean-up note named `P_screen/rearwing_conc2w_p2.stl` and the RW_owner up1/bw5 files as the kept copies. Those are gone now too, so I corrected the notes in `Q_screen` and `AD_addons`. Each affected folder's RUN.md says what was removed.
+>
+> Everything is still in the Recycle Bin. Once you empty it, the files are gone for good.
+
+### Work record
+
+- Survey of all runs/ folders (size, file types, RUN.md headings, notes on superseded/not buildable, Q results); SHA256 of all .geo files: no further exact duplicates.
+- Recycle Bin (VisualBasic FileSystem, SendToRecycleBin), 798 MB: E_round/{frontwing_k3.stl,rearwing_conc2w.stl,rw_labels.npy}, P_screen/rearwing_conc2w_p2.stl,
+  V4_test2/{undertray_v4,frontwing_v4}.stl, P1_L7RW_compliant/undertray_p1_l7rw_compliant.stl, W1_fw_centre/frontwing_piref.stl,
+  piref_data/UPSI_CFD_BASE_PI_ref_7RW{00000.geo,.case}, RW_owner/{rw_a15,rearwing_1126_up1,rearwing_1126_bw5}.stl, runs/winscp/, runs/A_adjoint_K3/.
+- Clean-up notes appended to the RUN.md of E_round, P_screen, V4_test2, P1_L7RW_compliant, W1_fw_centre, RW_owner, Q_screen, AD_addons (the last two correct
+  the first round's "kept copy" pointers), NX_1130; STATUS.md section. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-07 ~03:10 CET — question: which LES method? (SST-IDDES)
+
+### Request (verbatim)
+
+> what was the methode we used for les? WHAT WAS IT CALLED?
+
+### Response (verbatim)
+
+> It was **IDDES**: *Improved Delayed Detached-Eddy Simulation*, based on k-ω SST ("SST-IDDES" in STAR-CCM+).
+>
+> Strictly speaking it isn't a pure LES but a hybrid. Near the walls it works like RANS (k-ω SST), and in the separated flow and the wakes it resolves the eddies like an LES.
+>
+> - **Settings:** implicit unsteady, 2nd order in time, hybrid bounded-central convection, with AMR on before the start (`les.java`, `runs/LES_setup/RUN.md`).
+> - **1129_LES_Q0:** the log confirms the "IDDES continuum holds all regions" [V].
+> - **1130_LES_L1012:** same set-up; only the time step (1.2e-4 s) and washout/averaging times were changed. A model switch is not recorded, so IDDES [V for the set-up, the model name in that run's log not rechecked].
+> - **Alternative:** `les.java` also offered **WALE**, a real LES subgrid-scale model (`LES/Model : WALE`, Ashwin's model with 5 % upwind blending). It was not used.
+
+### Work record
+
+- Read `runs/LES_setup/RUN.md` (lines 15, 30, 95, 103–110) and grepped `les.java` model classes (DesModel, WaleSgsModel). Nothing changed; no tests.
+
+## 2026-12-08 — SVN folder republished after an update without commit
+
+### User
+
+> i accedently updated svn without commiting your changes.
+
+### Assistant
+
+> No harm done. After your update, the SVN folder had the **old** `web\image-viewer.js` again (identical to the version before the field-switch change, apart from line endings), and there were no conflict files. I published it again:
+>
+> - only `web\image-viewer.js` changed, and it now matches the repository byte for byte;
+> - everything else in the folder was already up to date.
+>
+> Now commit the folder with TortoiseSVN (right-click → SVN Commit…). You should see exactly one changed file, `web\image-viewer.js`.
+
+### Work record
+
+- `cmp`: SVN `web/image-viewer.js` differed from 23d0749; with CR stripped it equalled 23d0749~1 (old version). No `.mine`/`.rNNN` conflict files.
+- `py tools/make_portable.py --into "D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD"`: 0 new, 1 changed (web\image-viewer.js); `cmp` identical.
+- No code changed; tests not re-run. Not committed to SVN (owner does that).
+
+## 2026-12-08 — SVN commit confirmed
+
+### User
+
+> done, committed in svn
+
+### Assistant
+
+> Good. Teammates get the image-viewer change with their next SVN Update and a restart of HoMo CFD.
+
+### Work record
+
+- Owner committed the SVN folder (web\image-viewer.js, field switch keeps image number and zoomed area). Nothing changed here.
