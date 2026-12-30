@@ -16424,3 +16424,45 @@ Final message:
 - `SYM_parts`: case CB3_RAD in `half_cases.txt`, `half_setup.sh` takes `mesh_rad.java` for names with _RAD and prints force and air speed, checksums refreshed. Not uploaded.
 - `RWP_matrix/package_pic.py`: small scenes are painted from back to front (seconds instead of minutes).
 - No login in this task: the Fritz check announced above wasn't needed, the libraries are on the laptop. The two runs submitted at 17:28 are not checked yet. No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 — Push and SVN update (slices)
+
+**User (verbatim)**
+
+> push it and update svn
+
+**Responses (verbatim, in order)**
+
+> The branch is level with the remote. Checking the diff for anything secret before committing:
+
+> Nothing secret; the one hit is a log line that says "no licence key in the report". I'll commit the slices work and the chat history separately, as in earlier pushes.
+
+> Committed; the chat history stays LF in the repo. Pushing to both branches:
+
+> Both branches are at 30209e1. Now the SVN folder. Checking it for uncommitted changes first:
+
+> No svn command-line tool here, so I can't read its status; TortoiseSVN will show the changes. Publishing:
+
+> The SVN copies match the repo. Logging this and pushing the log as well:
+
+**Final response (verbatim)**
+
+> Pushed, and the SVN folder is updated.
+>
+> **Git:** two commits, now on both `night-2026-10-02` and `master`:
+> - a24c20d: the slices work. That's X/Y/Z planes in `export3D.java`, smooth slices cut at the box, and the slider with Keep and Clear, plus tests and docs.
+> - 30209e1: the chat history.
+>
+> A third commit with this log entry follows.
+>
+> **SVN:** 6 files changed in `D:\SVN\2027\2_Composites\1_Aero\HOMO-CFD`: `README.md`, `starccm\export3D.java`, `starccm\README.md`, and `web\3d-viewer.css`, `.html` and `.js`. I checked that they match the repo. Please commit the folder with TortoiseSVN (right-click > SVN Commit…).
+>
+> Cases exported before 2026-12-28 20:46 have no X/Y/Z slices. They need their 3D export run again to get them.
+>
+> I couldn't see the SVN folder's status because there's no svn command line here. If it had changes of yours that weren't committed, TortoiseSVN will show them in the same commit. `D:\3dv_new.tmp` is still there for you to delete.
+
+**Work record**
+
+- Commits a24c20d (slices: code, tests, docs) and 30209e1 (chat history), pushed to `origin/night-2026-10-02` and `origin/master`, both at 30209e1. A diff scan found no secrets.
+- `py tools/make_portable.py --into "D:/SVN/2027/2_Composites/1_Aero/HOMO-CFD"`: 0 new, 6 changed files. `cmp` shows the SVN copies equal the repo files. SVN not committed (user does that).
+- Tests were last run before this step (115 OK, 249/249); there was no code change since.
