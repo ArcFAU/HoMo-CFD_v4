@@ -6,10 +6,13 @@
 //   area that is zero on some iso-surface faces, which stops STAR-CCM+ with a floating point error),
 // - <sim>_streamlines.case: streamlines from rows of start points 5 cm in front of the car, across
 //   its width and height, with the flow fields (HoMo CFD shows them up to 1 m behind the car),
+// - <sim>_slices.case: planes through the flow with the flow fields, by default every 200 mm across the
+//   car (x, from its nose to 1 m behind it), every 70 mm lengthwise (y, over its width) and every 100 mm
+//   horizontally (z, above the ground = the car's lowest point, up to its top),
 // - fields.txt: every field function of the simulation, to look up names.
 // The car also gets the wall shear stress direction (WallShearStressX/Y/Z) for the viewer's surface
-// flow lines. The three exports run separately, so a problem with the flow parts or the
-// streamlines never costs the car data.
+// flow lines. The exports run separately, so a problem with the flow parts, the streamlines or the
+// slices never costs the car data.
 // postprocessing.java plays it at the end; it can also be played on its own in STAR-CCM+
 // (File > Macro > Play Macro). Written for STAR-CCM+ 2506 (20.04).
 //
@@ -27,12 +30,18 @@
 //   3D-Data/Streamline Rows : 20          rows of start points over the car's height
 //   3D-Data/Streamlines Per Row : 40      start points per row across the car's width (at least 2)
 //   3D-Data/Surface Flow : false          no wall shear stress direction
+//   3D-Data/Slices : false                no slices
+//   3D-Data/Slices X : every 200          positions of the slices across the car (mm), as a spacing or a list
+//                                         such as -1500, -800 (none: no such slices)
+//   3D-Data/Slices Y : every 70           sideways positions of the lengthwise slices (mm), likewise
+//   3D-Data/Slices Z : every 100          heights of the horizontal slices above the ground (mm), likewise
 
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Vector;
@@ -47,6 +56,7 @@ import star.vis.IntegrationDirection;
 import star.vis.IsoMode;
 import star.vis.IsoPart;
 import star.vis.LineSeed;
+import star.vis.PlaneSection;
 import star.vis.SeedMode;
 import star.vis.StreamPart;
 
@@ -71,6 +81,12 @@ public class export3D extends StarMacro {
     // A dense grid; the viewer chooses which of these lines to show.
     private static final int STREAM_ROWS = 20;
     private static final int STREAM_PER_ROW = 40;
+    // Slices (mm): spacing across the car (x), sideways (y) and above the ground (z); at most
+    // SLICE_MAX planes per direction, so a typo such as "every 1" cannot run for hours.
+    private static final String SLICE_X = "every 200";
+    private static final String SLICE_Y = "every 70";
+    private static final String SLICE_Z = "every 100";
+    private static final int SLICE_MAX = 100;
 
     private Simulation simulation;
     // Created by this macro; removed again at the end.
@@ -152,6 +168,21 @@ public class export3D extends StarMacro {
                     simulation.println("export3D: streamlines failed, the other 3D data is complete: " + e);
                 }
             }
+            if (!"false".equalsIgnoreCase(setting("3D-Data/Slices")) && !flowFields.isEmpty()) {
+                try {
+                    ArrayList<Part> slices = slices(regions, surfaces);
+                    if (!slices.isEmpty()) {
+                        export(new File(folder, name + "_slices.case"), new ArrayList<Boundary>(), slices, flowFields);
+                        ArrayList<String> sliceNames = new ArrayList<>();
+                        for (Part slice : slices) {
+                            sliceNames.add(slice.getPresentationName());
+                        }
+                        simulation.println("export3D: slices " + sliceNames + " with " + flowFields.size() + " fields written");
+                    }
+                } catch (Exception e) {
+                    simulation.println("export3D: slices failed, the other 3D data is complete: " + e);
+                }
+            }
         } catch (Exception e) {
             simulation.println("export3D failed, post-processing continues: " + e);
         } finally {
@@ -203,10 +234,7 @@ public class export3D extends StarMacro {
         // Everything in metres: simulations may use mm as their default length unit.
         Units metres = simulation.getUnitsManager().getObject("m");
         double[] lo = new double[3], hi = new double[3];
-        for (int axis = 0; axis < 3; axis++) {
-            lo[axis] = extreme(MinReport.class, position.getComponentFunction(axis), surfaces, metres);
-            hi[axis] = extreme(MaxReport.class, position.getComponentFunction(axis), surfaces, metres);
-        }
+        box(position, surfaces, metres, lo, hi);
         int rows = count("3D-Data/Streamline Rows", STREAM_ROWS);
         int perRow = Math.max(2, count("3D-Data/Streamlines Per Row", STREAM_PER_ROW));
         double x = hi[0] + STREAM_GAP;
@@ -234,6 +262,94 @@ public class export3D extends StarMacro {
         simulation.println(String.format(Locale.ROOT, "export3D: car x %.3f to %.3f, y %.3f to %.3f, z %.3f to %.3f m; %d rows of %d streamlines from x = %.3f m",
                 lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], rows, perRow, x));
         return parts;
+    }
+
+    // Planes through all regions: "Slice X <x> mm" at x, "Slice Y <y> mm" at y and "Slice Z <h> mm" at h
+    // above the car's lowest point (the ground under the tyres). The viewer keeps only the part near the car.
+    private ArrayList<Part> slices(ArrayList<Region> regions, ArrayList<Boundary> surfaces) {
+        ArrayList<Part> parts = new ArrayList<>();
+        FieldFunction position = find("Position");
+        if (position == null || surfaces.isEmpty()) {
+            simulation.println("export3D: no Position field function or no car surfaces, no slices");
+            return parts;
+        }
+        Units metres = simulation.getUnitsManager().getObject("m");
+        double[] lo = new double[3], hi = new double[3];
+        box(position, surfaces, metres, lo, hi);
+        double ground = lo[2];
+        // A spacing gives planes at its multiples: across from the nose to STREAM_WAKE behind the tail (as far
+        // as the streamlines), sideways over the car's width, upwards from one spacing above the ground to its top.
+        for (double x : millimetres("3D-Data/Slices X", SLICE_X, (lo[0] - STREAM_WAKE) * 1000, hi[0] * 1000)) {
+            parts.add(plane(regions, "Slice X " + plain(x) + " mm", 0, x / 1000, metres));
+        }
+        for (double y : millimetres("3D-Data/Slices Y", SLICE_Y, lo[1] * 1000, hi[1] * 1000)) {
+            parts.add(plane(regions, "Slice Y " + plain(y) + " mm", 1, y / 1000, metres));
+        }
+        for (double z : millimetres("3D-Data/Slices Z", SLICE_Z, 0.5, (hi[2] - ground) * 1000)) {
+            parts.add(plane(regions, "Slice Z " + plain(z) + " mm", 2, ground + z / 1000, metres));
+        }
+        simulation.println(String.format(Locale.ROOT, "export3D: ground (lowest point of the car) at z = %.4f m; %d slices", ground, parts.size()));
+        return parts;
+    }
+
+    // The car's bounding box (m) from temporary min/max reports of its surfaces' positions.
+    private void box(FieldFunction position, ArrayList<Boundary> surfaces, Units metres, double[] lo, double[] hi) {
+        for (int axis = 0; axis < 3; axis++) {
+            lo[axis] = extreme(MinReport.class, position.getComponentFunction(axis), surfaces, metres);
+            hi[axis] = extreme(MaxReport.class, position.getComponentFunction(axis), surfaces, metres);
+        }
+    }
+
+    private PlaneSection plane(ArrayList<Region> regions, String name, int axis, double at, Units metres) {
+        double[] normal = new double[3], origin = new double[3];
+        normal[axis] = 1;
+        origin[axis] = at;
+        PlaneSection plane = simulation.getPartManager().createImplicitPart(new ArrayList<Object>(regions),
+                new DoubleVector(normal), new DoubleVector(new double[3]), 0, 1, new DoubleVector(new double[] {0.0}));
+        temporaryParts.add(plane);
+        plane.setPresentationName(name);
+        plane.getOriginCoordinate().setCoordinate(metres, metres, metres, new DoubleVector(origin));
+        return plane;
+    }
+
+    // Millimetres from the Settings file, or the default: "every <n>" = the multiples of n from "from" to
+    // "to" (mm), otherwise a comma-separated list ("none": empty).
+    private ArrayList<Double> millimetres(String key, String fallback, double from, double to) {
+        String value = setting(key);
+        value = (value == null ? fallback : value).trim();
+        ArrayList<Double> values = new ArrayList<>();
+        if (value.toLowerCase(Locale.ROOT).startsWith("every")) {
+            double step;
+            try {
+                step = Double.parseDouble(value.substring(5).trim());
+            } catch (NumberFormatException e) {
+                step = 0;
+            }
+            long first = (long) Math.ceil(from / step - 1e-9), last = (long) Math.floor(to / step + 1e-9);
+            if (!(step > 0) || last - first + 1 > SLICE_MAX) {
+                simulation.println("export3D: " + key + ": " + value + " is not a spacing for at most " + SLICE_MAX + " slices, left out");
+                return values;
+            }
+            for (long k = first; k <= last; k++) {
+                values.add(Math.round(k * step * 1000) / 1000.0);
+            }
+            return values;
+        }
+        for (String item : value.split("[,;\\s]+")) {
+            if (item.isEmpty() || item.equalsIgnoreCase("none")) {
+                continue;
+            }
+            try {
+                values.add(Double.parseDouble(item));
+            } catch (NumberFormatException e) {
+                simulation.println("export3D: " + key + ": " + item + " is not a number, left out");
+            }
+        }
+        return values;
+    }
+
+    private static String plain(double value) {
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
     // Minimum or maximum of a field over the car's surfaces, in the given units, from a temporary report.

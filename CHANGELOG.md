@@ -3,6 +3,25 @@
 User-visible changes, newest first. Detailed reasoning lives in
 `CHAT_HISTORY.md`; decisions in `DECISIONS.md`.
 
+## 2026-12-29
+
+### Changed
+- **3D viewer: smooth slices.** The colours on a slice now blend smoothly instead of showing blocky patches: the points STAR-CCM+ writes twice where the pieces of a plane from different partitions meet are joined, and each cell gets its own value at its centre. The slices end in straight edges at the box around the car instead of a jagged outline. Works on existing 3D data; the viewer needs about 20 % more memory for loaded slices.
+- **3D viewer: several slices of one direction at once.** Each direction's slider in the slice bar now has a **Keep** button: the plane at the slider stays shown while you move on, e.g. for a row of planes behind the car. Kept planes are listed as tags; × on a tag removes that plane, and **Clear** hides all slices and starts the sliders again.
+
+## 2026-12-28
+
+### Changed
+- **3D viewer: slices in all three directions, with a slice bar.** `export3D.java` now writes planes every 200 mm across the car (from its nose to 1 m behind it), every 70 mm lengthwise and every 100 mm upwards (42 planes on a half car, about 100 MB; tested on Fritz). The viewer reads them only when you press **Load slices** (the view stays as it is), then the **Slices** bar has one checkbox and slider per direction: tick a direction and drag (or use the arrow keys) to move its plane, with its position shown. Change the spacing or give positions in the case's Settings (`3D-Data/Slices X`, `Y`, `Z`, e.g. `every 100` or `-1500, -800`). Cases exported with the three planes of 2026-12-27 work the same way. New cases from the Fritz templates `RANS_2`, `RANS_2_2606` and `SCRIPT_RANS` get the new slices from 2026-12-28 20:46.
+
+## 2026-12-27
+
+### Added
+- **3D viewer: slices.** Planes through the flow near the car, coloured by the selected field (e.g. total pressure or velocity), each with its own checkbox. `export3D.java` now writes them (`<sim>_slices.case`): by default 90 and 205 mm above the ground and the centre plane; set them in the case's Settings (`3D-Data/Slices Z`, `3D-Data/Slices Y`). Cases exported before need their 3D export run again to get slices. Tested on Fritz: about 18 MB for the three planes of a half car.
+
+### Changed
+- **3D viewer: Surface flow looks like oil flow.** Dense streaks along the wall shear stress over the field colours (line integral convolution), instead of short dark lines. Works on existing 3D data.
+
 ## 2026-12-06
 
 ### Changed

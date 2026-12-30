@@ -23,6 +23,14 @@
 .part-toggles[hidden] { display: none; }
 .part-toggles label { display: flex; align-items: center; gap: 4px; }
 .part-toggles input { width: auto; }
+/* Slice bar: per direction a checkbox, a slider over its planes and the plane's position. */
+#slice-axes { gap: 18px; flex-wrap: wrap; }
+#slice-axes > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#slice-axes label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+#slice-axes input[type="checkbox"] { width: auto; }
+#slice-axes input[type="range"] { width: 170px; padding: 0; }
+#slice-axes output { min-width: 220px; color: var(--text); }
+#slice-axes .slice-kept { display: flex; flex-wrap: wrap; gap: 4px; }
 #scene:focus { outline: none; }
 /* Orientation widget (axes), bottom left; hidden until a case is shown. */
 #axes { position: absolute; left: 12px; bottom: 12px; width: 110px; height: 110px; border-radius: 50%; background: rgba(12, 18, 25, .55); }

@@ -66,56 +66,67 @@ function readCp(buffer,parts){readValues(buffer,parts,"cp");}
 // Streamlines (bar2 lines) are cut off this far behind the car's tail (m), as export3D.java traces them.
 const WAKE_LENGTH=1;
 const SURFACE_TYPES=new Set(["tria3","quad4","nsided"]);
+// Slices (export3D.java's planes through the whole wind tunnel) are kept only near the car (m): up to the streamlines'
+// end behind it, half a metre in front and to the sides, 30 cm above it. [low corner, high corner]; cells reaching into
+// the box are kept and cut exactly at it when drawn (CROP_GLSL), so the edges are straight.
+function sliceBox(lo,hi){return[[lo[0]-WAKE_LENGTH,lo[1]-.5,lo[2]-.05],[hi[0]+.5,hi[1]+.5,hi[2]+.3]];}
+// STAR-CCM+ writes a slice in pieces (one per partition of the run) that have the points along their seams twice.
+// Points within a micrometre are joined (in b.conn), else the colours could not blend across the seams. A slice is
+// flat, so its two widest axes locate a point; the key (2 x 26 bits) stays an exact number up to 67 m per axis.
+function weldPoints(p){const pt=p.points,n=pt.length/3;if(!n)return;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<pt.length;i++){const a=i%3;if(pt[i]<lo[a])lo[a]=pt[i];if(pt[i]>hi[a])hi[a]=pt[i];}
+  const span=hi.map((x,a)=>x-lo[a]),flat=span.indexOf(Math.min(...span)),[u,v]=[0,1,2].filter(a=>a!==flat),step=Math.max(1e-6,span[u]/2**26,span[v]/2**26);
+  const first=new Map(),canon=new Uint32Array(n);for(let i=0;i<n;i++){const key=Math.round((pt[3*i+u]-lo[u])/step)*2**26+Math.round((pt[3*i+v]-lo[v])/step);let c=first.get(key);if(c===undefined){first.set(key,i);c=i;}canon[i]=c;}
+  for(const b of p.blocks)for(let k=0;k<b.conn.length;k++)if(b.conn[k]<n)b.conn[k]=canon[b.conn[k]];}
+// Slice cells are drawn as a fan around an added centre point holding the cell's own value; the corners get the
+// mean of their cells. Big far-field cells then shade smoothly instead of showing their polygons.
 // The geometry of all parts as one mesh (built once per folder); meshValues adds the selected field's values.
-function toMesh(parts){let base=0,triangles=0,segments=0,carRear=Infinity;const offsets=[],ranges=[],lineRanges=[];
+function toMesh(parts){let base=0,extra=0,triangles=0,segments=0;const carLo=[Infinity,Infinity,Infinity],carHi=[-Infinity,-Infinity,-Infinity];const offsets=[],ranges=[],lineRanges=[];
   for(const p of parts){offsets.push(base);base+=p.points.length/3;const kind=flowPart(p.name);
-    for(const b of p.blocks){if(b.type==="tria3")triangles+=b.count;else if(b.type==="quad4")triangles+=2*b.count;else if(b.type==="nsided")for(const size of b.sizes)triangles+=Math.max(0,size-2);else if(b.type==="bar2")segments+=b.count;}
-    if(!kind&&p.blocks.some(b=>SURFACE_TYPES.has(b.type)))for(let i=0;i<p.points.length;i+=3)carRear=Math.min(carRear,p.points[i]);}
-  if(!triangles)throw Error("No tria3, quad4, or nsided surface cells with scalar values were found.");const allPos=new Float32Array(base*3),used=new Uint8Array(base),surface=new Uint8Array(base),ix=new Uint32Array(triangles*3),lix=new Uint32Array(segments*2),lineOf=new Int32Array(segments);let cursor=0,lineCursor=0;
+    // Slice cells: one triangle per edge and a centre point each (sliceCell); other cells: a fan of width - 2.
+    const slice=kind?.key==="slices";for(const b of p.blocks){if(b.type==="bar2"){segments+=b.count;continue;}if(!SURFACE_TYPES.has(b.type))continue;if(slice)extra+=b.count;
+      if(b.type==="nsided")for(const size of b.sizes)triangles+=slice?size:Math.max(0,size-2);else triangles+=(slice?b.width:b.width-2)*b.count;}
+    if(!kind&&p.blocks.some(b=>SURFACE_TYPES.has(b.type)))for(let i=0;i<p.points.length;i++){const a=i%3;carLo[a]=Math.min(carLo[a],p.points[i]);carHi[a]=Math.max(carHi[a],p.points[i]);}}
+  const carRear=carLo[0],crop=sliceBox(carLo,carHi),[cLo,cHi]=crop,total=base+extra;let mid=base;
+  if(!triangles)throw Error("No tria3, quad4, or nsided surface cells with scalar values were found.");const allPos=new Float32Array(total*3),used=new Uint8Array(total),surface=new Uint8Array(total),ix=new Uint32Array(triangles*3),lix=new Uint32Array(segments*2),lineOf=new Int32Array(segments);let cursor=0,lineCursor=0;
   const clipX=Number.isFinite(carRear)?carRear-WAKE_LENGTH:-Infinity;
-  for(let k=0;k<parts.length;k++){const p=parts[k],off=offsets[k],count=p.points.length/3,first=cursor,lineFirst=lineCursor;allPos.set(p.points,off*3);
-    for(const b of p.blocks){if(!SURFACE_TYPES.has(b.type))continue;let cellAt=0;for(let c=0;c<b.count;c++){const width=b.type==="nsided"?b.sizes[c]:b.width,at=cellAt;
-      const a=off+b.conn[at];if(width>=3){for(let q=1;q<width-1;q++){const bb=off+b.conn[at+q],cc=off+b.conn[at+q+1];if(a<off||bb<off||cc<off||a>=off+count||bb>=off+count||cc>=off+count)continue;ix[cursor++]=a;ix[cursor++]=bb;ix[cursor++]=cc;used[a]=used[bb]=used[cc]=surface[a]=surface[bb]=surface[cc]=1;}}
-      cellAt+=width;}}
+  // A slice cell reaching into the crop box: its centre point (after the parts' points, b.mid[c]) and a triangle per edge.
+  const sliceCell=(b,c,at,width,off,count)=>{let sx=0,sy=0,sz=0,lx=Infinity,ly=Infinity,lz=Infinity,hx=-Infinity,hy=-Infinity,hz=-Infinity;
+    for(let q=0;q<width;q++){const g=b.conn[at+q];if(g>=count)return;const s=3*(off+g),x=allPos[s],y=allPos[s+1],z=allPos[s+2];sx+=x;sy+=y;sz+=z;if(x<lx)lx=x;if(x>hx)hx=x;if(y<ly)ly=y;if(y>hy)hy=y;if(z<lz)lz=z;if(z>hz)hz=z;}
+    if(hx<cLo[0]||lx>cHi[0]||hy<cLo[1]||ly>cHi[1]||hz<cLo[2]||lz>cHi[2])return;
+    const m=mid++;allPos[3*m]=sx/width;allPos[3*m+1]=sy/width;allPos[3*m+2]=sz/width;used[m]=1;b.mid[c]=m;
+    for(let q=0;q<width;q++){const a=off+b.conn[at+q],e=off+b.conn[at+(q+1)%width];ix[cursor++]=a;ix[cursor++]=e;ix[cursor++]=m;used[a]=used[e]=1;}};
+  for(let k=0;k<parts.length;k++){const p=parts[k],off=offsets[k],count=p.points.length/3,first=cursor,lineFirst=lineCursor,slice=flowPart(p.name)?.key==="slices";allPos.set(p.points,off*3);if(slice)weldPoints(p);
+    for(const b of p.blocks){if(!SURFACE_TYPES.has(b.type))continue;if(slice)b.mid=new Int32Array(b.count).fill(-1);let cellAt=0;for(let c=0;c<b.count;c++){const width=b.type==="nsided"?b.sizes[c]:b.width,at=cellAt;cellAt+=width;
+      if(slice){if(width>=3)sliceCell(b,c,at,width,off,count);continue;}
+      const a=off+b.conn[at];if(width>=3){for(let q=1;q<width-1;q++){const bb=off+b.conn[at+q],cc=off+b.conn[at+q+1];if(a<off||bb<off||cc<off||a>=off+count||bb>=off+count||cc>=off+count)continue;ix[cursor++]=a;ix[cursor++]=bb;ix[cursor++]=cc;used[a]=used[bb]=used[cc]=surface[a]=surface[bb]=surface[cc]=1;}}}}
     // Line segments, without those reaching further back than clipX.
     for(const b of p.blocks){if(b.type!=="bar2")continue;for(let c=0;c<b.count;c++){const a=off+b.conn[2*c],e=off+b.conn[2*c+1];if(a<off||e<off||a>=off+count||e>=off+count||allPos[3*a]<clipX||allPos[3*e]<clipX)continue;
       lineOf[lineCursor/2]=b.line?b.line[c]:-1;lix[lineCursor++]=a;lix[lineCursor++]=e;used[a]=used[e]=1;}}
-    ranges.push({name:p.name,start:first,count:cursor-first});lineRanges.push({name:p.name,start:lineFirst,count:lineCursor-lineFirst});
+    ranges.push({name:p.name,start:first,count:cursor-first,slice});lineRanges.push({name:p.name,start:lineFirst,count:lineCursor-lineFirst});
   }
   // The view is fitted to the surfaces; streamlines reach beyond them.
-  const remap=new Int32Array(base);remap.fill(-1);let usedCount=0;for(let n=0;n<base;n++)if(used[n])remap[n]=usedCount++;
+  const remap=new Int32Array(total);remap.fill(-1);let usedCount=0;for(let n=0;n<total;n++)if(used[n])remap[n]=usedCount++;
   // Hot loops (millions of points and triangles): plain numbers, no arrays or Math calls per item.
   const pos=new Float32Array(usedCount*3);let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
-  for(let n=0;n<base;n++){const target=remap[n];if(target<0)continue;const at=target*3,src=n*3,x=allPos[src],y=allPos[src+1],z=allPos[src+2];pos[at]=x;pos[at+1]=y;pos[at+2]=z;
+  for(let n=0;n<total;n++){const target=remap[n];if(target<0)continue;const at=target*3,src=n*3,x=allPos[src],y=allPos[src+1],z=allPos[src+2];pos[at]=x;pos[at+1]=y;pos[at+2]=z;
     if(surface[n]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}}
   const lo=[x0,y0,z0],hi=[x1,y1,z1];
   for(let i=0;i<cursor;i++)ix[i]=remap[ix[i]];for(let i=0;i<lineCursor;i++)lix[i]=remap[lix[i]];
   const center=lo.map((x,a)=>(x+hi[a])/2),[cx,cy,cz]=center;let far=0;for(let n=0;n<base;n++)if(surface[n]){const dx=allPos[3*n]-cx,dy=allPos[3*n+1]-cy,dz=allPos[3*n+2]-cz,d=dx*dx+dy*dy+dz*dz;if(d>far)far=d;}const radius=Math.sqrt(far);
   const normal=new Float32Array(pos.length);for(let t=0;t<cursor;t+=3){const a=3*ix[t],b=3*ix[t+1],c=3*ix[t+2];const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     normal[a]+=nx;normal[a+1]+=ny;normal[a+2]+=nz;normal[b]+=nx;normal[b+1]+=ny;normal[b+2]+=nz;normal[c]+=nx;normal[c+1]+=ny;normal[c+2]+=nz;}
-  const mesh={pos,normal,ix:ix.subarray(0,cursor),lineIx:lix.subarray(0,lineCursor),lineOf:lineOf.subarray(0,lineCursor/2),ranges,lineRanges,center,radius,lo,hi,offsets,remap,clipX};return Object.assign(mesh,meshValues(parts,mesh));
+  const mesh={pos,normal,ix:ix.subarray(0,cursor),lineIx:lix.subarray(0,lineCursor),lineOf:lineOf.subarray(0,lineCursor/2),ranges,lineRanges,center,radius,lo,hi,offsets,remap,clipX,crop};return Object.assign(mesh,meshValues(parts,mesh));
 }
 // The field values (b.cp) at the mesh's points: each point gets the mean of its cells' (and kept line segments')
 // values. min/max: over the car's and flow parts' surface cells. Switching fields only redoes this.
-function meshValues(parts,mesh){const {offsets,remap,clipX,pos}=mesh,n=pos.length/3,sum=new Float64Array(n),ncp=new Uint32Array(n);let min=Infinity,max=-Infinity;
+function meshValues(parts,mesh,key="cp"){const {offsets,remap,clipX,pos}=mesh,n=pos.length/3,sum=new Float64Array(n),ncp=new Uint32Array(n);let min=Infinity,max=-Infinity;
   for(let k=0;k<parts.length;k++){const p=parts[k],off=offsets[k],end=off+p.points.length/3,counted=!flowPart(p.name)?.diagnostic;
-    for(const b of p.blocks){if(!SURFACE_TYPES.has(b.type))continue;let at=0;for(let c=0;c<b.count;c++){const width=b.type==="nsided"?b.sizes[c]:b.width,value=b.cp[c];
-      if(Number.isFinite(value)){if(counted){if(value<min)min=value;if(value>max)max=value;}for(let q=0;q<width;q++){const g=off+b.conn[at+q];if(g>=off&&g<end){const t=remap[g];if(t>=0){sum[t]+=value;ncp[t]++;}}}}at+=width;}}
-    for(const b of p.blocks){if(b.type!=="bar2")continue;for(let c=0;c<b.count;c++){const value=b.cp[c];if(!Number.isFinite(value))continue;const a=off+b.conn[2*c],e=off+b.conn[2*c+1];if(a<off||e<off||a>=end||e>=end)continue;
+    for(const b of p.blocks){if(!SURFACE_TYPES.has(b.type)||!b[key])continue;let at=0;for(let c=0;c<b.count;c++){const width=b.type==="nsided"?b.sizes[c]:b.width,value=b[key][c];
+      if(Number.isFinite(value)){if(counted){if(value<min)min=value;if(value>max)max=value;}for(let q=0;q<width;q++){const g=off+b.conn[at+q];if(g>=off&&g<end){const t=remap[g];if(t>=0){sum[t]+=value;ncp[t]++;}}}if(b.mid&&b.mid[c]>=0){const t=remap[b.mid[c]];sum[t]+=value;ncp[t]++;}}at+=width;}}
+    for(const b of p.blocks){if(b.type!=="bar2"||!b[key])continue;for(let c=0;c<b.count;c++){const value=b[key][c];if(!Number.isFinite(value))continue;const a=off+b.conn[2*c],e=off+b.conn[2*c+1];if(a<off||e<off||a>=end||e>=end)continue;
       const ra=remap[a],re=remap[e];if(ra<0||re<0||pos[3*ra]<clipX||pos[3*re]<clipX)continue;sum[ra]+=value;ncp[ra]++;sum[re]+=value;ncp[re]++;}}}
   const cp=new Float32Array(n);for(let i=0;i<n;i++)cp[i]=ncp[i]?sum[i]/ncp[i]:NaN;return{cp,min,max};}
-// Surface flow (like oil flow): one short line per grid cell of the given spacing, through the centre of a car
-// surface cell along its wall shear stress (the part along the surface); light upstream end, dark downstream end.
-function surfaceStreaks(parts,spacing){const seen=new Set(),pos=[],alpha=[],half=.6*spacing,grid=131072,shift=65536;
-  for(const p of parts){if(flowPart(p.name))continue;const pt=p.points;
-    for(const b of p.blocks){if(!b.s0||!SURFACE_TYPES.has(b.type))continue;let at=0;
-      for(let c=0;c<b.count;c++){const width=b.type==="nsided"?b.sizes[c]:b.width,first=at;at+=width;const sx=b.s0[c],sy=b.s1[c],sz=b.s2[c];if(!Number.isFinite(sx+sy+sz))continue;
-        let cx=0,cy=0,cz=0,nx=0,ny=0,nz=0;for(let q=0;q<width;q++){const i=3*b.conn[first+q],j=3*b.conn[first+(q+1)%width];cx+=pt[i];cy+=pt[i+1];cz+=pt[i+2];nx+=(pt[i+1]-pt[j+1])*(pt[i+2]+pt[j+2]);ny+=(pt[i+2]-pt[j+2])*(pt[i]+pt[j]);nz+=(pt[i]-pt[j])*(pt[i+1]+pt[j+1]);}
-        cx/=width;cy/=width;cz/=width;const nl=Math.hypot(nx,ny,nz);if(!Number.isFinite(cx+cy+cz)||!nl)continue;
-        const key=(Math.floor(cx/spacing)+shift)+(Math.floor(cy/spacing)+shift)*grid+(Math.floor(cz/spacing)+shift)*grid*grid;if(seen.has(key))continue;
-        nx/=nl;ny/=nl;nz/=nl;const d=sx*nx+sy*ny+sz*nz,tx=sx-d*nx,ty=sy-d*ny,tz=sz-d*nz,tl=Math.hypot(tx,ty,tz);if(!tl)continue;
-        seen.add(key);const k=half/tl;pos.push(cx-tx*k,cy-ty*k,cz-tz*k,cx+tx*k,cy+ty*k,cz+tz*k);alpha.push(.12,.95);}}}
-  return{pos:new Float32Array(pos),alpha:new Float32Array(alpha)};}
 // The start grid of the streamlines. STAR-CCM+ writes each line in pieces (one part per row of start points);
 // pieces sharing a point are joined, and each line's most upstream point is its start. A piece that begins just
 // behind a gap joins the line with the nearest point. Rows are numbered by height, columns across the width.
@@ -162,6 +173,11 @@ function paletteTable(name=palette){const points=PALETTES[name].points,rgb=hex=>
     for(let j=0;j<3;j++)table[4*i+j]=Math.round(a[j]+(b[j]-a[j])*f);table[4*i+3]=255;}return table;}
 function uploadPalette(){if(!gl)return;paletteTexture??=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,paletteTable());
   for(const [key,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,key,value);}
+// Slices are cut at the crop box (model.crop) here; crop is off (false) unless drawRanges turns it on for a slice.
+const CROP_GLSL=`uniform bool crop;uniform vec3 cropLo,cropHi;bool cropped(vec3 p){return crop&&(any(lessThan(p,cropLo))||any(greaterThan(p,cropHi)));}`;
+// Draws the shown parts with a program that has CROP_GLSL; each(index) runs before a part is drawn.
+function drawRanges(program,each){const u=n=>gl.getUniformLocation(program,n);gl.uniform3fv(u("cropLo"),model.crop[0]);gl.uniform3fv(u("cropHi"),model.crop[1]);
+  model.ranges.forEach((range,index)=>{if(!range.count||hiddenParts.has(range.name))return;gl.uniform1i(u("crop"),range.slice?1:0);each?.(index);gl.drawElements(gl.TRIANGLES,range.count,gl.UNSIGNED_INT,range.start*4);});}
 const PALETTE_GLSL=`uniform sampler2D paletteTable;vec3 pal(float t){return texture(paletteTable,vec2(clamp(t,0.,1.)*(255./256.)+.5/256.,.5)).rgb;}`;
 // Lines (streamlines, bar2 edges) as strips of two triangles facing the screen, `width` pixels wide, one instance per
 // segment with both end points and their values (x, y, z, value): WebGL draws plain lines only 1 pixel wide.
@@ -177,30 +193,60 @@ function makeProgram(vs,fs){const compile=(type,source)=>{const s=gl.createShade
 function setCamera(program,w,h,view){const u=n=>gl.getUniformLocation(program,n);gl.uniform2f(u("size"),w,h);gl.uniform3fv(u("center"),model.center);gl.uniform1f(u("radius"),model.radius);gl.uniform1f(u("zoom"),zoom);gl.uniform3fv(u("right"),view.right);gl.uniform3fv(u("up"),view.up);gl.uniform3fv(u("back"),view.back);gl.uniform2f(u("pan"),panX,panY);}
 function makeRenderer(data){if(!gl)throw Error("WebGL2 is unavailable in this browser.");
  if(renderer){gl.bindBuffer(gl.ARRAY_BUFFER,renderer.cpBuffer);gl.bufferData(gl.ARRAY_BUFFER,data.cp,gl.STATIC_DRAW);renderer.data=data;model=data;draw();return;}
- const vs=`#version 300 es\nin vec3 p;in vec3 n;in float val;${CAMERA_GLSL}uniform float shading;out float cp;out float light;void main(){gl_Position=project(p);cp=val;light=mix(1.,.55+.45*abs(dot(normalize(n+vec3(1e-9)),back)),shading);}`;
- const fs=`#version 300 es\nprecision highp float;in float cp;in float light;uniform float lo,hi;out vec4 color;${PALETTE_GLSL}void main(){if(isnan(cp)||cp!=cp){color=vec4(vec3(.45)*light,1.);return;}color=vec4(pal((cp-lo)/max(hi-lo,.00001))*light,1.);}`;
+ const vs=`#version 300 es\nin vec3 p;in vec3 n;in float val;${CAMERA_GLSL}uniform float shading;out float cp;out float light;out vec3 world;void main(){gl_Position=project(p);world=p;cp=val;light=mix(1.,.55+.45*abs(dot(normalize(n+vec3(1e-9)),back)),shading);}`;
+ const fs=`#version 300 es\nprecision highp float;in float cp;in float light;in vec3 world;uniform float lo,hi;out vec4 color;${PALETTE_GLSL}${CROP_GLSL}void main(){if(cropped(world))discard;if(isnan(cp)||cp!=cp){color=vec4(vec3(.45)*light,1.);return;}color=vec4(pal((cp-lo)/max(hi-lo,.00001))*light,1.);}`;
  const program=makeProgram(vs,fs);
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);let cpBuffer,positionBuffer,normalBuffer;for(const [name,array,n] of [["p",data.pos,3],["n",data.normal,3],["val",data.cp,1]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);if(name==="val")cpBuffer=b;else if(name==="n")normalBuffer=b;else positionBuffer=b;const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0);}const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.ix,gl.STATIC_DRAW);gl.bindVertexArray(null);renderer={program,vao,ib,lines:makeLineRenderer(),cpBuffer,positionBuffer,normalBuffer,data};model=data;setView(DEFAULT_VIEW,false);document.querySelector("#view-control").hidden=false;document.querySelector("#axes").hidden=false;document.querySelector("#auto-range").disabled=false;document.querySelector("#reset-view").disabled=false;document.querySelector("#save-image").disabled=false;document.querySelector("#legend").hidden=false;message.hidden=true;draw();}
 function draw(){if(!renderer)return;const d=Math.min(devicePixelRatio||1,2),w=Math.max(1,canvas.clientWidth*d),h=Math.max(1,canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(...(sky?[0,0,0,0]:[.055,.07,.09,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(renderer.program);gl.bindVertexArray(renderer.vao);const u=n=>gl.getUniformLocation(renderer.program,n),data=model,view=viewBasis();setCamera(renderer.program,w,h,view);gl.uniform1f(u("shading"),shading?1:0);const [lo,hi]=colorLimits();gl.uniform1f(u("lo"),lo);gl.uniform1f(u("hi"),hi);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);
   // Surfaces sit a little behind the lines drawn on them (streamlines, surface flow).
-  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,renderer.ib);for(const range of data.ranges)if(range.count&&!hiddenParts.has(range.name))gl.drawElements(gl.TRIANGLES,range.count,gl.UNSIGNED_INT,range.start*4);gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,renderer.ib);drawRanges(renderer.program);gl.disable(gl.POLYGON_OFFSET_FILL);
+  if(surfaceFlow&&surfaceFlowOn)drawSurfaceFlow(w,h,view);
   // Lines keep their width in screen (CSS) pixels on any display.
   const lines=renderer.lines,lu=n=>gl.getUniformLocation(lines.program,n);gl.useProgram(lines.program);gl.bindVertexArray(lines.vao);setCamera(lines.program,w,h,view);gl.uniform1f(lu("lo"),lo);gl.uniform1f(lu("hi"),hi);gl.uniform1f(lu("width"),lineWidth*w/Math.max(1,canvas.clientWidth));gl.bindBuffer(gl.ARRAY_BUFFER,lines.segments);
   for(const range of renderer.lineRanges??[])if(range.count&&!hiddenParts.has(range.name)){const offset=range.start/2*32;gl.vertexAttribPointer(lines.a,4,gl.FLOAT,false,32,offset);gl.vertexAttribPointer(lines.b,4,gl.FLOAT,false,32,offset+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,range.count/2);}
-  if(surfaceFlow&&surfaceFlowOn){gl.useProgram(surfaceFlow.program);gl.bindVertexArray(surfaceFlow.vao);setCamera(surfaceFlow.program,w,h,view);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.LINES,0,surfaceFlow.count);gl.depthMask(true);gl.disable(gl.BLEND);}
   gl.bindVertexArray(null);drawAxes(view);}
-// Surface flow lines: wall shear stress components from the car case, read when the checkbox is first ticked.
+// Surface flow (like oil flow): line integral convolution on the screen. The surfaces are drawn once more into a
+// texture holding the wall shear stress direction (its part along the surface, as seen on screen) and a noise value
+// fixed to the surface; each pixel then averages the noise along that direction, 20 pixels up- and downstream,
+// which leaves streaks along the flow. They brighten and darken the field colours already drawn.
+// The wall shear stress components come from the car case, read when the checkbox is first ticked.
 const SHEAR_FIELDS=["WallShearStressX","WallShearStressY","WallShearStressZ"];
-const SURFACE_FLOW={key:"surface-flow",label:"Surface flow",title:"Wall shear stress direction, like oil flow: short lines along the surface, dark at the downstream end"};
+const SURFACE_FLOW={key:"surface-flow",label:"Surface flow",title:"Wall shear stress direction, like oil flow: streaks along the surface over the field colours"};
 let surfaceFlow=null,surfaceFlowOn=false;
+const FLOW_DIRECTION_FS=`#version 300 es
+precision highp float;in vec3 world,normal,shear;uniform vec3 right,up;uniform float cell;out vec4 color;${CROP_GLSL}
+void main(){if(cropped(world))discard;vec3 n=normalize(normal+vec3(1e-9)),t=shear-dot(shear,n)*n;vec2 d=vec2(dot(t,right),dot(t,up));float l=length(d);
+  uvec3 c=uvec3(ivec3(floor(world/cell)));uint h=c.x*73856093u^c.y*19349663u^c.z*83492791u;h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;
+  color=l>0.?vec4(d/l*.5+.5,float(h&255u)/255.,1.):vec4(0.);}`;
+const LIC_FS=`#version 300 es
+precision highp float;uniform sampler2D flow;out vec4 color;
+void main(){vec4 f=texelFetch(flow,ivec2(gl_FragCoord.xy),0);if(f.a<.5){color=vec4(.5);return;}float sum=f.b,n=1.;
+  for(int side=-1;side<=1;side+=2){vec2 q=gl_FragCoord.xy;vec4 g=f;for(int i=0;i<20;i++){q+=float(side)*(g.rg*2.-1.);g=texelFetch(flow,ivec2(q),0);if(g.a<.5)break;sum+=g.b;n+=1.;}}
+  // The mean of n noise values spreads as 1/sqrt(n): stretched back to full contrast.
+  float v=clamp((sum/n-.5)*sqrt(n)*.9+.5,0.,1.);color=vec4(vec3(.5*(.45+1.1*v)),.5);}`;
 async function showSurfaceFlow(on){surfaceFlowOn=on;
   if(on&&!surfaceFlow&&renderer){message.hidden=false;message.textContent="Reading the wall shear stress…";await new Promise(requestAnimationFrame);
     for(const [axis,name] of SHEAR_FIELDS.entries())for(const set of caseSets)if(set.files.has(name))readValues(await readDataFile(set.files.get(name)),set.parts,`s${axis}`);
-    if(!renderer||surfaceFlow)return;const streaks=surfaceStreaks(geometryParts,model.radius/150);
-    const program=makeProgram(`#version 300 es\nin vec3 p;in float a;${CAMERA_GLSL}out float fade;void main(){gl_Position=project(p);fade=a;}`,`#version 300 es\nprecision highp float;in float fade;out vec4 color;void main(){color=vec4(.02,.03,.04,fade);}`);
-    const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buffers=[];for(const [name,array,n] of [["p",streaks.pos,3],["a",streaks.alpha,1]]){const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);
-    surfaceFlow={program,vao,buffers,count:streaks.alpha.length};message.hidden=true;}
+    if(!renderer||surfaceFlow)return;
+    // Per point (the mean of its cells); none (0) on flow parts and slices, which keeps them free of streaks.
+    const shear=new Float32Array(model.pos.length);for(let axis=0;axis<3;axis++){const {cp}=meshValues(geometryParts,model,`s${axis}`);for(let i=0;i<cp.length;i++)shear[3*i+axis]=Number.isFinite(cp[i])?cp[i]:0;}
+    const field=makeProgram(`#version 300 es\nin vec3 p;in vec3 n;in vec3 s;${CAMERA_GLSL}out vec3 world,normal,shear;void main(){gl_Position=project(p);world=p;normal=n;shear=s;}`,FLOW_DIRECTION_FS);
+    const lic=makeProgram(`#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}`,LIC_FS);
+    const vao=gl.createVertexArray(),shearBuffer=gl.createBuffer();gl.bindVertexArray(vao);
+    for(const [name,buffer,array] of [["p",renderer.positionBuffer],["n",renderer.normalBuffer],["s",shearBuffer,shear]]){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);if(array)gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);const loc=gl.getAttribLocation(field,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,renderer.ib);gl.bindVertexArray(null);
+    surfaceFlow={field,lic,vao,shearBuffer,texture:gl.createTexture(),depth:gl.createRenderbuffer(),fbo:gl.createFramebuffer(),w:0,h:0};message.hidden=true;}
   draw();}
+function drawSurfaceFlow(w,h,view){const f=surfaceFlow;
+  if(f.w!==w||f.h!==h){f.w=w;f.h=h;gl.bindTexture(gl.TEXTURE_2D,f.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,f.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,f.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,f.texture,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,f.depth);}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f.fbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(f.field);gl.bindVertexArray(f.vao);setCamera(f.field,w,h,view);
+  // Noise cells of one to two pixels (metres per pixel, rounded up to a power of two so they hold still while turning).
+  gl.uniform1f(gl.getUniformLocation(f.field,"cell"),2**Math.ceil(Math.log2(2*model.radius/(zoom*h))));
+  drawRanges(f.field);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(f.lic);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,f.texture);gl.uniform1i(gl.getUniformLocation(f.lic,"flow"),1);gl.activeTexture(gl.TEXTURE0);
+  // colour × 2 × LIC value (0.5 leaves it as it is); alpha unchanged.
+  gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_COLOR,gl.SRC_COLOR,gl.ZERO,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);}
 // Which streamlines are shown: every Nth row and column of the start grid, with start points inside a height and
 // width range (m; an empty box means no limit). Remembered for the next folder.
 const STREAM_KEY="homo-cfd-3d-streamlines-v1",STREAM_INPUTS={every:"#stream-every",z0:"#stream-z-min",z1:"#stream-z-max",y0:"#stream-y-min",y1:"#stream-y-max"};
@@ -223,7 +269,7 @@ function showStreamlineControls(){const bar=document.querySelector("#streamline-
 // A 3D-data folder can hold several EnSight cases (export3D.java writes the car and, separately, the
 // flow parts); they are shown as one model. caseSets: [{parts, files: Map(field name -> file)}].
 let selectedDirectory=null,geometryParts=null,caseVariables=[],caseSets=[];
-function disposeRenderer(){disposePicker();probeBox.hidden=true;coefficientBox.hidden=true;if(surfaceFlow){for(const b of surfaceFlow.buffers)gl.deleteBuffer(b);gl.deleteVertexArray(surfaceFlow.vao);gl.deleteProgram(surfaceFlow.program);}surfaceFlow=null;surfaceFlowOn=false;if(!renderer)return;gl.deleteBuffer(renderer.ib);gl.deleteBuffer(renderer.lines.corners);gl.deleteBuffer(renderer.lines.segments);gl.deleteVertexArray(renderer.lines.vao);gl.deleteProgram(renderer.lines.program);gl.deleteBuffer(renderer.cpBuffer);gl.deleteBuffer(renderer.positionBuffer);gl.deleteBuffer(renderer.normalBuffer);gl.deleteVertexArray(renderer.vao);gl.deleteProgram(renderer.program);renderer=null;model=null;document.querySelector("#view-control").hidden=true;document.querySelector("#axes").hidden=true;document.querySelector("#auto-range").disabled=true;document.querySelector("#reset-view").disabled=true;document.querySelector("#save-image").disabled=true;document.querySelector("#legend").hidden=true;}
+function disposeRenderer(){disposePicker();probeBox.hidden=true;coefficientBox.hidden=true;if(surfaceFlow){const f=surfaceFlow;gl.deleteBuffer(f.shearBuffer);gl.deleteVertexArray(f.vao);gl.deleteProgram(f.field);gl.deleteProgram(f.lic);gl.deleteTexture(f.texture);gl.deleteRenderbuffer(f.depth);gl.deleteFramebuffer(f.fbo);}surfaceFlow=null;surfaceFlowOn=false;if(!renderer)return;gl.deleteBuffer(renderer.ib);gl.deleteBuffer(renderer.lines.corners);gl.deleteBuffer(renderer.lines.segments);gl.deleteVertexArray(renderer.lines.vao);gl.deleteProgram(renderer.lines.program);gl.deleteBuffer(renderer.cpBuffer);gl.deleteBuffer(renderer.positionBuffer);gl.deleteBuffer(renderer.normalBuffer);gl.deleteVertexArray(renderer.vao);gl.deleteProgram(renderer.program);renderer=null;model=null;document.querySelector("#view-control").hidden=true;document.querySelector("#axes").hidden=true;document.querySelector("#auto-range").disabled=true;document.querySelector("#reset-view").disabled=true;document.querySelector("#save-image").disabled=true;document.querySelector("#legend").hidden=true;}
 let fieldRequest=0;
 // The simulation's name for the window title: the folder above 3D-data when known (opened from the results tree).
 const caseName=()=>selectedDirectory?.path?.split("/").filter(Boolean).slice(-2,-1)[0]||selectedDirectory?.name||"3D-data";
@@ -247,16 +293,18 @@ function moveCamera(az,el,toZoom,toPanX,toPanY,animate=true){cancelAnimationFram
     animation=t<1?requestAnimationFrame(step):0;};
   step(start);}
 function applyViewPreset(name){const view=viewPresets[name];if(!view)return;yaw=view.yaw;pitch=view.pitch;roll=view.roll;zoom=1.45;panX=panY=0;draw();}
-// Parts that are not the car, all hidden at first: shown with one checkbox per kind (export3D.java writes ten "Streamlines n" parts).
+// Parts that are not the car, all hidden at first: shown with one checkbox per kind (export3D.java writes ten "Streamlines n" parts),
+// except slices, which have a bar of their own.
 const FLOW_PARTS=[{key:"vortices",test:/^(lambda2|vortices)$/i,label:"Vortices (λ2)",title:"Vortex cores: iso-surface of neg(Lambda2), coloured by the selected field",on:false},
   {key:"streamlines",test:/^streamlines?( \d+)?$/i,label:"Streamlines",title:`Streamlines from 5 cm in front of the car to ${WAKE_LENGTH} m behind it, coloured by the selected field`,on:false},
+  {key:"slices",test:/^slice\b/i,label:"Slices",on:false,own:true},  // own bar: showSliceControls
   {key:"bad-cells",test:/^bad[ _]?cells$/i,label:"Bad cells",title:"Iso-surface around cells the mesh check marks as bad",on:false,diagnostic:true}];
 const flowPart=name=>FLOW_PARTS.find(f=>f.test.test(String(name).trim()));
 let hiddenParts=new Set(),currentField=null;
 function partToggle(kind,on,change){const label=document.createElement("label");label.title=kind.title;const input=Object.assign(document.createElement("input"),{type:"checkbox",checked:on});input.dataset.kind=kind.key;
   input.addEventListener("change",()=>change(input.checked));label.append(input,` ${kind.label}`);return label;}
 function showPartToggles(parts,withSurfaceFlow){const box=document.querySelector("#part-toggles");box.replaceChildren();hiddenParts=new Set();
-  for(const kind of FLOW_PARTS){const names=parts.filter(p=>p.points.length&&flowPart(p.name)===kind).map(p=>p.name);if(!names.length)continue;if(!kind.on)for(const name of names)hiddenParts.add(name);
+  for(const kind of FLOW_PARTS){const names=parts.filter(p=>p.points.length&&flowPart(p.name)===kind).map(p=>p.name);if(!names.length)continue;if(!kind.on)for(const name of names)hiddenParts.add(name);if(kind.own)continue;
     box.append(partToggle(kind,kind.on,checked=>{for(const name of names)if(checked)hiddenParts.delete(name);else hiddenParts.add(name);draw();}));}
   if(withSurfaceFlow)box.append(partToggle(SURFACE_FLOW,false,checked=>showSurfaceFlow(checked).catch(showViewerError)));
   box.hidden=!box.children.length;}
@@ -297,15 +345,42 @@ function axisAt(x,y){let best=null,bestDistance=13;for(const h of axisHandles())
 // A data file's bytes. Server handles fetch them directly into an ArrayBuffer (about 3x faster than through a File).
 async function readDataFile(name){const handle=await selectedDirectory.getFileHandle(name.trim().replaceAll("*","0"));return handle.getArrayBuffer?handle.getArrayBuffer():(await handle.getFile()).arrayBuffer();}
 async function chooseFolder(){if(!window.showDirectoryPicker)throw Error("This browser cannot open a local folder. Open the 3D-data folder from the results tree, or use Chrome or Edge.");await openFolder(await window.showDirectoryPicker({mode:"read"}));}
-async function openFolder(directory){errorBox.hidden=true;selectedDirectory=directory;syncCaseSelect();const caseHandles=[];for await(const f of selectedDirectory.values())if(f.kind==="file"&&f.name.toLowerCase().endsWith(".case"))caseHandles.push(f);if(!caseHandles.length)throw Error("No EnSight .case file was found in this folder.");const rank=name=>/_flow\.case$/i.test(name)?1:/_streamlines\.case$/i.test(name)?2:0;caseHandles.sort((a,b)=>rank(a.name)-rank(b.name)||a.name.localeCompare(b.name));disposeRenderer();geometryParts=null;caseSets=[];const names=[],pending=[];message.hidden=false;message.textContent="Reading surface geometry…";await new Promise(requestAnimationFrame);for(const caseHandle of caseHandles){const txt=await(await caseHandle.getFile()).text(),geo=txt.match(/^\s*model:\s*(?:\d+\s+\d+\s+)?(.+?)\s*$/im)?.[1];const variables=[...txt.matchAll(/^\s*scalar\s+per\s+element:\s*(?:\d+\s+\d+\s+)?(.+?)\s+(\S+)\s*$/gim)].map(m=>({name:m[1].trim(),file:m[2]}));if(!geo||!variables.length)continue;const bytes=readDataFile(geo);bytes.catch(()=>{});pending.push({bytes,variables});}
+// A .case file's geometry file and fields, or null.
+async function readCaseFile(handle){const txt=await(await handle.getFile()).text(),geo=txt.match(/^\s*model:\s*(?:\d+\s+\d+\s+)?(.+?)\s*$/im)?.[1];const variables=[...txt.matchAll(/^\s*scalar\s+per\s+element:\s*(?:\d+\s+\d+\s+)?(.+?)\s+(\S+)\s*$/gim)].map(m=>({name:m[1].trim(),file:m[2]}));return geo&&variables.length?{geo,variables}:null;}
+// Slices: export3D.java writes many planes (by default every 200 mm across the car, 70 mm sideways, 100 mm upwards: 42 planes,
+// 104 MB on a half car), so <sim>_slices.case is read only on "Load slices". Then each direction has a slider, and Keep leaves planes shown while it moves on.
+let sliceCases=[];
+const SLICE_AXES=[{axis:"X",label:"Across (X)",text:mm=>`x = ${mm} mm`},{axis:"Y",label:"Lengthwise (Y)",text:mm=>`y = ${mm} mm`},{axis:"Z",label:"Horizontal (Z)",text:mm=>`${mm} mm above the ground`}];
+const sliceOf=name=>{const m=String(name).trim().match(/^slice\s+([xyz])\s+(-?\d+(?:\.\d+)?)\s*mm$/i);return m?{axis:m[1].toUpperCase(),mm:Number(m[2])}:null;};
+function showSliceControls(){const box=document.querySelector("#slice-axes"),planes=(geometryParts||[]).filter(p=>p.points.length&&sliceOf(p.name));box.replaceChildren();
+  document.querySelector("#slice-control").hidden=!sliceCases.length&&!planes.length;document.querySelector("#slice-load").hidden=!sliceCases.length;document.querySelector("#slice-clear").hidden=!planes.length;
+  for(const a of SLICE_AXES){const list=planes.filter(p=>sliceOf(p.name).axis===a.axis).map(p=>({name:p.name,mm:sliceOf(p.name).mm})).sort((p,q)=>p.mm-q.mm);if(!list.length)continue;
+    // Per direction: a checkbox and a slider for the plane being looked at; Keep leaves that plane shown while the
+    // slider moves on. Kept planes are tags (× removes one); planes shown before the bar was rebuilt stay kept.
+    const start=list.reduce((best,p,i)=>Math.abs(p.mm)<Math.abs(list[best].mm)?i:best,0),group=document.createElement("span"),label=document.createElement("label"),out=document.createElement("output"),tags=document.createElement("span");
+    const check=Object.assign(document.createElement("input"),{type:"checkbox"}),slider=Object.assign(document.createElement("input"),{type:"range",min:"0",max:String(list.length-1),step:"1",value:String(start)});
+    const keep=Object.assign(document.createElement("button"),{type:"button",className:"small-control",textContent:"Keep",title:"Keep this plane shown while the slider moves on"}),kept=new Set(list.filter(p=>!hiddenParts.has(p.name)).map(p=>p.name));
+    group.dataset.axis=a.axis;group.title=`${list.length} planes; drag the slider or use the arrow keys to move through them`;slider.setAttribute("aria-label",`${a.label} slice position`);label.append(check,` ${a.label}`);tags.className="slice-kept";
+    const show=()=>{const p=list[Number(slider.value)];out.textContent=`${a.text(p.mm)} (${Number(slider.value)+1} of ${list.length})`;keep.disabled=!check.checked||kept.has(p.name);
+      for(const q of list)if(kept.has(q.name)||(check.checked&&q===p))hiddenParts.delete(q.name);else hiddenParts.add(q.name);
+      tags.replaceChildren(...list.filter(q=>kept.has(q.name)).map(q=>{const tag=Object.assign(document.createElement("button"),{type:"button",className:"small-control",textContent:`${a.text(q.mm)} ×`,title:"Stop showing this plane"});tag.addEventListener("click",()=>{kept.delete(q.name);show();});return tag;}));draw();};
+    check.addEventListener("change",show);slider.addEventListener("input",()=>{check.checked=true;show();});keep.addEventListener("click",()=>{kept.add(list[Number(slider.value)].name);show();});
+    group.append(label,slider,out,keep,tags);box.append(group);show();}}
+// Reads the slices into the model; the view, the field and Surface flow stay as they were.
+async function loadSlices(){const handles=sliceCases;if(!handles.length)return;message.hidden=false;message.textContent="Reading slices…";await new Promise(requestAnimationFrame);const sets=[];
+  for(const handle of handles){const c=await readCaseFile(handle);if(c)sets.push({parts:readGeometry(await readDataFile(c.geo)),files:new Map(c.variables.map(v=>[v.name,v.file]))});}
+  sliceCases=[];for(const p of sets.flatMap(set=>set.parts))hiddenParts.add(p.name);caseSets.push(...sets);geometryParts=caseSets.flatMap(set=>set.parts);
+  const keep={azimuth,elevation,zoom,panX,panY,preset:document.querySelector("#view-preset").value,flow:surfaceFlowOn};disposeRenderer();await loadSelectedField();
+  ({azimuth,elevation,zoom,panX,panY}=keep);document.querySelector("#view-preset").value=keep.preset;showSliceControls();showCoefficients(selectedDirectory);if(keep.flow)await showSurfaceFlow(true);draw();}
+async function openFolder(directory){errorBox.hidden=true;selectedDirectory=directory;syncCaseSelect();sliceCases=[];const caseHandles=[];for await(const f of selectedDirectory.values())if(f.kind==="file"&&f.name.toLowerCase().endsWith(".case"))caseHandles.push(f);if(!caseHandles.length)throw Error("No EnSight .case file was found in this folder.");const rank=name=>/_flow\.case$/i.test(name)?1:/_streamlines\.case$/i.test(name)?2:/_slices\.case$/i.test(name)?3:0;caseHandles.sort((a,b)=>rank(a.name)-rank(b.name)||a.name.localeCompare(b.name));disposeRenderer();geometryParts=null;caseSets=[];const names=[],pending=[];message.hidden=false;message.textContent="Reading surface geometry…";await new Promise(requestAnimationFrame);for(const caseHandle of caseHandles){if(/_slices\.case$/i.test(caseHandle.name)){sliceCases.push(caseHandle);continue;}const c=await readCaseFile(caseHandle);if(!c)continue;const {geo,variables}=c;const bytes=readDataFile(geo);bytes.catch(()=>{});pending.push({bytes,variables});}
   // All geometry files download at once; they are read in order.
-  for(const {bytes,variables} of pending){caseSets.push({parts:readGeometry(await bytes),files:new Map(variables.map(v=>[v.name,v.file]))});for(const v of variables)if(!names.includes(v.name)&&!SHEAR_FIELDS.includes(v.name))names.push(v.name);}if(!caseSets.length||!names.length)throw Error("Case file must reference geometry and at least one scalar per element.");geometryParts=caseSets.flatMap(set=>set.parts);caseVariables=names.map(name=>({name}));showPartToggles(geometryParts,SHEAR_FIELDS.every(name=>caseSets.some(set=>set.files.has(name))));streamlineGrid=indexStreamlines(geometryParts);showStreamlineControls();const select=document.querySelector("#field-select");select.replaceChildren(...caseVariables.map(v=>new Option(v.name,v.name)));select.value=caseVariables[0].name;document.querySelector("#field-control").hidden=false;await loadSelectedField();showCoefficients(directory);}
+  for(const {bytes,variables} of pending){caseSets.push({parts:readGeometry(await bytes),files:new Map(variables.map(v=>[v.name,v.file]))});for(const v of variables)if(!names.includes(v.name)&&!SHEAR_FIELDS.includes(v.name))names.push(v.name);}if(!caseSets.length||!names.length)throw Error("Case file must reference geometry and at least one scalar per element.");geometryParts=caseSets.flatMap(set=>set.parts);caseVariables=names.map(name=>({name}));showPartToggles(geometryParts,SHEAR_FIELDS.every(name=>caseSets.some(set=>set.files.has(name))));streamlineGrid=indexStreamlines(geometryParts);showStreamlineControls();showSliceControls();const select=document.querySelector("#field-select");select.replaceChildren(...caseVariables.map(v=>new Option(v.name,v.name)));select.value=caseVariables[0].name;document.querySelector("#field-control").hidden=false;await loadSelectedField();showCoefficients(directory);}
 // Value under the mouse: the scene is drawn once more into a single pixel under the pointer, writing the
 // point's position and field value (and which part it is) instead of a colour, then read back. Needs float
 // render targets (EXT_color_buffer_float); without them the readout stays off.
 const probeBox=document.querySelector("#probe"),floatTargets=gl?.getExtension("EXT_color_buffer_float");
 function makePicker(){const surfaceLocations=["p","val"].map(name=>[name,gl.getAttribLocation(renderer.program,name)]),lineLocations=["corner","a","b"].map(name=>[name,gl.getAttribLocation(renderer.lines.program,name)]);
-  const link=(vs,locations)=>{const fs=`#version 300 es\nprecision highp float;in vec3 world;in float cp;uniform float part;layout(location=0) out vec4 point;layout(location=1) out vec4 which;void main(){point=vec4(world,isnan(cp)||cp!=cp?1e30:cp);which=vec4(part,0.,0.,1.);}`;
+  const link=(vs,locations)=>{const fs=`#version 300 es\nprecision highp float;in vec3 world;in float cp;uniform float part;layout(location=0) out vec4 point;layout(location=1) out vec4 which;${CROP_GLSL}void main(){if(cropped(world))discard;point=vec4(world,isnan(cp)||cp!=cp?1e30:cp);which=vec4(part,0.,0.,1.);}`;
     const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
     const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));for(const [name,location] of locations)if(location>=0)gl.bindAttribLocation(program,location,name);
     gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));return program;};
@@ -320,7 +395,7 @@ function probeAt(cssX,cssY){if(!renderer||!floatTargets)return null;if(renderer.
   const w=canvas.width,h=canvas.height,scale=w/Math.max(1,canvas.clientWidth),px=Math.floor(cssX*scale),py=Math.floor(h-1-cssY*scale),view=viewBasis(),data=model;
   gl.bindFramebuffer(gl.FRAMEBUFFER,pick.framebuffer);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.viewport(-px,-py,w,h);gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
   gl.useProgram(pick.surfaces);gl.bindVertexArray(renderer.vao);setCamera(pick.surfaces,w,h,view);const su=gl.getUniformLocation(pick.surfaces,"part");gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,renderer.ib);
-  data.ranges.forEach((range,index)=>{if(range.count&&!hiddenParts.has(range.name)){gl.uniform1f(su,index+1);gl.drawElements(gl.TRIANGLES,range.count,gl.UNSIGNED_INT,range.start*4);}});gl.disable(gl.POLYGON_OFFSET_FILL);
+  drawRanges(pick.surfaces,index=>gl.uniform1f(su,index+1));gl.disable(gl.POLYGON_OFFSET_FILL);
   const lines=renderer.lines,lineRanges=renderer.lineRanges??[];gl.useProgram(pick.lines);gl.bindVertexArray(lines.vao);setCamera(pick.lines,w,h,view);gl.uniform1f(gl.getUniformLocation(pick.lines,"width"),Math.max(lineWidth,3)*scale);const lu=gl.getUniformLocation(pick.lines,"part");gl.bindBuffer(gl.ARRAY_BUFFER,lines.segments);
   lineRanges.forEach((range,index)=>{if(range.count&&!hiddenParts.has(range.name)){const offset=range.start/2*32;gl.vertexAttribPointer(lines.a,4,gl.FLOAT,false,32,offset);gl.vertexAttribPointer(lines.b,4,gl.FLOAT,false,32,offset+16);gl.uniform1f(lu,-(index+1));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,range.count/2);}});
   const point=new Float32Array(4),which=new Float32Array(4);gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,point);gl.readBuffer(gl.COLOR_ATTACHMENT1);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,which);
@@ -426,6 +501,9 @@ axesCanvas.addEventListener("click",event=>{const rect=axesCanvas.getBoundingCli
 axesCanvas.addEventListener("pointermove",event=>{const rect=axesCanvas.getBoundingClientRect(),h=axisAt(event.clientX-rect.left,event.clientY-rect.top);axesCanvas.style.cursor=h?"pointer":"default";axesCanvas.title=h?`Look from ${AXIS_NAMES[h.view]}`:"Click an axis to look along it";});
 document.querySelector("#auto-range").addEventListener("click",applyAutoRange);
 for(const id of Object.values(STREAM_INPUTS))document.querySelector(id).addEventListener(id==="#stream-every"?"change":"input",()=>{rememberStreamlineFilter();applyStreamlineFilter();});
+// Clear: all slices hidden; the rebuilt controls then start with nothing kept and the sliders at their start.
+document.querySelector("#slice-clear").addEventListener("click",()=>{for(const p of geometryParts||[])if(sliceOf(p.name))hiddenParts.add(p.name);showSliceControls();});
+document.querySelector("#slice-load").addEventListener("click",async({currentTarget:button})=>{button.disabled=true;try{await loadSlices();}catch(e){showViewerError(e);}finally{button.disabled=false;}});
 document.querySelector("#stream-all").addEventListener("click",()=>{for(const id of Object.values(STREAM_INPUTS))if(id!=="#stream-every")document.querySelector(id).value="";rememberStreamlineFilter();applyStreamlineFilter();});
 for(const el of ["#cp-min","#cp-max"])document.querySelector(el).addEventListener("input",updateRangeLegend);
 canvas.addEventListener("pointerdown",event=>{drag={x:event.clientX,y:event.clientY,move:event.button===1||event.button===2||event.shiftKey};try{canvas.setPointerCapture(event.pointerId);}catch{}canvas.focus({preventScroll:true});});

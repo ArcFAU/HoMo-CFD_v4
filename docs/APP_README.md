@@ -60,8 +60,9 @@ this folder, in `%APPDATA%\HoMo-CFD`, so updates keep them.
   the 3D car.
 - **3D viewer** (from the tree, or the button at the bottom of the sidebar): pick any
   simulation with 3D data from its **Simulation** list; field, palette, view;
-  streamlines (choose how many and where they start), vortices and surface flow
-  (tick them; they start off). Point at the car or a streamline to read the value
+  streamlines (choose how many and where they start), vortices, slices through the
+  flow (**Load slices**, then one plane per direction with a slider; **Keep** leaves planes shown while it moves on, **Clear** hides them all) and surface flow
+  (oil-flow streaks) (tick them; they start off). Point at the car or a streamline to read the value
   there; the box at the top right shows the case's coefficients. **Save image**
   saves the view as a PNG.
 - **Cluster** (bottom of the sidebar): connect to Fritz through your WinSCP saved

@@ -177,6 +177,7 @@ runTests(async () => {
   const win3d = viewer3dFrame.contentWindow, doc3d = viewer3dFrame.contentDocument;
   doc3d.getElementById("open-folder").click();
   await waitFor(() => !doc3d.getElementById("legend").hidden || !doc3d.getElementById("error").hidden, 60000);
+  // 4 car triangles and 1 Lambda2 triangle; the slices are read only on "Load slices".
   check("3d: EnSight case loads", !doc3d.getElementById("legend").hidden && win3d.eval("model.ix.length / 3") === 5,
     doc3d.getElementById("error").hidden ? String(win3d.eval("model?.ix.length")) : doc3d.getElementById("error").textContent);
   const field = doc3d.getElementById("field-select");
@@ -289,7 +290,8 @@ runTests(async () => {
   check("3d: a Cp field starts at -5..1", rangeOf() === "-5..1", rangeOf());
   await showField("Velocity Magnitude");
   check("3d: the range set for a field comes back with it", rangeOf() === "0..50", rangeOf());
-  // export3D.java writes the car, the flow parts and the streamlines as three cases in one folder; they show as one model.
+  // export3D.java writes the car, the flow parts and the streamlines as three cases in one folder; they show as one model
+  // (the slices, a fourth case, only on "Load slices").
   check("3d: car, flow and streamline cases of one folder load as one model", win3d.eval("caseSets.length") === 3 &&
     win3d.eval("caseSets.map((set) => set.parts.map((p) => p.name).join('+')).join(' | ')") === "Frontwing+wheel-fr | Lambda2 | Streamlines 1+Streamlines 2",
     win3d.eval("caseSets.map((set) => set.parts.map((p) => p.name).join('+')).join(' | ')"));
@@ -304,7 +306,7 @@ runTests(async () => {
     win3d.eval("Math.min(...[...model.lineIx].map((n) => model.pos[3 * n]))") >= -1, lineInfo());
   await showField("Velocity Magnitude");
   check("3d: streamlines are coloured by the selected field", win3d.eval("[...model.lineIx].every((n) => model.cp[n] === 22)"), win3d.eval("[...model.lineIx].map((n) => model.cp[n]).join(',')"));
-  check("3d: the view is fitted to the surfaces, not the streamlines", win3d.eval("model.lo[0]") === 0 && win3d.eval("model.hi[0]") === 2,
+  check("3d: the view is fitted to the car, not the streamlines or slices", win3d.eval("model.lo[0]") === 0 && win3d.eval("model.hi[0]") === 2,
     win3d.eval("JSON.stringify([model.lo, model.hi])"));
   const streamBoxes = doc3d.querySelectorAll('#part-toggles input[data-kind="streamlines"]');
   check("3d: one Streamlines checkbox for all rows, off at first", streamBoxes.length === 1 && !streamBoxes[0].checked &&
@@ -417,25 +419,89 @@ runTests(async () => {
   doc3d.getElementById("stream-all").click();
   check("3d: All positions clears the ranges", shown() === "8 of 8 lines / 12+4" && doc3d.getElementById("stream-y-min").value === "" && doc3d.getElementById("stream-every").value === "1", shown());
 
-  // Surface flow: the wall shear stress components are not fields to pick; a checkbox (off at first) draws them as short lines.
+  // Slices: not read with the folder (export3D.java writes many planes); "Load slices" adds them, the view stays as it was.
+  const sliceBar = doc3d.getElementById("slice-control"), sliceLoad = doc3d.getElementById("slice-load");
+  const sliceNames = ["Slice Z 90 mm", "Slice Z 190 mm", "Slice Y 0 mm", "Slice X 500 mm"];
+  check("3d: slices are not read with the folder, a Load slices button is shown", !sliceBar.hidden && !sliceLoad.hidden && doc3d.getElementById("slice-clear").hidden &&
+    win3d.eval("caseSets.length") === 3 && win3d.eval("sliceCases.length") === 1 && doc3d.querySelectorAll("#slice-axes [data-axis]").length === 0,
+    `${sliceBar.hidden} ${sliceLoad.hidden} ${win3d.eval("caseSets.length")}`);
+  check("3d: slices have no checkbox among the parts", !doc3d.querySelector('#part-toggles input[data-kind="slices"]'), doc3d.getElementById("part-toggles").textContent);
+  const cameraNow = () => win3d.eval("JSON.stringify([azimuth, elevation, zoom, panX, panY])");
+  const cameraOriginal = cameraNow();
+  win3d.eval("zoom *= 1.3; panX += 0.1; draw();");
+  const cameraBefore = cameraNow();
+  sliceLoad.click();
+  await waitFor(() => doc3d.querySelectorAll("#slice-axes [data-axis]").length > 0 || !doc3d.getElementById("error").hidden, 10000);
+  check("3d: Load slices adds them to the model, hidden, and keeps the view", win3d.eval("caseSets.length") === 4 &&
+    win3d.eval("caseSets[3].parts.map((p) => p.name).join('+')") === sliceNames.join("+") && sliceLoad.hidden &&
+    sliceNames.every((name) => win3d.eval(`hiddenParts.has(${JSON.stringify(name)})`)) && cameraNow() === cameraBefore &&
+    win3d.eval("model.ix.length / 3") === 29 && doc3d.getElementById("error").hidden,
+    doc3d.getElementById("error").hidden ? `${cameraBefore} -> ${cameraNow()} ${win3d.eval("model.ix.length / 3")}` : doc3d.getElementById("error").textContent);
+  // One control per direction, in X, Y, Z order: a checkbox, a slider over its planes, the plane's position, Keep.
+  const axisBox = (axis) => doc3d.querySelector(`#slice-axes [data-axis="${axis}"]`), keepOf = (axis) => axisBox(axis).querySelector("button:not(.slice-kept button)");
+  const tagsOf = (axis) => [...axisBox(axis).querySelectorAll(".slice-kept button")];
+  check("3d: one slice control per direction, off at first", [...doc3d.querySelectorAll("#slice-axes [data-axis]")].map((g) => g.dataset.axis).join("") === "XYZ" &&
+    ["X", "Y", "Z"].every((axis) => !axisBox(axis).querySelector("input[type=checkbox]").checked && keepOf(axis).disabled && !tagsOf(axis).length) &&
+    axisBox("Z").querySelector("input[type=range]").max === "1" && axisBox("Z").querySelector("output").textContent === "90 mm above the ground (1 of 2)" &&
+    axisBox("X").querySelector("output").textContent === "x = 500 mm (1 of 1)",
+    doc3d.getElementById("slice-axes").textContent);
+  const zCheck = axisBox("Z").querySelector("input[type=checkbox]"), zSlider = axisBox("Z").querySelector("input[type=range]");
+  zCheck.checked = true; zCheck.dispatchEvent(new win3d.Event("change"));
+  const shownSlices = () => sliceNames.filter((name) => !win3d.eval(`hiddenParts.has(${JSON.stringify(name)})`)).join("+");
+  check("3d: ticking a direction shows its plane at the slider", shownSlices() === "Slice Z 90 mm" && !keepOf("Z").disabled, shownSlices());
+  keepOf("Z").click();
+  check("3d: Keep adds a tag for the plane", tagsOf("Z").map((t) => t.textContent).join("|") === "90 mm above the ground ×" && keepOf("Z").disabled, tagsOf("Z").map((t) => t.textContent).join("|"));
+  zSlider.value = "1"; zSlider.dispatchEvent(new win3d.Event("input"));
+  check("3d: the slider moves on, the kept plane stays", shownSlices() === "Slice Z 90 mm+Slice Z 190 mm" && axisBox("Z").querySelector("output").textContent === "190 mm above the ground (2 of 2)", shownSlices());
+  const yCheck = axisBox("Y").querySelector("input[type=checkbox]");
+  yCheck.checked = true; yCheck.dispatchEvent(new win3d.Event("change"));
+  check("3d: each direction shows its own plane", shownSlices() === "Slice Z 90 mm+Slice Z 190 mm+Slice Y 0 mm", shownSlices());
+  tagsOf("Z")[0].click();
+  check("3d: × on a tag stops showing that plane", shownSlices() === "Slice Z 190 mm+Slice Y 0 mm" && !tagsOf("Z").length, shownSlices());
+  await showField("Velocity Magnitude");
+  // Each kept cell: a triangle per edge around its centre point; the cell across the box's edge is kept (cut when drawn).
+  check("3d: a slice keeps only the cells near the car, coloured by the selected field",
+    win3d.eval("model.ranges.filter((r) => r.name.startsWith('Slice')).map((r) => `${r.name}:${r.count / 3}`).join(',')") === "Slice Z 90 mm:8,Slice Z 190 mm:8,Slice Y 0 mm:4,Slice X 500 mm:4" &&
+    win3d.eval("JSON.stringify(model.crop)") === "[[-1,-0.5,-0.05],[2.5,1.5,0.3]]" &&
+    win3d.eval("(() => { const r = model.ranges.find((r) => r.name === 'Slice Z 90 mm'); return Math.max(...[...model.ix.subarray(r.start, r.start + r.count)].map((n) => model.pos[3 * n])); })()") === 3 &&
+    win3d.eval("[...model.ix.subarray(model.ranges.find((r) => r.name === 'Slice Z 90 mm').start, model.ranges.find((r) => r.name === 'Slice Z 90 mm').start + 6)].every((n) => model.pos[3 * n] <= 1 && model.cp[n] === 25)"),
+    win3d.eval("(() => { const r = model.ranges.find((r) => r.name === 'Slice Z 90 mm'); return [...model.ix.subarray(r.start, r.start + 6)].map((n) => `${model.pos[3 * n]}/${model.cp[n]}`).join(','); })()") + " " + doc3d.getElementById("legend-title").textContent);
+  check("3d: points a slice has twice (partition seams) are joined", win3d.eval("(() => { const r = model.ranges.find((r) => r.name === 'Slice Z 190 mm'); return new Set(model.ix.subarray(r.start, r.start + r.count)).size; })()") === 8,
+    win3d.eval("(() => { const r = model.ranges.find((r) => r.name === 'Slice Z 190 mm'); return new Set(model.ix.subarray(r.start, r.start + r.count)).size; })()"));
+  keepOf("Z").click();
+  doc3d.getElementById("slice-clear").click();
+  check("3d: Clear hides all slices, removes the tags and starts the sliders again", !doc3d.getElementById("slice-clear").hidden && shownSlices() === "" && !tagsOf("Z").length &&
+    ["X", "Y", "Z"].every((axis) => !axisBox(axis).querySelector("input[type=checkbox]").checked) && axisBox("Z").querySelector("input[type=range]").value === "0",
+    `${shownSlices()} / ${tagsOf("Z").length} / ${axisBox("Z").querySelector("input[type=range]").value}`);
+  win3d.eval(`[azimuth, elevation, zoom, panX, panY] = ${cameraOriginal}; draw();`);
+  await showField("PressureCoefficient");
+
+  // Surface flow: the wall shear stress components are not fields to pick; a checkbox (off at first) draws them as oil-flow streaks.
   check("3d: wall shear stress components are not in the Field list", ![...fieldSelect.options].some((o) => /WallShearStress[XYZ]/.test(o.value)),
     [...fieldSelect.options].map((o) => o.value).join(","));
   const flowBox = doc3d.querySelector('#part-toggles input[data-kind="surface-flow"]');
   check("3d: Surface flow checkbox, off by default", flowBox && !flowBox.checked && win3d.eval("surfaceFlow") === null, doc3d.getElementById("part-toggles").textContent);
   flowBox.checked = true; flowBox.dispatchEvent(new win3d.Event("change"));
   await waitFor(() => win3d.eval("surfaceFlow !== null") || !doc3d.getElementById("error").hidden, 10000);
-  check("3d: ticking Surface flow draws one line per surface cell here", win3d.eval("surfaceFlow?.count") === 6 && win3d.eval("surfaceFlowOn") === true,
-    doc3d.getElementById("error").hidden ? String(win3d.eval("surfaceFlow?.count")) : doc3d.getElementById("error").textContent);
-  // Each line runs along the surface (the part of the shear off the surface removed) from light to dark in the flow direction.
-  const streaks = win3d.eval("(() => { const s = surfaceStreaks(geometryParts, model.radius / 150); const out = [];" +
-    " for (let i = 0; i < s.alpha.length; i += 2) out.push([s.pos[3 * i + 3] - s.pos[3 * i], s.pos[3 * i + 4] - s.pos[3 * i + 1], s.pos[3 * i + 5] - s.pos[3 * i + 2], s.alpha[i] < s.alpha[i + 1]]);" +
-    " return JSON.stringify(out); })()");
-  const directions = JSON.parse(streaks);
-  check("3d: surface flow lines follow the wall shear stress along the surface, reversed flow points back",
-    directions.length === 3 && directions.every(([, dy, dz, fades]) => dy === 0 && Math.abs(dz) < 1e-9 && fades) &&
-    directions.filter(([dx]) => dx > 0).length === 2 && directions.filter(([dx]) => dx < 0).length === 1, streaks);
+  check("3d: ticking Surface flow sets up the oil-flow drawing", win3d.eval("surfaceFlow?.lic !== undefined") && win3d.eval("surfaceFlowOn") === true,
+    doc3d.getElementById("error").hidden ? String(win3d.eval("surfaceFlow")) : doc3d.getElementById("error").textContent);
+  // The direction texture: every car pixel holds the wall shear stress along the surface (its Z part off the surface removed),
+  // as seen on screen: +X on the two triangles, reversed (-X) on the quad. Equal areas, so about half each way.
+  const flowPixels = JSON.parse(win3d.eval(`(() => { draw(); const f = surfaceFlow, px = new Uint8Array(f.w * f.h * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f.fbo); gl.readPixels(0, 0, f.w, f.h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const v = viewBasis(), ex = v.right[0], ey = v.up[0], el = Math.hypot(ex, ey); let along = 0, back = 0, off = 0, noise = new Set();
+    for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; const dx = px[i] / 127.5 - 1, dy = px[i + 1] / 127.5 - 1, d = (dx * ex + dy * ey) / el;
+      if (d > .97) along++; else if (d < -.97) back++; else off++; noise.add(px[i + 2]); }
+    return JSON.stringify({ along, back, off, noise: noise.size, error: gl.getError() }); })()`));
+  const flowTotal = flowPixels.along + flowPixels.back + flowPixels.off;
+  check("3d: oil-flow streaks follow the wall shear stress along the surface, reversed flow points back",
+    flowTotal > 1000 && flowPixels.off === 0 && flowPixels.along / flowTotal > .3 && flowPixels.back / flowTotal > .3 && flowPixels.noise > 100 && flowPixels.error === 0,
+    JSON.stringify(flowPixels));
+  // The streaks change the colours already drawn: the picture differs from the one without them.
+  const pictureSum = () => win3d.eval("(() => { draw(); const px = new Uint8Array(4 * 64 * 64); gl.readPixels(Math.floor(canvas.width / 2) - 32, Math.floor(canvas.height / 2) - 32, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.reduce((a, b) => a + b, 0); })()");
+  const withStreaks = pictureSum();
   flowBox.checked = false; flowBox.dispatchEvent(new win3d.Event("change"));
 
-  check("3d: unticking Surface flow hides the lines", win3d.eval("surfaceFlowOn") === false);
+  check("3d: unticking Surface flow hides the streaks", win3d.eval("surfaceFlowOn") === false && pictureSum() !== withStreaks, `${withStreaks} vs ${pictureSum()}`);
 });
 </script></body></html>

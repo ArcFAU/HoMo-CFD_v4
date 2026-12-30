@@ -172,6 +172,33 @@ def write_ensight(folder):
         lines.append(f"scalar per element: {name} test_streamlines.{file}")
     (folder / "test_streamlines.case").write_text("\n".join(lines) + "\n", encoding="ascii")
 
+    # Slices (<sim>_slices.case): four planes. "Slice Z 90 mm" has a quad beside the car (kept), one 10 m away
+    # (outside the viewer's box around the car, x -1..2.5 m) and one across the box's edge (kept, cut when drawn).
+    # "Slice Z 190 mm" is two quads whose shared edge has its points twice, as at STAR-CCM+'s partition seams.
+    slices = {"Slice Z 90 mm": [(0, 0, 0.09), (1, 0, 0.09), (1, 1, 0.09), (0, 1, 0.09),
+                                (10, 0, 0.09), (11, 0, 0.09), (11, 1, 0.09), (10, 1, 0.09),
+                                (2, 0, 0.09), (3, 0, 0.09), (3, 1, 0.09), (2, 1, 0.09)],
+              "Slice Z 190 mm": [(0, 0, 0.19), (1, 0, 0.19), (1, 1, 0.19), (0, 1, 0.19),
+                                 (1, 0, 0.19), (2, 0, 0.19), (2, 1, 0.19), (1, 1, 0.19)],
+              "Slice Y 0 mm": [(0, 0, 0), (2, 0, 0), (2, 0, 0.2), (0, 0, 0.2)],
+              "Slice X 500 mm": [(0.5, 0, 0), (0.5, 1, 0), (0.5, 1, 0.2), (0.5, 0, 0.2)]}
+    parts = []
+    for part_id, (name, points) in enumerate(slices.items(), start=1):
+        quads = list(range(1, len(points) + 1))
+        parts += [record("part"), struct.pack("<i", part_id), record(name), record("coordinates"), struct.pack("<i", len(points))]
+        parts += [struct.pack(f"<{len(points)}f", *[point[axis] for point in points]) for axis in range(3)]
+        parts += [record("quad4"), struct.pack("<i", len(quads) // 4), struct.pack(f"<{len(quads)}i", *quads)]
+    (folder / "test_slices.geo").write_bytes(b"".join(header + parts))
+    lines = ["FORMAT", "type: ensight gold", "", "GEOMETRY", "model: test_slices.geo", "", "VARIABLE"]
+    for name, value in ENSIGHT_FLOW_FIELDS.items():
+        file = name.replace(" ", "")
+        (folder / f"test_slices.{file}").write_bytes(b"".join(
+            [record(name)] + [b for part_id, points in enumerate(slices.values(), start=1)
+                              for b in (record("part"), struct.pack("<i", part_id), record("quad4"),
+                                        struct.pack(f"<{len(points) // 4}f", *[value] * (len(points) // 4)))]))
+        lines.append(f"scalar per element: {name} test_slices.{file}")
+    (folder / "test_slices.case").write_text("\n".join(lines) + "\n", encoding="ascii")
+
 
 def pressure_csv(path, axis, station, populated):
     direction = "Direction [0,1,0] (mm)" if axis == "x" else "Direction [1,0,0] (mm)"

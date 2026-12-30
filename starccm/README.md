@@ -128,8 +128,8 @@ shows the folder in the results tree as **3D-data · 3D viewer**:
   VorticityVector. A full car is about 70–90 MB plus about 7 MB per field.
   Also the wall shear stress direction as `WallShearStressX/Y/Z` (its three
   components; the macro makes these field functions for the export and removes
-  them afterwards). The viewer draws them as **Surface flow** lines (like oil
-  flow) and doesn't list them as fields.
+  them afterwards). The viewer draws them as **Surface flow** (oil-flow streaks
+  over the field colours) and doesn't list them as fields.
 - **`<sim>_flow.case`: the simulation's derived parts `Lambda2`** (vortex cores:
   iso-surface of `neg(Lambda2)`) **and `Bad_Cells`** (iso-surface around bad mesh
   cells), with the fields defined in the flow (PressureCoefficient,
@@ -147,11 +147,29 @@ shows the folder in the results tree as **3D-data · 3D viewer**:
   their values per point. The viewer shows them up to 1 m behind the car, with the
   **Streamlines** checkbox and a bar to choose which lines to show (every Nth row
   and line, height and width range of the start points).
+- **`<sim>_slices.case`: slices**, planes through all regions with the flow
+  fields, by default every 200 mm across the car (`Slice X -1200 mm`, from its
+  nose to 1 m behind it), every 70 mm lengthwise (`Slice Y 70 mm`, over its
+  width) and every 100 mm horizontally (`Slice Z 100 mm`, that far above the
+  car's lowest point, i.e. the ground under the tyres, up to its top). Positions
+  are multiples of the spacing (x and y in the simulation's coordinates). STAR-CCM+
+  writes each plane through the whole wind tunnel; the viewer keeps the part near
+  the car (from 1 m behind it to 0.5 m in front, 0.5 m to the sides, up to 0.3 m
+  above it, cut exactly at that box). It joins the points STAR-CCM+ writes twice
+  where the pieces of a plane from different partitions meet, and draws each cell
+  around a centre point with the cell's own value, so the colours blend smoothly
+  over the big far-field cells. It reads the slices only on **Load slices** and then shows one plane
+  per direction, picked with a slider; **Keep** leaves planes shown (as tags,
+  × removes one) while the slider moves on; **Clear** hides them all. Size: on a half car (`1226_CB1_RH36_24`,
+  test on Fritz 2026-12-28) the default spacing gave 42 planes (20 across, 12
+  lengthwise, 10 horizontal): 73 MB plus 7.8 MB per field, 104 MB with four
+  fields. A full car has about 11 more lengthwise planes.
 - **`fields.txt`**: every field function of the simulation (name, display name,
   type), to look up names.
 
-The car, the flow parts and the streamlines are three separate exports, so a
-problem with the flow parts or the streamlines never costs the car data. Parts,
+The car, the flow parts, the streamlines and the slices are separate exports, so
+a problem with the flow parts, the streamlines or the slices never costs the car
+data. Parts,
 reports and field functions the macro creates are removed at the end, so playing
 it by hand leaves the simulation as it was.
 
@@ -175,4 +193,8 @@ Details:
   3D-Data/Streamline Rows : 20          rows of start points over the car's height (1–200)
   3D-Data/Streamlines Per Row : 40      start points per row across the car's width (2–200)
   3D-Data/Surface Flow : false          no wall shear stress direction
+  3D-Data/Slices : false                no slices
+  3D-Data/Slices X : every 200          slices across the car, mm: a spacing, or a list such as -1500, -800 (none: no such slices)
+  3D-Data/Slices Y : every 70           lengthwise slices (sideways positions), mm, likewise
+  3D-Data/Slices Z : every 100          horizontal slices (heights above the ground), mm, likewise; at most 100 planes per direction
   ```

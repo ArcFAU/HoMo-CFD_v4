@@ -61,6 +61,12 @@
       <button class="small-control" id="stream-all" type="button" title="Clear the height and width limits">All positions</button>
       <span class="range-control" id="stream-count"></span>
     </div>
+    <div class="cfd3d-toolbar cfd3d-subbar" id="slice-control" hidden>
+      <strong>Slices</strong>
+      <button class="small-control" id="slice-load" type="button" title="Planes through the flow near the car, coloured by the selected field. There are many of them, so they are read only when asked for">Load slices</button>
+      <button class="small-control" id="slice-clear" type="button" title="Hide all slices and start the sliders again" hidden>Clear</button>
+      <span class="range-control" id="slice-axes"></span>
+    </div>
     <main class="cfd3d-stage">
       <canvas id="scene" tabindex="0" aria-label="Interactive three dimensional pressure coefficient surface"></canvas>
       <canvas id="axes" hidden aria-label="Axes: click an axis to look along it" title="Click an axis to look along it"></canvas>
