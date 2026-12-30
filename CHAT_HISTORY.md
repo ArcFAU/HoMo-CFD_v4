@@ -10827,3 +10827,5600 @@ Final response (verbatim):
 - cba26f3: CHAT_HISTORY.md with other sessions' entries and the 12-08 entries; stored as CRLF because a lone CR (line 10730, `D:\CFD_TOPO<CR>uns`) stopped autocrlf normalisation.
 - 66f60ce: lone CR replaced by `\r` (text), file back to LF; `git diff cba26f3~1` = 386 insertions, 0 deletions.
 - Both heads on origin checked with `git ls-remote`. No code changed; tests not run.
+
+## 2026-12-08 — full record of the LES simulations written
+
+### Request (verbatim)
+
+> write a file for that simultion. i want all the detail, even the smallest.
+
+### Response (verbatim)
+
+> Written for: you and anyone on the team who needs the LES details later.
+>
+> The file is [LES_FULL_RECORD.md](../CFD_TOPO/runs/LES_setup/LES_FULL_RECORD.md) in `runs/LES_setup/`. It covers both LES runs, `1129_LES_Q0` and `1130_LES_L1012`.
+>
+> **What's in it:**
+> 1. **Method:** SST-IDDES, every model in the physics continuum (density, viscosity, convection, wall treatment), and what was kept from the RANS template (half car, MRF wheels).
+> 2. **Mesh refinement before the LES:** the exact refinement formula, box, levels, passes and cell counts per pass.
+> 3. **Time and averaging:** every Settings line for both runs, the time steps (same flow distance per step), the washout/averaging steps, the 11 mean/variance monitors, and what was switched off.
+> 4. **Job chain:** each script and job (16 nodes, 23 h, post on 1 node).
+> 5. **Q0 run:** source case, minute-by-minute timeline (including the first failed job and the fix), cost, size, and a results table with mean, std, min and max for every monitor next to the RANS values.
+> 6. **L1012 run:** the same.
+> 7. **Comparison with Ashwin's earlier LES.**
+> 8. **What still exists:** the LES .sim files were deleted on 2026-12-02 with your OK; the post is still on Fritz.
+> 9. **Open points:** for example the reference pressure and STAR version, which aren't in the logs I read.
+>
+> The std/min/max values and the wall times per iteration are new. I computed them from the force histories saved earlier, with no Fritz login. Each statement carries a label: [V] verified, [A] assumption, [U] unknown.
+
+### Work record
+
+- New `runs/LES_setup/LES_FULL_RECORD.md`, built from `runs/LES_setup/` (RUN.md, les.java, les_post.java, les_next.sh, new_les.sh,
+  Settings.les), CHAT_HISTORY entries 2026-11-29 01:50 – 2026-12-02 01:10, `runs/Q_screen/RUN.md`.
+- New statistics from `results/LES_history*/` (local, no login): mean/std/min/max per monitor over the averaging window (last inner
+  iteration per step, iteration = 1600 + 5·step), RANS windows 801–1000 and 1401–1600, thirds/halves, elapsed time per iteration
+  (Q0 LES 12.44 h, mean 0.697 s; L1012 10.18 h, mean 0.571 s). Nothing changed on Fritz. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-08 — LES full record as PDF and Word
+
+### Request (verbatim)
+
+> i want pdf or doc
+
+### Response (verbatim)
+
+> Both are ready in `runs/LES_setup/`:
+> - [LES_FULL_RECORD.pdf](../CFD_TOPO/runs/LES_setup/LES_FULL_RECORD.pdf): 8 pages, A4, page numbers.
+> - [LES_FULL_RECORD.docx](../CFD_TOPO/runs/LES_setup/LES_FULL_RECORD.docx): the same content, editable in Word.
+>
+> The content is the same as the Markdown file, with 10 tables and nothing left out. I rendered pages 1, 3 and 5 of the PDF and checked them: the tables and headings look clean.
+>
+> If you change the Markdown later, `md2html.py` (in the same folder) plus Word makes the PDF and Word file again.
+
+### Work record
+
+- No pandoc / python-docx / reportlab / markdown on the laptop; Word 16 installed. `runs/LES_setup/md2html.py` (minimal Markdown -> styled HTML:
+  headings, tables, nested lists, bold/italic/code), then Word COM: A4, margins 45–50 pt, table paragraph spacing 0, tables 100 % width, header row
+  repeats, page numbers; SaveAs2 docx (format 16) and ExportAsFixedFormat pdf (17). First export 14 pages with padded half-width tables, fixed -> 8 pages.
+- Checked by rendering PDF pages 1, 3, 5 (Windows.Data.Pdf). Outputs `LES_FULL_RECORD.pdf` (8 pages), `LES_FULL_RECORD.docx`. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-08 — restyle LES record with a theme: theme page not readable
+
+### Request (verbatim)
+
+> can you re cretae them with this theme https://claude.ai/artifact/W4yuQirTteWcqqj4FEBj2W#readme
+
+### Response (verbatim)
+
+> I couldn't open that theme page from here, so the PDF and Word file are unchanged.
+>
+> - **Artifact tools:** "not found". The page belongs to another account or organisation.
+> - **Public web fetch:** only returned the empty viewer frame, with the title "Design System" and no colours, fonts or styles.
+> - **Docs reader:** "not shared with you".
+>
+> **Any of these would let me do it:**
+> 1. **A screenshot** of the theme page (including the colours/typography part), pasted here. I'd match colours, fonts and the table and heading style from it.
+> 2. **The page's HTML or CSS** saved to a file (in the browser: right-click → Save as, or copy the style section), with the path here.
+> 3. **Share the artifact** with your account, if it's someone else's. Then I can read it directly.
+>
+> Once I have one of them, I'll rebuild both files in that theme with the same content.
+
+### Work record
+
+- read_artifact (link and frame id): not found; web fetch of the public frame URL: viewer shell only (title "Design System"); Claude Docs read: access denied.
+  Nothing changed. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-08 — LES record rebuilt in the HV 2026 design system (PDF + Word)
+
+### Requests (verbatim)
+
+> https://claude.ai/artifact/W4yuQirTteWcqqj4FEBj2W
+
+(The owner interrupted a running export step, then:)
+
+> check desktop for more
+
+with the uploaded file `design-system-umsetzung-wordpress-design.html` (Design System – Umsetzung, WordPress Design).
+
+### Responses during the work (verbatim)
+
+> Same page without the `#readme` part. I'll check whether it shows up in your list of artifacts, owned or shared with you:
+
+> Word doesn't always pick up table colours from HTML, so the export script also sets the header row, borders and heading colours directly:
+
+> Montserrat and Michroma aren't installed on this laptop. Checking whether the deck embeds them, what its theme defines, and which image is the logo:
+
+> Now the Word export script. It sits next to the record with the two theme images, so the files can be rebuilt later:
+
+> Cover title lines overlap and bullets are still black dots, so I'm fixing both; the content pages otherwise look right.
+
+> Word imported the HTML bullets as outline lists (type 4, not 2), and h1's `line-height:0.95` became "multiple 0". Fixing both:
+
+> Also adding a gap below each table (the "Evidence labels" line was touching the first table):
+
+> Cover and page 2 are right now (red dashes, header rule, full-width tables). Checking a results page and the last page:
+
+> Only flaw left: code names inside headings ("RUN 1: 1129_LES_Q0") come out tiny. Making heading code use the heading font:
+
+> Both files are done and checked. Now the logs (both CHAT_HISTORYs, STATUS.md, RUN.md). Reusing the last logger's pattern:
+
+### Final response (verbatim)
+
+> Both files are rebuilt in the team's HV 2026 design system:
+>
+> - `D:\CFD_TOPO\runs\LES_setup\LES_FULL_RECORD.pdf` (9 pages)
+> - `D:\CFD_TOPO\runs\LES_setup\LES_FULL_RECORD.docx`
+>
+> **What the theme came from:** the design-system doc you uploaded, plus the HV2026 deck on the desktop (its logo, title background and fonts).
+>
+> - **Cover:** dark background with the Weinrot glow and the team logo. The title is "LES on Fritz:" with **SST-IDDES** as the red italic word.
+> - **Headings and labels:**
+>   - headings in Montserrat Black capitals;
+>   - a Michroma "Section 0N" label in Weinrot above each one.
+> - **Text and lists:**
+>   - body text in Montserrat Medium, grey #4A4744;
+>   - lists use red dashes.
+> - **Tables:** full width, with hairline borders and a beige header row that repeats on each page.
+> - **Every page after the cover:** a Michroma header with the 3 pt Weinrot line under it, and a red page number.
+> - **Content:** the same as before.
+>
+> **Fonts:** Montserrat and Michroma weren't on the laptop. I installed them for your Windows user only. They're free fonts (OFL licence) from GitHub. Both files include them, so the documents also look right on PCs without the fonts.
+>
+> **Rebuilding:** if you edit `LES_FULL_RECORD.md`, run `export_docs.ps1` in the same folder to rebuild both files.
+>
+> I checked the PDF by rendering pages 1, 2, 5, 8 and 9. I haven't opened the .docx on another PC to confirm the fonts carry over.
+
+### Work record
+
+- The artifact link was still not readable (not in the owner's artifact list). A first restyle (maroon/Calibri) was interrupted by the owner and replaced by this one.
+- Theme from the uploaded design-system doc and the HV2026 pptx on the desktop: ink #0B0B0C, Signalrot #E3000F, Weinrot #800000, beige #F5F3F0, text #4A4744; Montserrat Black capitals for headings, Montserrat Medium body, Michroma section labels; red-dash lists; radius 0; 3 pt Weinrot rule under the page head; dark cover with Weinrot glow and the punch word in red italics.
+- Fonts Montserrat (Black, ExtraBold, Medium, Medium Italic; JulietaUla/Montserrat) and Michroma (google/fonts, OFL) installed per user (no admin) and embedded in the .docx.
+- `runs/LES_setup/md2html.py` rewritten for the theme (cover block, Section NN labels); new `runs/LES_setup/export_docs.ps1` (Word COM: cover background, tables, red dashes, header/footer, docx + pdf); theme images in `runs/LES_setup/theme/` (deck logo and title background).
+- Fixes found by rendering: h1 line-height 0.95 came in as "multiple 0" (set 1.0); HTML lists are Word outline lists (type 4), so bullets are found by number style 23; gap after tables; explicit sizes for code inside headings.
+- Checked by rendering PDF pages 1, 2, 5, 8, 9 (Windows.Data.Pdf). Output: `LES_FULL_RECORD.pdf` (9 pages), `LES_FULL_RECORD.docx`; content unchanged. No HoMo-CFD code changed, so no tests.
+
+## 2026-12-11 — repo walk-through (read-only)
+
+### Requests (verbatim)
+
+> go through the repo.
+
+### Responses during the work (verbatim)
+
+> Reading the project notes (STATUS, TASK, SHARED_CONTEXT) is done; now the recent history, decisions and the code layout, then a test run.
+
+> Now running both test suites to check the repo is healthy.
+
+> Both suites pass. Now I'll add this session to `CHAT_HISTORY.md`, as AGENTS.md requires.
+
+### Final response (verbatim)
+
+> I went through the repo and ran both test suites. It's in good shape: 115 unit tests pass and 237/237 browser checks pass. I changed no code.
+>
+> **What's in it**
+> - `serve.py`: a stdlib-only local server on 127.0.0.1:5173. It serves the results tree read-only, caches the listing, computes residuals from solver logs, shuts itself down when idle, and opens its own app window.
+> - `cluster.py`: drives WinSCP to reach Fritz. It checks connections, reads case states from job files, queues downloads into `inProgress` and moves them to `finished`, creates new cases from `SCRIPT_RANS` and submits them with `sbatch`, and uploads CAD files.
+> - `web/`: vanilla JS with no build step.
+>   - `app.js` (3.5k lines): the tree, the coefficient table with Downforce/Drag/L/D, Δ view, sorting, stars and column customizing, the Downforce vs drag chart, pressure plots and the cluster page.
+>   - `image-viewer.js`: the comparison window.
+>   - `3d-viewer.js`: a WebGL2 EnSight viewer with streamlines, surface flow, a value probe, palettes and Save image.
+> - `starccm/`: the mesh, postprocessing and export3D macros. `fritz/homo-table.py` is the results table for the terminal on Fritz. `tools/make_portable.py` builds the portable zip and publishes to the SVN folder.
+>
+> **Worth knowing**
+> - **Stale notes:**
+>   - STATUS.md says "Last updated: 2026-10-06", but its entries run to 2026-12-06.
+>   - TASK.md still describes the October tasks and ends with "Next: step 2…", although Stage 7 is complete.
+>   - SHARED_CONTEXT.md still describes the Cursor + ChatGPT pipeline.
+> - **Git:** `master` is 17 commits behind `night-2026-10-02`, where all work since October lives. That branch is pushed. Before my entry, CHAT_HISTORY.md already had 4 uncommitted entries from 12-08 (the LES record).
+> - **CHAT_HISTORY.md:** it is now 11k lines, and most recent entries are about CFD_TOPO/LES runs rather than HoMo code.
+> - **Not yet confirmed:**
+>   - the taskbar fix for separate app windows;
+>   - CAD import with the template's `mesh.java`;
+>   - streamline macro v5 going into the team template.
+>
+> I added this session to CHAT_HISTORY.md and didn't commit.
+>
+> Want me to bring STATUS.md and TASK.md up to date, or merge the branch into `master`?
+>
+> I only skimmed the code itself (layout, routes, tests); I didn't review it line by line. SCRIPT_RANS was left alone.
+
+### Work record
+
+- Read: AGENTS.md, README.md, STATUS.md, TASK.md, SHARED_CONTEXT.md, DECISIONS.md headings, CHANGELOG.md top, the last CHAT_HISTORY.md entries, git state. SCRIPT_RANS was not touched.
+- Tests: `py -m unittest discover -s tests` → 115 tests OK (91 s); `py tests/run_browser_tests.py` → 237 / 237 checks passed.
+- Git: branch `night-2026-10-02` in step with origin; `master` is 17 commits behind it; CHAT_HISTORY.md had 4 uncommitted entries from 2026-12-08 (LES record) before this one.
+- Found stale: STATUS.md "Last updated: 2026-10-06" (entries run to 2026-12-06); TASK.md still describes the October tasks ("Next: step 2 …" although Stage 7 is complete). Not changed.
+- No code changed.
+
+## 2026-12-13 — front-wing height question; doc names mapped to run folders
+
+### Request 1 (verbatim)
+
+> okay, some general questions. by moving FW 5-20mm up or down, how much does the values change?
+
+### Response 1 (verbatim)
+
+> **Front wing up loses downforce, and it gets worse the higher you go. Down gains a little, but there is almost no legal room to lower it.** These numbers come from our own runs at 50 km/h, ride height 35/35.
+>
+> **Moving it up** (November height study on your TEST3 car):
+>
+> | Wing move | Lowest point | Total CzA | Change | Front wing | Undertray | Drag (CxA) | Front balance |
+> |---|---|---|---|---|---|---|---|
+> | 0 | 35 mm | −6.475 | – | −2.297 | −1.856 | −2.065 | 52.1 % |
+> | +5 mm | 40 mm | −6.359 | **1.8 % less downforce** | −2.268 | −1.793 | −2.057 | 51.7 % |
+> | +10 mm | 45 mm | −6.142 | **5.1 % less** | −2.137 | −1.766 | −2.043 | 49.8 % |
+> | +20 mm | 55 mm | −5.719 | **11.7 % less** | −1.966 | −1.602 | −2.038 | 46.2 % |
+>
+> - **+15 mm** wasn't run; interpolating gives about 8 % less.
+> - **Where the loss comes from:** at +20 mm, about 44 % is the front wing itself, 34 % is the undertray and 10 % is the rear wing.
+> - **Drag** drops only about 1 % at +20 mm, so raising the wing isn't worth it for drag.
+> - **Balance** moves about 6 percentage points rearward at +20 mm.
+>
+> **Moving it down:**
+> - **−4 mm:** total CzA went from −6.669 to −6.851, about **2.7 % more downforce**. This was on an older car version, and only the parts outside the rule keep-out zones were lowered.
+> - **−5 mm on TEST3:** no result, because the mesh failed. That position also breaks the T 2.1.4 keep-out zone.
+> - **−10 to −20 mm:** the whole wing was never tested that low. From 35 mm it would sit at 25 to 15 mm, below the 30 mm ground clearance rule.
+>
+> **How far to trust it:** the front wing can settle into two flow states that differ by about 0.1 CzA. The +5 mm result (0.116) is therefore close to that uncertainty, while +10 and +20 mm are clear. These are all RANS results on TEST3 or older cars, so expect the same trend on the current car but not exactly the same numbers.
+
+### Request 2 (verbatim, pasted list)
+
+> Doc name	Folder
+> Baseline	1130_NX5_50
+> AE6	1206_NX6_50
+> AE6L	1206_NX6L_50
+> AE6L12	1206_L12_NX6_50
+> AE6L_SW5	1206_NX6L_SW5_50
+> AE3 (lost centre floor)	1130_NX3
+> AE0	L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn
+> Baseline without CV_1130 (the 0.08 cover value)	1130_NX5_nocover_50
+
+### Response 2 (verbatim)
+
+> All eight doc names match a run in our records. You sent only the list, so I took it as a check of the mapping and added the numbers. I checked against our local notes and result files, not the folders on Fritz.
+>
+> | Doc name | Folder | CzA | vs Baseline | CxA | Front wing | Undertray | Rear wing | Front balance |
+> |---|---|---|---|---|---|---|---|---|
+> | Baseline | `1130_NX5_50` | −5.886 | – | −1.858 | −2.130 | −1.785 | −1.764 | 53.0 % |
+> | AE6 | `1206_NX6_50` | −5.956 | +1.2 % | −1.851 | −2.134 | −1.844 | −1.789 | 54.2 % |
+> | AE6L | `1206_NX6L_50` | −6.559 | +11.4 % | −1.920 | −2.248 | −2.165 | −1.854 | 55.2 % |
+> | AE6L12 | `1206_L12_NX6_50` | −6.715 | +14.1 % | −1.956 | −2.154 | −2.381 | −1.970 | 52.2 % |
+> | AE6L_SW5 | `1206_NX6L_SW5_50` | −6.554 | +11.3 % | −1.905 | −2.228 | −2.183 | −1.862 | 54.8 % |
+> | AE3 | `1130_NX3` | −5.295 | not comparable | −1.855 | −2.198 | −1.087 | −1.761 | 52.1 % |
+> | AE0 | `L_1012_conc2_bigFW10mmv2lv2_wUT15mm_RW3_BK_lowRW_gurn` | −6.778 | +15.2 % | −1.966 | −2.170 | −2.360 | −2.020 | 51.5 % |
+> | Baseline without CV_1130 | `1130_NX5_nocover_50` | −5.808 | −1.3 % | −1.879 | −2.126 | −1.727 | −1.788 | 52.8 % |
+>
+> "vs Baseline" is the change in downforce; plus means more. Values are the mean of the last 200 iterations.
+>
+> **Check these before they go in the doc:**
+> 1. **AE3 ran at a different condition:** 85.6 km/h and ride height 31.2/22.1, while the others ran at 50 km/h and 35/35. Compare it with `1130_NX1` instead (same condition, CzA −6.173). The lost centre floor then costs 0.88 CzA in total, 0.94 of it on the undertray.
+> 2. **The 0.08 cover value is right:** 5.886 − 5.808 = 0.078. It only applies at 50 km/h; at the 85.6 km/h condition the cover gave 0.152.
+> 3. **AE0 and AE6L12 aren't rule-compliant:** both use the L_1012 undertray without the legal cuts, and AE0's rear wing is also not legal. AE0 is a different car as well, so its +15.2 % isn't purely from the aero parts.
+> 4. **AE6L_SW5 is the same as AE6L within the scatter:** 0.005 difference against about 0.03. I'd write "no measurable change".
+> 5. **AE6's gain is small:** 0.070 against a scatter of about 0.04, so treat it as a trend.
+
+### Work record
+
+- Read only: `runs/FH_fw_height/RUN.md`, `runs/E_round/RUN.md`, `runs/NX_1130/RUN.md` and its result CSVs (last-200 means recomputed), `runs/LES_setup/LES_FULL_RECORD.md`. No login, no runs, no code changed, so no tests.
+
+## 2026-12-22 — notes and comments of the aero design review PDF
+
+### Request (verbatim)
+
+> "C:\Users\Archit\Downloads\Aero design review 2026-27_initial_review (1).pdf" can you go through the notes and comments
+
+### Response (verbatim)
+
+> The review has 34 comments: 15 from Ferdinand Wurm and 19 from a second reviewer who left no name. A few are only highlights without text. Grouped by topic, with what our CFD data can answer:
+>
+> **1. Decide on one package, and soon (Ferdinand ×3, second reviewer)**
+> - **The message:** choose one concept now, weigh pros and cons including manufacturability, and finish by early January so the car tests with aero. Ferdinand gives Sigma as the example: it ran 2–3 times without aero because the undertray mould was late, and had two suspension failures. He also says good manufacturing made much of Sigma's aero performance.
+> - **The second reviewer thinks AE6L12 has less downforce and a worse balance.** That's a misreading: AE6L12 has more downforce (−6.715 against −6.559) and its 52.2 % front is closer to the 50 % target than AE6L's 55.2 %. The doc should say this more clearly.
+> - **A strong con of AE6L12 is missing from the doc.** It uses UT_1012, which is **not** the undertray the existing mould makes (the mould is the 1126 undertray, which UT_1130 is based on). So AE6L12 needs a new mould, which hits his timing and manufacturing point directly. The doc currently says the undertray shape can't change because the moulds exist, which contradicts choosing UT_1012. If that's right, AE6L is the realistic choice.
+>
+> **2. Targets and units (both)**
+> - **The −5.4 team minimum and the −5.8 aero goal.** Ferdinand finds −5.4 too low, because the bigger rear wing raises everyone's CzA. He wants one coherent team goal, not two numbers.
+> - **"CzA has the unit m²."** Correct; add m² to CzA and CxA throughout.
+> - **"About 50 % front, why?"** The doc needs a reason, for example weight distribution or advice from the vehicle dynamics people.
+>
+> **3. Front-wing sensitivity (Ferdinand: "By how much?"; second reviewer: losing in both directions is a bad sign)**
+> These are our numbers (TEST3 car), in total downforce:
+>
+> | Change | Downforce |
+> |---|---|
+> | +5 mm | −1.8 % |
+> | +10 mm | −5.1 % |
+> | +20 mm | −11.7 % |
+> | −1° / +1° | −2.4 % / −2.6 % |
+> | −2° / +2° | −6.8 % / −2.0 % |
+>
+> - **At +1° and +2° the wing itself gains downforce.** The loss is on the undertray. Turning about the leading edge also raised the wing's lowest point by 6 mm, which may explain most of it. So this isn't clear proof that the wing stalls at higher angle.
+> - **The second reviewer's worry still holds partly:** the front wing has two flow states in CFD, about 0.1 CzA apart. That points to separation close by.
+> - **Missing for Ferdinand's pitch point:** a ride-height map (front/rear ride height sweep) on the chosen package. That would show directly how much braking and acceleration pitch costs. I'd add it.
+>
+> **4. Driving states and the undertray (second reviewer, Table 5)**
+> - **Possibly unrealistic inputs.** 31.2 mm FRH at 85.6 km/h looks too high, and yaw 0.33°, steer 2.85° and roll 0.25° look too low for a 58 km/h corner at the grip limit. The reviewer asks twice whether tyre stiffness is included. These states come from the lap-time simulation, not from us, so the vehicle dynamics people have to answer this; I don't know [U].
+> - **Undertray −1.245 on the high-speed straight, against −1.914 on the typical straight, is "close to stall, bad for the driver".** Agreed: the floor loses 35 % at 26.9/17.9 mm, and heavy braking is similar (−1.127). The ride-height map above would measure this on the current package.
+>
+> **5. Front-wing attachment and loads (both)**
+> - **"It never was about the stress":** reword the summary line around mass and stiffness.
+> - **Scrutineering loads mattered more than maximum stress, and what is the safety margin?** The doc gives a safety factor above 3 to yield on p13. Add the scrutineering load case explicitly.
+> - **Using the CFD surface pressure as the load (CSV export):** possible. The design load now uses the wing's total force at its centre of pressure.
+> - **Spread-tow sheet over the attachments to cut turbulence (Ferdinand); not good under yaw (second reviewer):** not simulated. It could be one CFD comparison.
+>
+> **6. Form of the doc (Ferdinand)**
+> - **The package codes are hard to keep apart** (AE6L, AE6L12 …). Use descriptive names, for example "L_1012 front wing + 1130 floor".
+> - **Too many tables to work through.** He prefers a face-to-face walk-through with visuals and a short pros/cons table.
+>
+> **7. Questions for you, which our data can't answer**
+> - How well does the PI undertray seal to the monocoque? Are gaps and fitment an issue?
+> - Was FW_PI_morph's "could not be built" a limit of Protze or another milling sponsor? The doc only says it needed a new main element and new moulds.
+> - Figure 15 (p11): why only half of the undertray shows, and why the suction peak on the front-wing main element looks "wavy". I'd guess the wavy peak comes from the coarse CAD triangulation of the wing [A]; I haven't checked either point.
+>
+> If you want, I can draft the replies to each comment, or set up the ride-height map run on the chosen package. I'd show you before starting anything.
+
+### Work record
+
+- PDF copied to the scratchpad, comments extracted with pypdf (installed into the scratchpad only), highlighted text matched by position; pages 2, 4, 10, 11, 12 rendered (Windows.Data.Pdf) for context.
+- Numbers from `runs/FH_fw_height/RUN.md`, `results_1103.csv`, `runs/NX_1130/RUN.md`. Nothing changed, no login, no code, so no tests.
+
+## 2026-12-24 — answers to the second reviewer; corner runs had only half an undertray
+
+### Request (verbatim)
+
+> i want all the answer and solution for the questions from second reviewer.
+
+### Response (verbatim)
+
+> **The second reviewer found a real error: our corner simulations ran with only the left half of the undertray.** The cornering section has to come out or be redone before the doc goes further.
+>
+> All 14 of their comments are answered below. **[A]** marks my estimate or assumption.
+>
+> ## Fix first: cornering (p10–11)
+>
+> **1. "Why only half of the undertray?"**
+> - **Answer:** the undertray file was the left half only, and it was never mirrored for the full-car runs. In all four corner runs in Table 5, the undertray has 2.60 m² of surface on the left and 0.17 m² on the right. The wings and monocoque are complete.
+> - **Effect:** "loses 10–16 % in corners, almost all of it on the undertray" is not valid. Neither are the four corner rows, their balance values, "rear wing gains 0.2" or "every corner state stays above −5.4". The straight-line rows are half-car runs, so they are fine.
+> - **Solution:** remove those claims now. Mirror the undertray and rerun the corners on the chosen package. Don't just double the old value, because the missing half also changed the flow around the wings.
+>
+> **2. Ride height 31.2 mm at 85.6 km/h "surprisingly high, tyre stiffness included?"**
+> - **Answer:** apparently not. The lap-sim file calls its ride heights spring estimates, and its tyre squish is empty.
+> - **Size of the effect:** about 2,200 N of downforce at that speed, on tyres of about 100 N/mm, lowers the car another 5–6 mm **[A]**. That gives roughly 25/17 mm instead of 31.2/22.1, close to where the floor stalls (point 6).
+> - **Solution:** get the real tyre stiffness from vehicle dynamics and recalculate the ride heights.
+>
+> **3. Yaw 0.33° "way too low"** and **4. steer 2.85° "can't be at the grip limit"**
+> - **Answer:** they're right that this is not a grip-limit corner. It is 7.5 m/s² (0.76 g) at about 35 m radius, while the same file reaches 1.7 g on the skidpad. For 35 m the geometric steer angle is 2.5°, so 2.85° fits that mild corner.
+> - **Solution:** rename it "medium-load corner" and add a real limit corner from vehicle dynamics. The file's envelope goes up to about 4.7° body slip and 10° steer.
+>
+> **5. Roll 0.25° "too low, tyre stiffness included?"**
+> - **Answer:** same gap as point 2. The file gives about 0.33° per g. Tyre deflection could roughly double that **[A]**.
+> - **Solution:** recalculate it together with the ride heights.
+>
+> **6. Undertray −1.245, "so close to stall is not good for the driver"**
+> - **Answer:** correct, and the CFD shows it. I measured how much of the diffuser's underside has reversed flow:
+>
+> | State | Front / rear ride height | Undertray CzA | Reversed flow in diffuser |
+> |---|---|---|---|
+> | Typical straight | 31.2 / 22.1 mm | −1.914 | 0.3 % |
+> | Acceleration | 36.4 / 24.4 mm | −1.834 | 0.6 % |
+> | High-speed straight | 26.9 / 17.9 mm | −1.245 | **53 %** |
+> | Heavy braking | 22.6 / 33.1 mm | −1.127 | **54 %** |
+>
+> - **Solution:** run a ride-height map on the chosen package to find where it stalls. Then keep the car out of that range with springs, a third spring or static height, or delay the stall with add-ons such as vortex generators. This was the older TEST3 floor, so AE6L still has to be checked.
+>
+> ## Package and targets (p2)
+>
+> **7. "Any advantage of AE6L12? Less downforce, worse balance, more parts"**
+> - **Answer:** the numbers are the other way round. AE6L12 has 2.4 % more downforce (−6.715 against −6.559) and 52.2 % front against 55.2 %. It also has no side wing. Its drag is slightly higher (−1.956 against −1.920).
+> - **The real problem** is that its undertray, UT_1012, doesn't match the mould we have, and you decided there are no resources for a new one.
+> - **Solution:** I recommend **AE6L**. Write that reason in the doc, and work on bringing its 55 % front balance back.
+>
+> **8. "CzA has the unit m²"**
+> - **Answer:** correct. **Solution:** add m² to every CzA and CxA, in text and tables.
+>
+> **9. "About 50 % front, why?"**
+> - **Answer:** the car's CAD puts the centre of gravity at x = 765 mm on a 1530 mm wheelbase, so the static weight is 50/50. Matching that keeps the handling balance similar as speed rises.
+> - **Solution:** add that sentence, plus a tolerance agreed with vehicle dynamics. Confirm the centre of gravity with the driver in the car.
+>
+> ## Front wing (p4, p11)
+>
+> **10. "Losing downforce in both directions is not a good sign, already separating?"**
+> - **Answer:** at the standard angle it isn't separating: under 1 % of the wing's underside has reversed flow. At +2° the wing itself gains (−2.297 to −2.400) and the undertray loses more. At +1° the wing doesn't change.
+> - **What is still a concern:** the wing jumps between two flow states about 0.1 apart, so it is sensitive.
+> - **Solution:** report wing and undertray separately, and include front-wing angle in the ride-height map.
+>
+> **11. "Suction peak looks weird and wavy"**
+> - **Answer:** it's real. There are two suction peaks 32 mm apart (x 2344 and 2312, both Cp about −3.55) with a dip to −3.38 between them. The lower surface changes slope unevenly there. The surface mesh is fine (about 2.4 mm), so my earlier guess of coarse triangulation is unlikely.
+> - **Solution:** check that area in NX with a curvature comb and smooth it before the mould is made. If the mould already exists, measure it there.
+>
+> ## Attachment (p2, p11, p12)
+>
+> **12. "It never was about the stress"**
+> - **Answer:** agreed. Sideways stiffness and buckling size this part.
+> - **Solution:** replace "sees less stress" with mass, stiffness and the force it survives.
+>
+> **13. "Scruti loads were more of a problem; you can export the pressure as CSV"**
+> - **Answer:** right again. The 408 g plate in the doc moves **12.5 mm** under 200 N sideways at the endplate, and the limit is 10 mm (T 8.3.1).
+> - **Solution:** use the newer 296 g plate with the diagonal brace. It moves 0.5 mm and takes 910 N sideways instead of 383 N. The brackets and rod add about 110 g per car. A pressure CSV gives the same total load as we use now, so it only matters once the carbon wing is modelled as flexible.
+>
+> **14. "Spread tow around the attachment is not good under yaw"**
+> - **Answer:** plausible. A closed cover acts like a vertical fin in side flow and could disturb the air going to the floor **[A]**. We haven't simulated it.
+> - **Solution:** leave it off for now. Test open against covered at 0° and about 5° yaw, once the full-car setup is fixed.
+>
+> ## What to do, in order
+> 1. Remove the corner results from the doc.
+> 2. Choose AE6L.
+> 3. Ask vehicle dynamics for tyre stiffness, corrected ride heights and roll, and one limit corner.
+> 4. Run the ride-height map, then the corners with the full undertray.
+> 5. Update the attachment section to the 296 g plate with brace.
+>
+> ## Corrections to my last message
+> - The PDF has **25** comments, not 34: 11 from Ferdinand and 14 from the second reviewer.
+> - I said the wing gains downforce at +1° and +2°. That is only true at +2°.
+> - I passed on the undertray loss in corners without noticing the missing half.
+>
+> I've noted the undertray error in the project files. No new simulations were run. Shall I prepare the mirrored undertray and the ride-height map on AE6L, and show you the setup before anything starts?
+
+### Work record
+
+- Part areas left/right from the 3D-data of 1103_SC01/05/06/08: undertray 2.60 / 0.17 m2, y -165..718; all other groups complete. Corner results of SC01/05/06/08 invalid.
+- Reversed flow = underside area with WallShearStressX > 0 (SC00/01/02/03/07, SPD110); front wing chordwise Cp from SC01; lap-sim .mat settings and columns read.
+- Changed: `runs/SC_scenarios/RUN.md`, `STATUS.md` (correction notes). No login, no runs, no code changed, so no tests.
+
+## 2026-12-24 — ordered to-do list for the design review; AE6L front wing is not the wing the attachment was fitted to
+
+### Request (verbatim)
+
+> can you line up all the things we have to do in order to fix everything.
+
+### Response (verbatim)
+
+> Here is the full list, in order. **One thing comes before everything else: the front wing decision.** While putting this together I found that AE6L's front wing and our new attachment don't belong to the same wing.
+>
+> - **AE6L** uses the L_1012 front wing. I only have it as a surface from an old CFD run and know of no CAD for it.
+> - **The attachment** (296 g plate, brace, brackets) was fitted to the front wing in SVN.
+> - **They differ a lot:** 1672 mm wide against 1540 mm, and the main element surfaces are typically 10–15 mm apart near the plates. The plates won't fit the L_1012 wing as they are.
+>
+> Both wings pass our rule check.
+>
+> ## Step 1: Decide (you)
+>
+> | | AE6 (SVN wing) | AE6L (L_1012 wing) |
+> |---|---|---|
+> | CzA | −5.956 m² | −6.559 m² |
+> | Front balance | 54.2 % | 55.2 % |
+> | CAD | exists | none that I know of |
+> | Attachment | fits | must be refitted and rechecked |
+>
+> 1. **Choose the wing.** I recommend AE6L only if its CAD exists and can be built in time. Otherwise take AE6: it still beats your −5.8 goal. This replaces my plain "choose AE6L" from last time. AE6L12 is out either way, because it needs a new undertray mould.
+> 2. **Set one downforce target** for the whole team instead of −5.4 and −5.8.
+> 3. **Decide whether last year's 750/1500 N load still counts.** It affects the rear swan neck.
+>
+> ## Step 2: Ask other people now, because we wait on them
+>
+> 4. **Vehicle dynamics:** tyre stiffness, corrected ride heights and roll, one real grip-limit corner, the centre of gravity with driver, and the balance tolerance.
+> 5. **Monocoque team:** the insert for the front wing brace, and how the undertray seals to the monocoque (gaps, fit).
+> 6. **Manufacturing or the milling sponsor:** what they can build and by when. Ferdinand wants the aero finished by early January.
+>
+> ## Step 3: Correct the review doc (needs no simulation)
+>
+> 7. Remove the four corner rows, "loses 10–16 % in corners", "rear wing gains 0.2" and "every corner state stays above −5.4".
+> 8. Add m² to every CzA and CxA, the reason for 50 % front, and the front wing sensitivity numbers.
+> 9. Replace the package codes with plain names, and most tables with one pros and cons table.
+> 10. Rewrite the attachment section: stiffness and buckling instead of stress, the 296 g plate instead of 408 g, and the safety margins.
+>
+> ## Step 4: Simulations (me, on the chosen package)
+>
+> 11. **Mirror the undertray** and check left against right for every part. AE6 and AE6L share the same undertray, so this works for both.
+> 12. **Ride-height map:** about 8 half-car runs, roughly 2,800 core-hours **[A]**, to find where the floor stalls. The stall was measured on the older TEST3 car, so it has to be confirmed on this one.
+> 13. **Front wing angle:** ±1° and ±2° on the chosen wing, because those numbers are also from TEST3.
+> 14. **Redo the corners** with the full undertray and the new vehicle dynamics values. This waits for item 4.
+> 15. **Attachment in the airflow:** plates, brace and rod, open against covered, at 0° and about 5° yaw.
+>
+> ## Step 5: Fix what the simulations show
+>
+> 16. **Floor stall:** keep the car out of that range with springs or static height, or delay the stall with add-ons. The mould stays as it is.
+> 17. **Front balance:** bring it from 54–55 % towards 50 %.
+> 18. **Wavy suction peak:** check the chosen wing's lower surface in NX and smooth it before the mould is made.
+>
+> ## Step 6: Finish the attachments
+>
+> 19. **Front:** if you choose AE6L, refit the plate, brace and brackets to that wing and repeat the strength check.
+> 20. **Rear swan neck:** full check of the 6 mm version (218 g), with the hole for the diagonal about 5 mm higher.
+> 21. **Both:** bolts, inserts, bearing rating, bonding, threads and tolerances are still unchecked.
+>
+> ## Step 7: Close the review
+>
+> 22. Put the new results in the doc, then go through it with both reviewers in person, as Ferdinand asked.
+>
+> **What can start today:** items 1–11. The ride-height map needs only your wing choice, while the corners also need the vehicle dynamics values.
+>
+> I didn't search SVN's older versions for the L_1012 wing's CAD, and our rule check covers size limits and keep-out zones, not edge radii or strength.
+>
+> **Does CAD for the L_1012 front wing exist, and can it be built by early January?** If yes, we go with AE6L; if not, AE6.
+
+### Work record
+
+- Sections of `frontwing_L1012.stl` (1206_NX6L_50) against `frontwing_1130e.stl` (SVN CAD): |y| max 836 / 770 mm, median distance 10-15 mm at y 5-250, 19-31 mm at y 400-680.
+- `design_region.py` on both wings (geo of 1206_NX6L_50): no violations. Output only in the session scratchpad.
+- All 25 review comments re-read; open points taken from D:/ATTACH_TOPO/STATUS.md. Changed: `STATUS.md` (CFD_TOPO). No login, no runs, no code changed, so no tests.
+
+## 2026-12-24 — decisions after the review; full symmetric parts; L_1012 front wing CAD found (the previous entry was wrong)
+
+### Request (verbatim; the pasted table is summarised in brackets)
+
+> [Pasted: list matching the doc names to the D:\CFD_tool\finished folders (packages Table 4, front wings Table 2, add-ons Table 3, cornering Table 5, ride height and speed paragraph); same mapping as in the 2026-12-13 entry, plus: FW_PI 1128_B1, FW_PI_morph 1128_B2, FW_TAU1126 + RW_1126 1128_O1_S00, FW_PI_morph + RW_1012 1128_O2_S00, FW_TAU1130 1206_NX6_50, FW_PI1012 1206_NX6L_50; reference 1129_Q0, exit flap Q_DX, upper RW +1 deg Q_UP1, turning vane Q_TS, beam wing +5 deg Q_BW5, gurney Q_GF, strakes Q_DS; speed trend 1103_SPD40-100; -0.67 = 1103_SC02 vs 1103_SPD110.]
+>
+> step1: the thing is that i would use the either PI undertray or sigma undertray (i'll prepare the CAD from sigma model). and we can se which FW is more usefull or compatible with either of them. we stay lower than -6 all time if possible. So, having -6.7 or better is really greate. we forget the load from last year. we do everything new, technically correct and use more metodical approaches, like using the load from thoes csv (attachment will not be problem in this chat session but take one that is recommended maybe for starter.)
+>
+> step2: i'll ask around.
+> step3: forget those meaningless comments. we don't need to change anything in doc. review is finished. we don't need to show anything to anyone.
+> step4: from now on we do simulation with all the parts. so make sure the UT, FW, RW are full and symmetric, even for half-car sim. and yes we do redo with corners. onec, we have a proper sim we can see with covered attachment as well.
+>
+> rest we will continue from step5.
+
+### Response (verbatim)
+
+> **I was wrong in my last message about the front wing, and the truth is better for us.** The L_1012 (PI) front wing does have CAD, and the new attachment was fitted to exactly that wing.
+>
+> - **CAD:** `FW_pi_mod_asm_2_v2_legal v2.iges` in SVN, under `2027\2_Composites\1_Aero\Pi Steps for simulation`. 99 % of its checked points lie within 2 mm of the wing we simulated.
+> - **Attachment:** the wing it was fitted to matches the L_1012 wing (typically 0.7 mm apart). It does not match the front wing in AE6.
+>
+> ## Step 1: starting package
+> **PI undertray + PI front wing, which is AE6L: −6.559 m².** Next to it, the AE6 wing on the same undertray gives −5.956, so it misses your −6 limit. For the attachment I'll take the 296 g plate with the diagonal brace.
+>
+> - **Still 0.14 short of −6.7.** We'd have to find that in step 5, or with the Sigma undertray.
+> - **Below −6 in every state isn't shown yet.** On the older TEST3 car, −6.001 at high speed was right at the limit, with the floor stalled. AE6L still needs the ride-height runs.
+> - **Sigma undertray:** when your CAD is ready, I'll run it with both front wings. Please export it as STEP in the 2027 car's coordinates, in mm. The left half is enough. I'll do the rule check before any run.
+> - **Last year's load is dropped.** Attachment loads will come from the CFD pressure export.
+>
+> ## Step 4: full parts are ready
+>
+> | Part | What I found | Now |
+> |---|---|---|
+> | Undertray | left half only | full, mirrored |
+> | AE6 front wing | right side was a different, older shape | right side mirrored from the left |
+> | PI front wing, rear wing, cover | already full and symmetric | unchanged |
+>
+> The two new files have equal area left and right, no gap at the mirror joint, and pass our rule check. The undertray's CAD export already had some open edges away from the joint. The earlier runs meshed with them.
+>
+> I haven't confirmed that the monocoque, wheels and suspension in the base .sim are full on both sides. I'll check that on the first run, before any corner.
+>
+> ## Runs, in order
+> 1. **AE6L as a full car, straight, 50 km/h, 35/35.** This proves the setup: it should give about −6.56 again, now with equal left and right.
+> 2. **The same car with the attachment,** open and then covered.
+> 3. **Ride-height map,** half car, to find where the floor stalls and whether we stay below −6.
+> 4. **Corners,** once you have the vehicle dynamics values.
+> 5. **Step 5:** floor stall, balance and the wavy suction peak, based on those results.
+>
+> Setup picture for run 1: `D:\CFD_TOPO\runs\SYM_parts\AE6L_full.png`. It shows only the aero parts; the monocoque and wheels come from the base .sim. Nothing has been started on Fritz.
+>
+> **Shall I submit run 1 on Fritz: AE6L as a full car, straight, 50 km/h, ride height 35/35, with full post (about 700 core-hours [A])?**
+
+### Work record
+
+- New `runs/SYM_parts/`: `make_symmetric.py` (self-test OK), full undertray, symmetric 1130e front wing, copies of L_1012 FW / RW 1206 / cover 1206, SHA256SUMS, two pictures, RUN.md.
+- IGES curve end points vs CFD surfaces: `FW_pi_mod_asm_2_v2_legal v2.iges` to L_1012 wing median 0.66, max 3.6 mm; to 1130 wing median 23 mm. ATTACH_TOPO `1212_FA01_clearance/wing.stl` to L_1012 wing median 0.68 mm, to 1130 wing 11.3 mm.
+- CORRECTS the previous entry: the attachment fits the L_1012 (AE6L) wing, not the 1130 (AE6) wing, and CAD exists.
+- SVN and ATTACH_TOPO only read. No login, no runs. HoMo-CFD code unchanged, so its tests were not run.
+
+## 2026-12-24 — second person's image comments on AE6L12: front wing file had holes (closed), top flap, floor and rear diffuser separation
+
+### Request (verbatim; the PDF is summarised in brackets)
+
+> [Attached Summary.pdf, 5 image views of AE6L12 with comments: "the frontwing is open" (Velocity y 320); "having a bit of separation is ok at the rearwing but that is a little too much" (Velocity y 520); "the SFC on the undertray is very low, but not supprising when the car looses downforce at lower rideheight" (SFC_FlowPattern_z); "the SFC on the undertray is very low, but no suprise when the undertray looses so much downforce at lower rideheight" (SFC_z); "the reardiffusor stalls" (Velocity y 30)]
+>
+> also there is one more doc from second person...here..
+
+### Response (verbatim)
+
+> These comments are good, and the reviewer is right on all five. They marked AE6L12, so I checked the same places on AE6L, our starting package. **One was a real fault in our front wing file, and I've fixed it before run 1.**
+>
+> | Comment | AE6L12 | AE6L |
+> |---|---|---|
+> | Front wing is open | yes | yes, same file |
+> | Too much separation on the rear wing | 32 % of the top flap's suction side | 38 % |
+> | Low skin friction on the undertray | 21 % of the underside has reversed flow | 11 % |
+> | Rear diffuser stalls | 93 % reversed flow | 83 % |
+>
+> ## 1. Front wing is open: fixed
+> - **Cause:** the inner end of the top flap had no end face (80 mm long, both sides), and there was a tiny second hole further out. Air got inside the main element and flaps.
+> - **Effect on results:** none on the forces. The air inside adds 0.000 to CzA, so −6.559 and −6.715 stand. It did waste mesh on 1.37 m² of inner surface per side.
+> - **Fix:** I closed all four holes. The file now has no open edges and the outer shape is unchanged. I missed this last time because I only checked symmetry.
+>
+> ## 2. Rear wing: the top flap is the problem
+> - The separation is only on the top flap; the main element and the flap below it are clean. On AE6L it is worst near the middle of the car (up to 75 %), and on AE6L12 further out, where the reviewer looked.
+> - On AE6L that flap makes 0.085 m² of downforce for 0.292 m² of drag, about 15 % of the car's total drag.
+> - **Next:** try a flatter top flap, for example −5° and −10°. It also helps the elements below it, so the simulation has to show the net effect.
+>
+> ## 3. Undertray (comments 3 and 4)
+> - The floor is already partly stalled at 35/35, not only at low ride height. It is worst in the outer part ahead of the rear wheel.
+> - AE6L has about half as much reversed flow as AE6L12. That is another reason to stay with the PI undertray from our mould.
+> - **Next:** the ride-height map, then add-ons in that outer area. The mould surface stays as it is.
+>
+> ## 4. Rear diffuser: too steep
+> - The small piece behind the monocoque goes from flat to about 60° within 90 mm, and the flow separates almost immediately, at about 10–20°.
+> - It makes only about 0.02 m² of downforce, so this is a small gain.
+> - **Next:** a flatter ramp of about 10°, in the same run as another change.
+>
+> ## Order
+> 1. **Run 1:** AE6L full car with the closed front wing. It should give about −6.56 again.
+> 2. **Rear wing top flap,** because it has the most drag to win.
+> 3. **Ride-height map,** then floor add-ons and the rear diffuser.
+>
+> The closed wing is in `D:\CFD_TOPO\runs\SYM_parts\frontwing_L1012_closed.stl`. The setup picture from before still shows the right shape. These percentages come from the last iteration of each run, so expect them to move a little. Nothing has been started on Fritz.
+>
+> **Shall I submit run 1 on Fritz: AE6L as a full car with the closed front wing, straight, 50 km/h, ride height 35/35, with full post (about 700 core-hours [A])?**
+
+### Work record
+
+- `runs/SYM_parts/cap_holes.py` (self-test OK) -> `frontwing_L1012_closed.stl`: 344 open edges -> 0; symmetric. The open copy in SYM_parts was removed (identical original stays in finished/1206_NX6L_50).
+- 3D-data of 1206_L12_NX6_50, 1206_NX6L_50, 1206_NX6_50, 1103_SC00, 1103_SC02: reversed flow from wall shear; rear wing per element along its chord; inner front wing faces (Cf < 2e-4) 1.37 m2 per half, CzA 0.000.
+- Undertray wedge ahead of the rear wheel is a closed cavity (0.08 m2, about -0.014 CzA), left as it is.
+- No login, no runs. HoMo-CFD code unchanged, so its tests were not run.
+
+## 2026-12-25: CoP / front percentage explained (template divides by 1600 mm), run 1 submitted
+
+**User (verbatim):**
+
+> yes, submit run 1 with the closed front wing. also tell me first how the CoP (is it also called "CzA front pecentage" here) is being calculated? what does the value mean?
+
+**Claude (verbatim):**
+
+> I'll look up exactly how our front percentage is computed, and read the case templates at the same time.
+>
+> The forces from the 3D-data match the simulation to 3 decimals, but the front percentage only matches if the wheelbase is 1600 mm, while the axles are 1530 mm apart. I'll test that on more runs and in the settings before I tell you what the number means.
+>
+> Here is the answer on CoP. I'll submit run 1 right after it.
+>
+> **Yes, "CzA Front (percentage)" is our CoP (centre of pressure), written as the share of the downforce carried by the front axle.** 50 % means both axles get the same downforce. 100 % means all of it acts at the front axle, 0 % means all at the rear.
+>
+> **How it is calculated** (I rebuilt it from the surface forces of 6 runs, and it matches to 4 digits):
+> 1. Take the forces from pressure and friction on every part, wheels included.
+> 2. Take their moment about the point where the rear wheels touch the ground. Downforce ahead of that point loads the front axle. Drag acts above the ground and tips the car back, so it unloads the front.
+> 3. Divide by total downforce × wheelbase:
+>
+> `front % = (downforce moment − drag moment) / (CzA × wheelbase)`
+>
+> **There is an error in the template: it divides by 1600 mm, but our wheelbase is 1530 mm.** So every front percentage we've reported is too low by a factor of 1.046. CzA and CxA are not affected.
+>
+> | Package | Reported | Correct (1530 mm) | CoP ahead of the rear axle |
+> |---|---|---|---|
+> | AE6L | 55.2 % | **57.7 %** | 883 mm |
+> | AE6L12 | 52.2 % | **54.6 %** | 835 mm |
+>
+> The car's CAD puts the centre of gravity at 765 mm, which is 50 %. So AE6L's aero load sits about 8 points further forward than the weight. That tends towards more oversteer as speed rises, so balance matters more than we thought.
+>
+> Now run 1. First I'm checking that the mesh macro handles the full-car parts correctly.
+>
+> The macro handles full-car runs, and the last full-car run used the base parts correctly on both sides. All five part files pass their checksums. Submitting with one login now.
+>
+> The transcript file doesn't contain two of my messages, so I'll add them to the log by hand, word for word.
+>
+> **Run 1 is submitted and waiting in the queue on Fritz** (mesh job 4675685, folder `1225_AE6L_FULL_50`).
+>
+> - **Setup:** AE6L as a full car with the closed front wing, straight, 50 km/h, 35/35, full post. The parts and settings were checked on Fritz before submitting.
+> - **Next steps:** the solver starts by itself if meshing succeeds, and the post follows. The full-car runs in November took about 6 hours or less, plus queue time.
+> - **What I expect:** CzA about −6.56. The run will show about 55 % front, which is really about 58 %.
+> - **First check when it's done:** left and right side must match on every part, including the mono, wheels and suspension. We need that before any corner run.
+>
+> **Front percentage:** I left the 1600 mm in the template so that new runs stay comparable with old ones. To get the correct value, multiply the shown percentage by 1.046. From now on I'll give you the corrected value. If anyone else uses our front percentages, for example vehicle dynamics or the lap-time simulation, they need the corrected ones too.
+>
+> This also changes how I'd compare packages: AE6L12 is closer to 50 % than AE6L (54.6 % against 57.7 %) and has slightly more downforce, but its floor has about twice the reversed flow. The flatter rear wing flap could move AE6L's balance even further forward, so we should watch the percentage in that run.
+>
+> Not checked: whether 50 % is the balance vehicle dynamics wants. That's worth adding to your questions for them. I haven't logged in again since submitting, so tell me "check" when you want the status.
+
+**Work record**
+- `CzA Front (percentage)` = (sum Fz*x - sum Fx*z) / (Fz * 1600 mm), all parts, pressure + shear, about the rear contact point. Reproduced on 1206_NX6L_50, 1206_NX6_50, 1206_L12_NX6_50, 1130_NX5_50, 1103_SC00, 1103_SC02: implied wheelbase 1600.0 in all six; axles at 0 / 1530 and Settings wheelbase 1530 [V]. Correct value = reported x 1.0458. Where the 1600 sits in the .sim was not looked up [U]. Template not changed.
+- New: `D:\CFD_TOPO\runs\SYM_parts\front_share.py`, `run1_setup.sh`, `SHA256SUMS.run1`; RUN.md and STATUS.md updated.
+- Fritz (one login): parts to `_CFD_TOPO_files/sym1225`, checksums OK, vault 466.0 of 1048.6 GB, `1225_AE6L_FULL_50` made, mesh job 4675685 PENDING. Settings diff to RANS_2: Full-Car, y-sections from -800. Limits 3/6/6 h.
+- No HoMo-CFD code changed; test suites not run.
+
+## 2026-12-25: front percentage / CoP explained from the basics
+
+**User (verbatim):**
+
+> no, i meant i wanna know how it is being calculated? what the naming conventiom means? why xx% front? fundametally and in regards to here in the sim.
+
+**Claude (verbatim):**
+
+> **"xx % front" means that xx % of the car's total downforce presses on the front tyres. The rest presses on the rear tyres.**
+>
+> ## The name
+> "CzA Front (percentage)" in the sim is made of these pieces:
+>
+> | Piece | Meaning |
+> |---|---|
+> | C | coefficient: the force with speed and air density divided out |
+> | z | vertical direction; z points up, so downforce is negative (x is drag: CxA) |
+> | A | multiplied by the car's frontal area, so the unit is m² |
+> | Front (percentage) | the front axle's share of CzA; the sim writes it as a fraction, so 0.555 = 55.5 % |
+>
+> Force in newtons = CzA × ½ × air density × speed². For AE6L at 50 km/h, that is 6.62 × 114 = **756 N** of downforce.
+>
+> ## Why a percentage at the front?
+> Air pushes on every surface, but the car only touches the road at two axles. So all those forces end up as one load on the front axle and one on the rear. Think of a plank on two supports: a weight in the middle gives 50/50, and a weight closer to the front support loads the front more.
+>
+> The **CoP** is the point where one single force would give the same two axle loads. CoP and front % are the same information in two forms:
+>
+> `front % = CoP distance ahead of the rear axle / wheelbase`
+>
+> We quote the front because the rear is simply 100 % minus it. A percentage also stays about the same when speed changes, while newtons don't. You compare it with the car's front weight share: if the aero share is higher, the front gains more grip than the rear as speed rises.
+>
+> ## Worked example: AE6L, last iteration
+> Take moments about the point where the rear tyres touch the ground:
+>
+> 1. **Downforce:** 756 N, acting on average 1.058 m ahead of the rear axle = 800 Nm. This presses the front down.
+> 2. **Drag:** 223 N, acting on average 0.575 m above the ground = 128 Nm. This tips the car backwards and lifts the front.
+> 3. **Left for the front axle:** 800 − 128 = 672 Nm.
+> 4. **Front load:** 672 / 1.530 m wheelbase = **439 N**. The rear gets 756 − 439 = **317 N**.
+> 5. **Front share:** 439 / 756 = **58 %**. The CoP is 0.58 × 1530 = 888 mm ahead of the rear axle.
+>
+> ## Where each part's load goes
+>
+> | Part | Downforce | On the front axle | On the rear axle |
+> |---|---|---|---|
+> | Front wing | 260 N | +368 N | −108 N |
+> | Undertray | 248 N | +145 N | +103 N |
+> | Rear wing | 213 N | −10 N | +223 N |
+> | Mono with rear cover | 42 N | +20 N | +21 N |
+> | Wheels and the rest | −7 N | −1 N | −6 N |
+> | Drag of the whole car | – | −84 N | +84 N |
+> | **Total** | **756 N** | **439 N** | **317 N** |
+>
+> The front wing puts more than its own load on the front axle because it sits ahead of the front wheels: like a lever, it also lifts the rear. The rear wing does the same in reverse, slightly.
+>
+> ## In our sim
+> STAR does this calculation at every iteration from the pressure and friction on all parts, and we average the last 200 iterations. The only difference is step 4: it divides by 1600 mm instead of 1530 mm, so it shows 55.5 % where the correct value is 58.0 %.
+>
+> I worked the formula out by reproducing STAR's number on 6 runs. I haven't opened the report inside the .sim to read it directly.
+
+**Work record**
+- Explanation only; numbers from the 3D-data of 1206_NX6L_50 (last iteration, `front_share.py` method). No runs, no Fritz login, no code changed; tests not run.
+
+## 2026-12-25 (night): run 1 finished, rear tyres of the base .sim differ left/right, flap and ride-height cases prepared
+
+**User (verbatim):**
+
+> i go to sleep, keep working.
+
+**Claude (verbatim):**
+
+> I'll keep going with the work that doesn't need you: prepare the flatter rear wing flaps (geometry, rule check, pictures, setup scripts) and collect run 1 when it finishes. I won't start a new simulation, because you want to see a photo first.
+>
+> The flaps came out as intended. The rule check pointed to an old case that no longer exists, so I'll run it against AE6L's own geometry instead.
+>
+> The picture shows the flap turning around its slot, still inside the endplate. Next I'll write one setup script that can make both the flap cases and the ride-height map, and check ground clearance for each ride height.
+>
+> The next cases are prepared and nothing new has been submitted. I'm waiting to check run 1.
+>
+> - **Flatter rear wing flap:** the −5° and −10° versions are ready, plus −15° as a spare. The slot stays at about 10 mm, the flap stays on the endplates, and the rule check found no violations.
+> - **Picture for your approval:** `D:\CFD_TOPO\runs\RWF_flap\flap_angles.png`. Full-car views are in `setup_tf5.png` and `setup_tf10.png` in the same folder.
+> - **Ride-height map:** 8 cases are prepared, all at 50 km/h. The lowest clearance is 18.5 mm at the floor and 21 mm at the front wing, so nothing touches the ground.
+> - **Setup script:** I tested it on this laptop with fake submit commands, and it worked.
+>
+> I'll check run 1 on Fritz once in about 3 hours, then collect the result when it's finished.
+>
+> Run 1 is completely finished (mesh, 1000 iterations, post), but CzA is lower than expected: −6.33 at the last iteration. After the 10-minute gap between logins, I'll fetch the coefficients and surface data to find out why.
+>
+> The comparison script works. The half-car run itself sat at about −6.37 between iterations 400 and 800 and only then moved to −6.56, so part of the difference may be slow drift rather than the full car. I'm waiting for the download.
+>
+> Averaged over the last 200 iterations, run 1 matches: CzA −6.568 against −6.559 for the half car. But at the last iteration the left side makes less downforce than the right. I'll check whether that comes from the geometry or the flow.
+>
+> The wings, undertray and front wheels mirror exactly, but the two rear wheels don't. I'll measure exactly how they differ.
+>
+> **Run 1 is finished, and the full car gives the same result as the half car. But the base .sim has a wrong rear wheel, which we need to fix before any corner run.** I haven't started any other simulation.
+>
+> ## Result (mean of the last 200 iterations)
+>
+> | | Full car (run 1) | Half car (AE6L) |
+> |---|---|---|
+> | CzA | **−6.568** | −6.559 |
+> | CxA | −1.956 | −1.920 |
+> | Front share, corrected | 56.5 % | 57.7 % |
+>
+> - So AE6L is confirmed at about −6.56. Half-car runs are good enough for straight-line comparisons.
+> - CzA still swings by about ±0.1 late in the run, so differences smaller than that between two packages mean little.
+> - At the last iteration, the left side made less downforce than the right (−2.98 against −3.36), mostly on the floor. The floor itself is identical on both sides. I can't tell yet whether this is just the swinging flow or an effect of the wheel below.
+>
+> ## Problem: the rear tyres don't match
+>
+> | Rear wheel | Tyre centre from the car's middle | Tyre width | Rim centre |
+> |---|---|---|---|
+> | Left | 600 mm | 230 mm | 576 mm |
+> | Right | 576 mm | 243 mm | 576 mm |
+>
+> - The left tyre sits 24 mm further out than its own rim. The right tyre is centred on its rim, but it cuts into the corner of the floor by up to 25 mm.
+> - The older base .sim has the same fault, so it was also in the November corner runs. All half-car runs use the left tyre, so they are consistent with each other.
+> - Wings, undertray and front wheels match left to right. The mono matches too, apart from small details.
+>
+> ## Ready for you
+> - **Rear wing top flap at −5° and −10°:** the picture is `D:\CFD_TOPO\runs\RWF_flap\flap_angles.png`. The flap now stands at 77°, almost upright. Both versions keep the slot at about 10 mm and pass the rule check.
+> - **Ride-height map:** 8 half-car cases are prepared at 50 km/h. The lowest clearance is 18.5 mm, so nothing touches the ground.
+>
+> ## Questions for you
+> 1. **Which rear tyre position is right, 600 mm or 576 mm from the middle?** The suspension CAD should show it. If it's 576 mm, the floor needs a slightly bigger cut-out at the rear tyre, and our half-car runs have the tyre 24 mm too far out.
+> 2. **Shall I submit the two flap cases on Fritz: AE6L half car with the rear wing top flap at −5° and at −10°, 50 km/h, 35/35, full post (about 350 core-hours each [A])?**
+>
+> I'd do the flap runs now, because they compare directly with the AE6L half car. The ride-height map should wait for the tyre answer, since the floor near the rear tyre matters most there.
+
+**Work record**
+- 1225_AE6L_FULL_50: mesh 03:47, solver 04:22, post 05:55 CET, 39.3 M cells, 63 GB. Mean 801-1000: CzA -6.568, CxA -1.956, FW -2.243, UT -2.133, RW -1.896, mono -0.375, front 54.0 % reported = 56.5 % correct [V]. CzA std 0.072.
+- Base .sim (UPSI_BASE_1130 and the one of 1103_SC01): wheel-rl |y| 484.9..715.1, wheel-rr |y| 454.9..698.0, both rear rims centred at 575.9 [V]; floor corner x 78..113, |y| 455..480 lies inside the right rear tyre [V]. Which position is right: open, owner.
+- New: `runs/RWF_flap/` (3 flap STLs, checks, pictures, RUN.md); `runs/SYM_parts/`: `half_cases.txt`, `half_setup.sh` (local dry run with fake sbatch OK), `SHA256SUMS.half`, `clearance.py`, `left_right.py`, `wheel_position.py`, `run1/` (plots, logs, surface data).
+- Fritz: 2 logins (03:05 submit not counted), one read-only status, one download; nothing deleted, no new job. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: what to do with the undertray's side wings
+
+**User (verbatim):**
+
+> what do we do with sidewings on undertray
+
+**Claude (verbatim):**
+
+> I'll look up what we already learned about them (the SW5 run and the adjoint) before recommending anything.
+>
+> **I'd remove them, after one run to confirm that the floor doesn't need them.** I'd stop trying to optimise them, because everything we have says they do almost nothing at 35/35.
+>
+> | Evidence | Result |
+> |---|---|
+> | Downforce of both side wings on AE6L | 0.014 m², about 1.6 N at 50 km/h (0.2 % of the car) |
+> | Drag of both, with their stands | about 0.023 m², about 2.6 N |
+> | Turning them 5° (SW5 run) | CzA −6.554 against −6.559, no measurable change |
+> | Adjoint (how strongly each surface affects CzA) | side wing 5, front wing 237, rear wing 229 |
+> | AE6L12, which has no side wings | −6.715, so a car can be better without them |
+>
+> They make more drag than downforce, and they add weight, parts and mounts.
+>
+> **What we don't know yet:** whether they help the floor underneath by steering the air around it. Turning them changed nothing, but that doesn't prove removing them changes nothing. AE6L12 doesn't prove it either, because its whole undertray is different.
+>
+> ## Plan
+> 1. **Run AE6L without side wings and stands,** as a half car, 50 km/h, 35/35. The floor surface from the mould stays as it is.
+> 2. **Decide with the result:**
+>    - CzA within about 0.03 of −6.559, or better: remove them for good.
+>    - CzA clearly worse (more than about 0.1): keep them as they are, because then they help the floor.
+>    - In between: we can't tell from one run, so I'd check it at a second ride height.
+> 3. **Use the space for the real floor problem:** the outer area ahead of the rear wheel, where 29 % of the underside has reversed flow. Add-ons there are more promising than a wing above the floor.
+>
+> This run fits well next to the two rear flap runs, since all three compare with the same AE6L half car.
+>
+> **Shall I make the undertray without side wings and show you a picture of it before we run anything?**
+
+**Work record**
+- Side wing forces from 3D-data, last iteration, full car (box x 700-1260, |y| > 420, z > 230): AE6L CzA -0.014, CxA -0.012, stands CxA -0.011; SW5 -0.008 / -0.005; run 1 L/R as printed (each doubled) +0.002 / -0.026, mean -0.012 [V]. Recommendation: one run without them, then remove. No geometry made, no Fritz login, no code changed; tests not run.
+
+## 2026-12-25: undertray without side wings made
+
+**User (verbatim):**
+
+> yes, make the undertray without sidewings and show me
+
+**Claude (verbatim):**
+
+> The side wing group is separate from the floor in the file, so it comes off cleanly: wing, its trailing-edge strip, the end plate, and two supports per side. I'll remove those and check the floor has no hole where the supports stood.
+>
+> The rules pass, but some vertical test rays hit no floor. I need to know whether that's a hole or just an artefact of the test.
+>
+> The floor is continuous with two surfaces everywhere under the supports; the missed rays were only a test artefact. I'll put both views in one picture and make the setup script able to use this undertray.
+>
+> **The undertray without side wings is ready.** The before/after picture is here:
+>
+> [before_after.png](file:///D:/CFD_TOPO/runs/UT_nosw/before_after.png) (`D:\CFD_TOPO\runs\UT_nosw\before_after.png`)
+>
+> - **Removed on both sides:** the side wing, the small strip on its trailing edge, its end plate and the two supports.
+> - **Kept exactly as it was:** the whole floor, the diffusers, the plates at the front and the small fins underneath. The mould surface is untouched.
+> - **Checks:** the floor is closed where the supports stood, left and right match, and the rule check found no violations.
+>
+> The setup script can now make this case too. I tested it on this laptop with fake submit commands, and nothing has been sent to Fritz.
+>
+> All three prepared cases change one thing each and compare with the AE6L half car (CzA −6.559):
+>
+> | Case | Change |
+> |---|---|
+> | `AE6L_NOSW_50` | no side wings |
+> | `AE6L_TF5_50` | rear wing top flap 5° flatter |
+> | `AE6L_TF10_50` | rear wing top flap 10° flatter |
+>
+> The flap picture is `D:\CFD_TOPO\runs\RWF_flap\flap_angles.png`. The rear tyre question (600 or 576 mm) is still open, but it doesn't block these runs, because all of them use the same left tyre.
+>
+> **Shall I submit these three half-car runs on Fritz: no side wings, top flap −5° and top flap −10°, all at 50 km/h, 35/35, with full post (about 350 core-hours each, 1050 in total [A])?**
+
+**Work record**
+- `D:\CFD_TOPO\runs\UT_nosw\`: `remove_sidewings.py`, `undertray_1130c_nosw_full.stl` (10 bodies dropped, area 5.646 -> 4.757 m2, other triangles unchanged), `rules/` no violations, `before_after.png`, RUN.md.
+- `runs/SYM_parts/half_cases.txt` + `half_setup.sh`: optional undertray column, case AE6L_NOSW_50; local dry run with fake sbatch OK; SHA256SUMS.half regenerated. No Fritz login. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: right rear wheel of the base .sim is 30 mm too far inboard (left is the reference)
+
+**User (verbatim):**
+
+> about the tyre, i think the left is correct since we always design left half of car most of time and just mirror it whenever possible. but here i think the right side of the rear tyre was not done properly so it is not complete mirror.
+
+**Claude (verbatim):**
+
+> That settles it: left is the reference, at 600 mm. That also matches the CAD wheel centre in our notes (±600). I'll see how the right tyre is built in the base .sim, so I can propose a clean fix.
+>
+> This already corrects something I told you: the "rim centre 576 mm" on both sides was only the edge of the rotating-air zone around each wheel, not the real rim. I'll measure the shift of the whole right wheel properly.
+>
+> The right tyre is the same tyre, moved exactly 30.0 mm inwards, while its contact patch on the ground also covers the correct position. I'll log it and correct the notes.
+>
+> **You're right: the left rear wheel is the correct one, and the right one is not a true mirror.** I measured it: the whole right rear wheel, tyre and rim together, sits **30 mm too far towards the middle of the car**.
+>
+> | | Left | Right | Right should be |
+> |---|---|---|---|
+> | Inner edge of the rear tyre, from the car's middle | 485 mm | 455 mm | 485 mm |
+> | Tyre centre | 600 mm | 570 mm | 600 mm |
+>
+> - **The suspension next to it is mirrored correctly,** and so are the front wheels. Only the right rear wheel is in the wrong place.
+> - **Left at 600 mm also matches the CAD,** where the rear wheel centre is at ±600 mm.
+> - **My mistake last time:** I said the left tyre was 24 mm off its own rim. That was wrong. I had measured the edge of the rotating-air zone around the wheel, not the rim. The left wheel is fine.
+>
+> ## What this means
+> - **All half-car results stay valid,** because they use the correct left side. The floor also clears that tyre by about 9 mm, so it needs no bigger cut-out.
+> - **Run 1 (full car)** had the wrong right wheel, which also cut into the corner of the floor. Its total still matched the half car, so I wouldn't repeat it now.
+> - **Corner runs have to wait** until the right wheel is fixed.
+>
+> ## How to fix it
+> In the base .sim `UPSI_BASE_1130.sim`, delete the right rear wheel parts and mirror the left ones across the middle of the car (y = 0). Just moving the wheel 30 mm is less safe, because not everything is shifted: its contact patch on the ground already reaches the correct position.
+>
+> - **If the CAD is wrong too,** it's best that you fix it there and import the new right wheel, so the fault doesn't come back with the next export.
+> - **If only the .sim is wrong,** I can write a STAR macro that does it on a copy, so the original stays unchanged. I'd then compare left and right again before any corner run.
+>
+> Could you check the right rear wheel in the CAD? Its centre should be at y = −600 mm.
+>
+> This doesn't hold up the three half-car runs, and nothing has been submitted yet.
+>
+> **Shall I submit those three runs on Fritz: no side wings, rear top flap −5° and rear top flap −10°, all half car, 50 km/h, 35/35, full post (about 1050 core-hours in total [A])?**
+
+**Work record**
+- `runs/SYM_parts/wheel_shift.py` on run 1: rear tyre |y| 484.9..715.1 (L) / 454.9..685.1 (R), rim/hub fits at 30 mm shift (median 0.6 mm), ground patch 507.2..698.0 / 477.2..698.0, rear suspension 0 mm, front tyre 0 mm [V]. CORRECTION of the night entry: "rims centred at 576 both sides" was the MRF cylinder limit, not the rim; the 243 mm width came from the ground patch.
+- STATUS.md, SYM_parts/RUN.md and memory corrected. No Fritz login, no run submitted, no HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: old bottom suspension cover: two candidates found, owner to choose
+
+**User (verbatim):**
+
+> also the bottom suspension cover, i want to use the old one from folder. i think it works better.
+
+**Claude (verbatim):**
+
+> I'll look for the older cover files first, so I use the right one.
+>
+> Good candidate: `D:\Temp\UT\A_USC1_SUSPENSION_COVER_B.stp` (15 October; "B" probably means bottom). I'll convert it and compare it with the cover in our current undertray.
+>
+> The old file sits under the nose in the middle of the floor (x 980–1950, up to 152 mm each side). So "bottom suspension cover" is probably the centre piece you had open in the picture, not the small fins. I'll convert it (without saving anything in NX) and compare the shapes.
+>
+> The old cover is clearly different: it stays flat at 35 mm much further forward, then curves up like a hull. Before I swap anything, I'll check what "suspension cover" means in your current NX assembly, and whether AE6L12 already used the old one.
+>
+> That settles which part it is: your NX assembly has a part with exactly this name, `A_USC1_SUSPENSION_COVER_B`, inside the undertray. I'll separate the current version from the floor and swap in the old one, so you can compare them in a picture.
+>
+> The current cover separates cleanly. SVN also holds another version, `A_USC1_SUSPENSION_COVER_BOTTOM_V16.prt`. I'll convert a copy of that too (SVN stays untouched), so we don't pick the wrong "old one".
+>
+> Two older versions exist: the 15 October STEP and V16 in SVN. I'll check whether either was in the PI car runs, then draw all three.
+>
+> **I found two older versions of the bottom suspension cover, so I need you to pick one before I build it into the undertray.** I take "bottom suspension cover" to mean the centre piece under the nose, `A_USC1_SUSPENSION_COVER_B` in your NX assembly.
+>
+> The picture shows all three: [covers.png](file:///D:/CFD_TOPO/runs/UT_oldcover/covers.png) (`D:\CFD_TOPO\runs\UT_oldcover\covers.png`)
+>
+> | | Now | A: V16 | B: October |
+> |---|---|---|---|
+> | Date | 24 Nov | 9 Nov | 15 Oct |
+> | File | in the undertray we simulate | `A_USC1_SUSPENSION_COVER_BOTTOM_V16.prt` in SVN | `D:\Temp\UT\A_USC1_SUSPENSION_COVER_B.stp` |
+> | Shape | rises gently from x ≈ 1400 mm | boat-shaped, flat and low until x ≈ 1800 mm | boat-shaped with sharp edges, flat until x ≈ 1600 mm |
+> | Half width | 160 mm, meets the floor | 160 mm at the back, narrower towards the front | 152 mm, leaves a gap of about 8 mm to the floor on each side |
+>
+> ## Does the old one work better?
+> **I can't confirm that from our results.** I checked 6 finished runs, including AE6L, AE6L12 and last year's PI package, and neither old version is in any of them. AE6L12 and the PI package have nearly the current shape.
+>
+> There is one risk: the current cover rises together with the floor's front inlets on both sides. The old ones stay low there, so they leave a step of up to about 50 mm beside the inlets. That could disturb the air going under the floor, or it could help by speeding it up in the middle. Only a run can tell.
+>
+> ## What I suggest
+> - Test the old cover as its own case: AE6L with only this part changed, compared with −6.559. If it's better, it becomes part of the base package.
+> - Don't mix it into the side wing and flap runs, or we won't know which change did what.
+> - I'd build it from the left half and mirror it, close the gap to the floor if needed, run the rule check and show you the result first.
+>
+> ## Your decisions
+> 1. **Which one did you mean: A (V16 from SVN) or B (15 October from `D:\Temp\UT`)?** If you have no preference, I'd take A, because it fits the floor's width at the back and is the newer of the two.
+> 2. **Shall I submit the three runs that are already prepared on Fritz: no side wings, rear top flap −5° and rear top flap −10°, all half car with the current cover, 50 km/h, 35/35, full post (about 1050 core-hours in total [A])?**
+
+**Work record**
+- New `D:\CFD_TOPO\runs\UT_oldcover\`: `cover_current_B.stl`, `cover_v16.stl` (from a scratch copy of the SVN .prt, SVN only read), `cover_oct15.stl`, `picture.py`, `covers.png`, RUN.md. NX batch, nothing saved.
+- Shape match, front part x > 1400 within 4 mm: current in 1206_NX6L_50 92 %, L12/L_1012/V4K_a1 71 % (median 1.4 mm); V16 8-13 %, Oct 9-13 % in all 6 runs checked (+1103_SC00, 1130_NX1) [V]. In the merged undertray the current cover is the separate sheet x 1086..1886, |y| <= 160.
+- No undertray built with an old cover yet, no Fritz login, nothing submitted, no HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: right bottom suspension cover found: Bug PI tau v2.step; undertray built
+
+**User (verbatim):**
+
+> check D:\SVN\2027\2_Composites\1_Aero\Pi Steps for simulation, if the right one is there or not. the image has none right one
+
+**Claude (verbatim):**
+
+> Promising: the folder has two nose pieces, `Bug PI tau v2.step` and `v3.step` ("Bug" is German for bow/nose), plus two covers for the top of the undertray. I'll convert all four from the SVN files (read only) and match them against the runs.
+>
+> Found it: both nose pieces sit exactly where the bottom suspension cover goes (x 1085–1930, ±160 mm) and are proper closed solids. Now I'll see which one the PI car (CzA −6.78) used.
+>
+> **`Bug PI tau v2.step` is the one.** 96 % of the surface in the PI car run (−6.78) lies on it, and the same holds for AE6L12 (−6.715). I'll build it into our undertray and make the picture.
+>
+> The left side of that picture is missing the flat part of the current cover, because I drew it from the CAD part and not from the file we simulate. I'll fix that, then log.
+>
+> **Yes, it's there: `Bug PI tau v2.step`.** It's the bottom suspension cover that the PI car used, and I've already built it into our undertray.
+>
+> Pictures:
+> - [before_after_cover.png](file:///D:/CFD_TOPO/runs/UT_oldcover/before_after_cover.png): our floor with the current cover (red) and with the PI cover (blue)
+> - [covers_PI.png](file:///D:/CFD_TOPO/runs/UT_oldcover/covers_PI.png): the covers on their own, with a section through the middle
+>
+> ## Why I think it's the right one
+> - 96 % of the surface in the PI car run (CzA −6.78) lies within 3 mm of it. The same is true for AE6L12 (−6.715).
+> - The folder also has `Bug PI tau v3.step`. It's nearly the same, only wider at the front end, and it matches those runs less well (88 %).
+>
+> **I have to correct my last answer:** I told you no old version was in our finished runs. That was only true for the two files I showed you. This one was in the PI car and in AE6L12.
+>
+> ## What changes compared with the current cover
+>
+> | | Now | PI cover |
+> |---|---|---|
+> | Underside at the front (x 1660–1860 mm) | higher, rises earlier | 6 to 14 mm lower, smoother rise |
+> | Front end | x = 1886 mm | x = 1930 mm, 44 mm longer |
+> | Inside | open shell | closed block up to z = 180 mm |
+> | Flat part and floor joint | – | the same |
+>
+> It meets the floor on both sides without a visible step, and the rule check found no violations.
+>
+> ## Does it work better?
+> Possibly. Both runs that have it are our best ones, but their whole undertray is different, so we can't credit the cover alone. One run answers it: AE6L with only this cover changed. That case is ready now as `AE6L_PICOVER_50`.
+>
+> **Is this the right cover, and shall I submit these four half-car runs on Fritz: PI bottom suspension cover, no side wings, rear top flap −5°, and rear top flap −10°, each changing only that one thing on AE6L, at 50 km/h, 35/35, with full post (about 1400 core-hours in total [A])?**
+
+**Work record**
+- `runs/UT_oldcover/`: `cover_PI_v2.stl`, `cover_PI_v3.stl` (NX batch from scratch copies of the SVN STEPs), `swap_cover.py` -> `undertray_1130c_picover_full.stl` (current cover sheets out, v2 solid in, rest unchanged), rules no violations, `covers_PI.png`, `before_after_cover.png`, `cover_current_sim.stl`.
+- Run surface in x > 1090, |y| < 158 within 3 mm of v2: L_1012 96 %, V4K_a1 96 %, L12_NX6_50 95 % (v3 88/87/87 %) [V].
+- `SYM_parts/half_cases.txt` + AE6L_PICOVER_50, SHA256SUMS.half regenerated. No Fritz login, nothing submitted, SVN only read, no HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: owner: blue (PI v2) or green (PI v3) is right; v2 taken
+
+**User (verbatim):**
+
+> i think either blue or green is right.
+
+**Claude (verbatim):**
+
+> **Then I'll use blue, `Bug PI tau v2`.** It's the one that was in the PI car and in AE6L12, our two best runs. It's already built into the undertray, so nothing else needs preparing.
+>
+> Blue and green are almost the same part. They only differ at the outer edges of the front end (x ≈ 1700–1930 mm), where green stays wider, by up to 40 mm. The underside in the middle is the same, so I don't expect a big difference in downforce, and I wouldn't spend a second run on green now. If blue turns out better than the current cover, we can still try green later.
+>
+> Nothing has been submitted yet, because you confirmed the cover but not the runs.
+>
+> **Shall I submit these four half-car runs on Fritz: blue PI cover, no side wings, rear top flap −5°, and rear top flap −10°, each changing only that one thing on AE6L, at 50 km/h, 35/35, with full post (about 1400 core-hours in total [A])?**
+
+**Work record**
+- Decision: `Bug PI tau v2` for AE6L_PICOVER_50. Nothing submitted, no files built, no code changed; tests not run.
+
+## 2026-12-25: four half-car runs submitted (PICOVER, NOSW, TF5, TF10)
+
+**User (verbatim):**
+
+> yes, submit all four runs
+
+**Claude (verbatim):**
+
+> **All four runs are submitted on Fritz.** The PI cover case is already meshing, and the other three are waiting in the queue.
+>
+> | Case | Change on AE6L | Mesh job |
+> |---|---|---|
+> | `1225_AE6L_PICOVER_50` | blue PI bottom suspension cover | 4677363 (running) |
+> | `1225_AE6L_NOSW_50` | no side wings | 4677364 |
+> | `1225_AE6L_TF5_50` | rear top flap 5° flatter | 4677365 |
+> | `1225_AE6L_TF10_50` | rear top flap 10° flatter | 4677367 |
+>
+> All four are half cars at 50 km/h, 35/35, with full post. The parts passed their checksum check on Fritz before submission. The solver starts by itself after each mesh, but only if the mesh is good, and the post follows. The last run of this kind took a bit over 2 hours, plus any time in the queue.
+>
+> **How I'll judge them:** against AE6L with CzA −6.559, CxA −1.920 and 57.7 % front (corrected). CzA swings by about 0.03 within a run and can drift more, so I'd only call a change of about 0.05 or more a real difference.
+>
+> - **PI cover:** if it's better or equal, it goes into the base package.
+> - **No side wings:** if CzA stays within about 0.03, they come off.
+> - **Flap:** I'm looking for less drag at nearly the same downforce, and for how far the balance moves to the front.
+>
+> I'll check once in about 3 hours and give you the comparison when they're finished.
+>
+> Still open from your side: the right rear wheel in the CAD, which should be at y = −600 mm. We need that before any corner run.
+
+**Work record**
+- One Fritz login: 4 STLs, half_cases.txt, SHA256SUMS.half, half_setup.sh to `_CFD_TOPO_files/sym1225`; `half_setup.sh 1225 ...`: checksums OK, vault 531.4 of 1048.6 GB; mesh jobs 4677363 (PICOVER), 4677364 (NOSW), 4677365 (TF5), 4677367 (TF10). Settings identical to RANS_2 (Half-Car, 50, 35/35).
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-25: results of the four half-car runs; combined case prepared
+
+**User:** no new message (follow-up to "yes, submit all four runs").
+
+**Claude (verbatim):**
+
+> All four runs finished. The PI cover log has an "AMG solver diverged" message, so I'll download its full log too and check that before trusting its numbers. The next login has to wait 10 minutes.
+>
+> The download is ready. It goes out as one login when the 10-minute gap is over.
+>
+> The averages look usable. Next I'll check where the PI cover solver error happened, and where the changes come from on each part.
+>
+> The solver error in the PI cover run was one rejected step at iteration 138. STAR-CCM+ retried it with a smaller step and ran on normally to 1000, so the averaged part (801–1000) isn't affected. Before I call the flap gain real, I'm checking how steady it is over time, with run 1 as a second reference.
+>
+> The results are clear enough for a decision. The next sensible run combines the three changes, so I'll build that undertray (no side wings plus PI cover) and its picture now. I won't submit anything.
+>
+> Same fit as in the PI cover run. Next come the rule check and the picture.
+
+**Final response (verbatim):**
+
+> **All four runs are finished. The side wings can come off, the PI cover can go in, and the 10° flatter rear flap is the only one that clearly helps.**
+>
+> | Case | CzA | CxA | Front % (corrected) | Verdict |
+> |---|---|---|---|---|
+> | AE6L, half car (reference) | −6.559 | −1.920 | 57.8 | |
+> | AE6L, full car (run 1) | −6.568 | −1.956 | 56.5 | |
+> | PI cover | −6.532 | −1.926 | 57.5 | same, use it |
+> | No side wings | −6.562 | −1.928 | 56.5 | same, remove them |
+> | Rear top flap −5° | −6.660 | −1.966 | 56.5 | slightly better, more drag |
+> | **Rear top flap −10°** | **−6.702** | −1.933 | 57.4 | **best** |
+>
+> - **PI cover:** the 0.03 difference is within the normal swing. The solver rejected one step at iteration 138, retried it and carried on normally to 1000, so the result is usable.
+> - **No side wings:** the front of the floor loses some downforce, but the middle and rear of the floor and the rear wing gain about the same back.
+> - **Flap −10°:** reversed flow on the flap's suction side drops from 38 % to 9 %. Drag stays about the same, so the gain is downforce, not the lower drag I was looking for. I expect a real gain of about 0.1, because part of the 0.14 comes from the front wing rising late in the run.
+> - **Balance:** none of the changes moves it much. It stays at 56–58 % front, so it still needs its own step.
+>
+> **Next step:** one run with all three changes together, because their effects may not simply add up. I've built that undertray, and it passes the rule check. The setup picture is [setup.png](/D:/CFD_TOPO/runs/CB_combined/setup.png). The blue cover looks patchy there only because it's drawn twice.
+>
+> If the combined run reaches about −6.65 or better, it becomes the new base for the ride-height map.
+>
+> The solved .sim files are on Fritz in `1225_AE6L_PICOVER_50`, `1225_AE6L_NOSW_50`, `1225_AE6L_TF5_50` and `1225_AE6L_TF10_50`. I haven't deleted anything.
+>
+> Not checked: these results are only for driving straight at 50 km/h and 35/35. The right rear wheel in the CAD is still open, and we need it before any corner run.
+>
+> Shall I submit the combined run (no side wings, PI cover, rear flap 10° flatter) on Fritz as a half car at 50 km/h, 35/35, with full post?
+
+**Work record**
+- Two Fritz logins (status 17:14, download more than 10 min later), read-only apart from `chk_four.sh` in `_CFD_TOPO_files/sym1225`. Vault 674.9 of 1048.6 GB.
+- `D:/CFD_TOPO/runs/four_1225/` (coefficients, logs without licence lines, surface data, `compare.py`): all means above are iterations 801-1000 [V]. Mean of 501-1000: ref -6.452, run 1 -6.497, PICOVER -6.463, NOSW -6.588, TF5 -6.530, TF10 -6.648. TF10 front wing -2.251 -> -2.331 in the last 100 iterations.
+- Reversed flow, flap suction side, last iteration: ref 38 %, PICOVER 46, NOSW 47, TF5 27, TF10 9. The 1206 reference used the front wing file with holes; run 1 and the four runs use the closed one (no force effect found earlier).
+- New: `runs/CB_combined/undertray_1130c_nosw_picover_full.stl` (`UT_oldcover/swap_cover.py` on the UT_nosw file), rule check: no violations, `setup.png`; case AE6L_CB1_50 added to `SYM_parts/half_cases.txt` and SHA256SUMS.half. NOT submitted, not uploaded.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: combined run submitted (1226_AE6L_CB1_50)
+
+**User (verbatim):**
+
+> yes, submit the combined run
+
+**Claude (verbatim):**
+
+> Approved, and you've had the setup picture. I'll do the upload and submission in one login, writing only to our own staging folder and one new case folder.
+>
+> Submitted. I'm logging it now and setting one wait before a single status check.
+
+**Final response (verbatim):**
+
+> **The combined run is submitted on Fritz as `1226_AE6L_CB1_50` (mesh job 4679504).** It was waiting in the queue when I logged out.
+>
+> - **Setup:** AE6L without side wings, with the PI cover and the rear top flap 10° flatter. It's a half car at 50 km/h, 35/35, with full post.
+> - **Checks:** the parts passed their checksum check on Fritz, and there is about 373 GB free.
+> - **What happens next:** the solver starts by itself if the mesh is good, and the post follows.
+>
+> **How I'll judge it** (CzA, averaged over iterations 801–1000):
+>
+> | Result | What it means |
+> |---|---|
+> | −6.65 or better | it becomes the new base, and the ride-height map comes next |
+> | −6.56 to −6.65 | the gains don't fully add up, so I'll look at which part loses before going on |
+> | worse than −6.56 | the changes work against each other, and we keep AE6L as the base |
+>
+> I'll check once in about 3 hours and then give you the result.
+>
+> Still open from your side: the right rear wheel in the CAD, which should be at y = −600 mm. We need that before any corner run.
+
+**Work record**
+- One WinSCP run: undertray_1130c_nosw_picover_full.stl, half_cases.txt, SHA256SUMS.half to `_CFD_TOPO_files/sym1225`; `half_setup.sh 1226 AE6L_CB1_50`: checksums OK, vault 675.0 of 1048.6 GB, mesh job 4679504. Settings identical to RANS_2 (Half-Car, 50, 35/35).
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: ride-height map prepared on the combined package
+
+**User (verbatim):**
+
+> prepare the ride-height map while we wait
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The ride-height map is ready: eight half-car runs on the combined package. Nothing is uploaded or submitted.** It should wait for the combined run (`1226_AE6L_CB1_50`), because that decides whether this package becomes the base.
+>
+> | Batch | Case | Front / rear (mm) | Driving state | Lowest point above ground (mm) |
+> |---|---|---|---|---|
+> | 1 | `CB1_RH27_18` | 27 / 18 | high-speed straight | 18.5, floor |
+> | 1 | `CB1_RH23_33` | 23 / 33 | heavy braking | 21.0, front wing |
+> | 1 | `CB1_RH36_24` | 36 / 24 | acceleration | 24.6, floor |
+> | 1 | `CB1_RH31_22` | 31 / 22 | typical straight | 22.5, floor |
+> | 2 | `CB1_RH40_40` | 40 / 40 | even height, high | 40.0, floor and front wing |
+> | 2 | `CB1_RH30_30` | 30 / 30 | even height, low | 30.0, floor and front wing |
+> | 2 | `CB1_RH34_28` | 34 / 28 | typical corner heights | 28.3, floor |
+> | 2 | `CB1_RH24_35` | 24 / 35 | trail-braking heights | 21.8, front wing |
+>
+> All eight run straight at 50 km/h, so only the height changes. The corner states use their average heights, without roll, yaw or steering. The combined run supplies the ninth point, 35/35.
+>
+> - **Clearance:** nothing touches the ground, and the floor stays about 8 mm or more from the tyres.
+> - **Ride height in the template:** I measured four finished runs, and the car moved to the requested heights within 0.02 mm. The 1600 mm wheelbase error only affects the front percentage.
+> - **Setup:** a local test of the submit script set the right heights and parts for all eight cases.
+>
+> **Why two batches:** all eight need about 360 GB free including the safety margin, and only about 338 GB will be left after the combined run. Each run costs roughly 350 core-hours (estimate). Batch 1 covers the most extreme states, so it shows first whether CzA stays below −6 everywhere. That's a real question: at 27/18, the older TEST3 car lost about 0.67 of CzA, most of it on the floor.
+>
+> `CB1_RH24_35` is almost the same as `CB1_RH23_33`, so we can probably drop it after batch 1.
+>
+> Here is the picture of the batch 1 heights: [heights.png](/D:/CFD_TOPO/runs/CB_combined/heights.png). Height is drawn 3 times larger so you can see the difference.
+>
+> If the combined run reaches −6.65 or better, I'll ask for your go on batch 1. If it doesn't, I'll move the map to whichever package we keep.
+
+**Work record**
+- `SYM_parts/half_cases.txt`: 8 cases CB1_RH* added (AE6L_RH* kept as fallback), SHA256SUMS.half updated. Not uploaded, not submitted.
+- `SYM_parts/clearance.py`: reads the undertray column, adds the gap to the left tyres (point distance), optional name filter; output `CB_combined/clearance.txt`.
+- `CB_combined/motion_check.py` / `motion.txt`: SC00/02/03/07 against SPD50, heights at the axles within 0.02 mm of the request [V]. `heights.py`, `heights.png`.
+- `half_setup.sh` dry run locally with fake sbatch/quota: Settings and parts right for all 8; dry-run folder removed.
+- First clearance run was stopped after 5 min (needless repeated points), rewritten: 10 s.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: result of the combined run 1226_AE6L_CB1_50
+
+**User:** no new message (follow-up to "yes, submit the combined run").
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The combined run is finished: CzA −6.609, which is 0.04 short of the −6.65 I set as the target.** It's better than AE6L, but the gains don't fully add up. I'd still make it the new base, and that's your decision.
+>
+> | Case | CzA | CxA | Front % (corrected) | CzA over the last 500 iterations |
+> |---|---|---|---|---|
+> | AE6L (reference) | −6.559 | −1.920 | 57.8 | −6.452 |
+> | Rear flap −10° only | −6.702 | −1.933 | 57.4 | −6.648 |
+> | **Combined** | **−6.609** | **−1.931** | **56.1** | **−6.624** |
+>
+> **Where the difference comes from (CzA, combined against AE6L):**
+> - **Rear wing:** 0.107 more downforce, the best of all these runs. Reversed flow on the top flap is down to 8 %, from 38 %.
+> - **Front wing and floor:** practically unchanged.
+> - **Monocoque:** 0.058 less downforce. Most of that also shows up in the run without side wings (0.048), and a little in the PI cover run (0.015).
+>
+> **Why I'd still take it as the base:**
+> - It's the steadiest of these runs: CzA stays between −6.61 and −6.65 from iteration 400 on. The flap-only run was still climbing at the end, so its −6.702 is probably a bit too good. Over the last 500 iterations the two are only 0.02 apart.
+> - The balance is about 1.7 points further back than AE6L, which is the direction we want.
+> - It has no side wings to build and mount.
+>
+> The alternative is to keep the side wings with the flatter flap. That may be worth up to 0.09 more CzA, but the longer average suggests much less.
+>
+> **Next step:** batch 1 of the ride-height map on this package: 27/18, 23/33, 36/24 and 31/22. The question is whether CzA stays below −6 at those heights. There are 338 GB free and the batch needs 200 GB including the margin. I estimate about 1,400 core-hours in total. The heights are shown in [heights.png](/D:/CFD_TOPO/runs/CB_combined/heights.png).
+>
+> The solved .sim is on Fritz in `1226_AE6L_CB1_50`. The right rear wheel in the CAD is still open before any corner run.
+>
+> Shall I take the combined package as the new base and submit the four batch 1 ride-height runs on Fritz (half car, 50 km/h, full post)?
+
+**Work record**
+- Two logins more than 10 min apart: the first stopped at once on a missing local path (my script error, nothing changed on Fritz); the second did the status and the download. Mesh 4679504, solver 4679526, post 4679585 finished, no solver errors. Vault 710.0 of 1048.6 GB.
+- Data: `runs/CB_combined/1226_AE6L_CB1_50`; `runs/four_1225/compare.py` now includes CB1. Means it 801-1000 [V]: CzA -6.609, CxA -1.931, FW -2.259, UT -2.159, RW -1.961, mono -0.312, front 56.1 % corrected. Adding the three single changes gives -6.675 [A]. Floor reversed flow 11 % (32 % at x 278-600).
+- Nothing submitted. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: CB1 is the new base; ride-height batch 1 submitted
+
+**User (verbatim):**
+
+> yes, take it as the new base and submit batch 1
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The combined package is now the base (CB1), and all four batch 1 ride-height runs are submitted on Fritz.** Two are already meshing and two are waiting in the queue.
+>
+> | Case | Front / rear (mm) | Driving state | Mesh job |
+> |---|---|---|---|
+> | `1226_CB1_RH27_18` | 27 / 18 | high-speed straight | 4681697 (running) |
+> | `1226_CB1_RH23_33` | 23 / 33 | heavy braking | 4681698 (running) |
+> | `1226_CB1_RH36_24` | 36 / 24 | acceleration | 4681699 |
+> | `1226_CB1_RH31_22` | 31 / 22 | typical straight | 4681700 |
+>
+> All four are half cars at 50 km/h with full post. The checksums passed, and Fritz shows the right heights and parts for each case. The solver and the post start by themselves.
+>
+> **The new base, CB1:** PI undertray without side wings, PI bottom suspension cover, closed PI front wing, and the 1206 rear wing with the top flap 10° flatter. At 35/35 it has CzA −6.609, CxA −1.931 and 56.1 % front (corrected).
+>
+> **How I'll judge the map:**
+> - **CzA below −6 at all four heights:** the target holds on straights and under braking, and batch 2 fills in the rest.
+> - **Any height above −6:** I'll find out which part loses the downforce before we run more. The floor at 27/18 is the most likely one.
+> - **Balance:** I'll also compare the front percentage at each height, because a large shift between braking and acceleration matters for the driver.
+>
+> I'll check once in about 3 hours and then give you the comparison.
+>
+> Still open from your side: the right rear wheel in the CAD, which should be at y = −600 mm. We need that before any corner run.
+
+**Work record**
+- One WinSCP run: half_cases.txt, SHA256SUMS.half uploaded; `half_setup.sh 1226 CB1_RH27_18 CB1_RH23_33 CB1_RH36_24 CB1_RH31_22`: checksums OK, vault 710.0 of 1048.6 GB, mesh jobs 4681697, 4681698, 4681699, 4681700; only FRH/RRH differ from the RANS_2 Settings.
+- Decision (owner): base = CB1 = 1226_AE6L_CB1_50.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: ride-height batch 2 prepared (three runs)
+
+**User (verbatim):**
+
+> prepare batch 2 while we wait
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Batch 2 is ready, and I recommend three runs instead of four.** Nothing is submitted.
+>
+> **I need to correct something:** I said `CB1_RH24_35` could probably be dropped because it's close to `CB1_RH23_33`. That was wrong. I've now checked how well each set of runs fixes the map, and 24/35 is the most useful of the four. Without it, the map's average uncertainty goes up by about half.
+>
+> | Case | Front / rear (mm) | Driving state | Average map uncertainty without it* | Plan |
+> |---|---|---|---|---|
+> | `CB1_RH24_35` | 24 / 35 | trail-braking heights | 1.93 | run |
+> | `CB1_RH40_40` | 40 / 40 | even height, high | 1.50 | run |
+> | `CB1_RH34_28` | 34 / 28 | typical corner heights | 1.34 | run |
+> | `CB1_RH30_30` | 30 / 30 | even height, low | 1.34 | leave out |
+>
+> *In multiples of the scatter of a single run. With all four it is 1.24. This assumes CzA changes smoothly with height.
+>
+> - **Why leave out 30/30:** it adds as little as 34/28, but 34/28 is a real driving state.
+> - **Space on Fritz:** about 198 GB will be free after batch 1. Three runs need 160 GB including the margin, so they fit. Four need 200 GB, so the script would refuse them.
+> - **Weak spot:** the map stays uncertain for a very nose-down car, around 28/40. None of our driving states is there.
+> - **Checks:** nothing touches the ground. The lowest point of the three is 21.8 mm, at the front wing in 24/35. The local setup test passed, and the case list is already on Fritz.
+> - **Cost:** about 1,050 core-hours for the three (estimate).
+>
+> The picture is [heights_batch2.png](/D:/CFD_TOPO/runs/CB_combined/heights_batch2.png), again with height drawn 3 times larger.
+>
+> I'd wait for batch 1 before submitting. If the car loses too much downforce at one of those heights, we should fix that first instead of mapping a package we'll change. I'll bring you the batch 1 results and ask for your go on batch 2 then.
+
+**Work record**
+- Quadratic map in FRH/RRH (6 coefficients), prediction error over 23-40 / 18-40 mm with |RRH-FRH| <= 12: all 9 runs 1.24 x run scatter; without 24/35 1.93, 40/40 1.50, 34/28 1.34, 30/30 1.34; worst point 28/40. Batch 1 + base alone (5 runs) cannot fix the map.
+- New: `runs/CB_combined/heights_batch2.py`, `heights_batch2.png`. Case list unchanged (already on Fritz). No login, nothing submitted.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-26: ride-height batch 1 results; 27/18 mesh stuck
+
+**User:** no new message (follow-up to "yes, take it as the new base and submit batch 1").
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Three of the four heights are finished, and CzA stays well below −6 at all three.** The high-speed straight (27/18) has no result yet because its mesh job got stuck.
+>
+> | Front / rear (mm) | Driving state | CzA | CxA | Front wing CzA | Floor CzA | Front % (corrected) |
+> |---|---|---|---|---|---|---|
+> | 35 / 35 | base CB1 | −6.609 | −1.931 | −2.259 | −2.159 | 56.1 |
+> | 31 / 22 | typical straight | −6.767 | −1.885 | −2.183 | −2.394 | 56.2 |
+> | 36 / 24 | acceleration | −6.669 | −1.914 | −2.101 | −2.359 | 53.7 |
+> | 23 / 33 | heavy braking | −6.794 | −1.901 | −2.499 | −2.112 | **60.1** |
+> | 27 / 18 | high-speed straight | – | – | – | – | mesh failed |
+>
+> - **Downforce:** all three heights are slightly better than 35/35, and drag is slightly lower.
+> - **Floor:** it gains about 0.2 when the rear is lower than the front (31/22 and 36/24).
+> - **Balance is now the main weakness.** It moves 6.4 points between acceleration and braking. Under braking the front wing gets closer to the ground and gains 0.24, while the rear axle loses about 0.2. That tends to make the rear light when braking, so vehicle dynamics should see these numbers.
+> - **Floor under braking:** reversed flow on the underside rises from 11 % to 17 %.
+>
+> **What happened at 27/18:** the mesher got caught in an endless repair loop on two bad points and ran into its 2-hour limit. The car doesn't touch the ground there. The other three meshed in about 21 minutes.
+>
+> This is the lowest state, and the one where the older TEST3 car lost the most floor downforce. So the "below −6 everywhere" question is still open.
+>
+> **Prepared, not submitted:**
+> - **27/18 again** as `CB1_RH27_18b`, at the exact lap-sim height of 26.9/17.9 mm. A 0.1 mm shift usually gets the mesher past such a spot, but I can't promise it. The mesh limit is now 1 hour, so another hang would cost less.
+> - **Batch 2:** 24/35, 40/40 and 34/28. The heights are shown in [heights_batch2.png](/D:/CFD_TOPO/runs/CB_combined/heights_batch2.png).
+>
+> All four fit: about 230 GB is free and they need 200 GB including the margin. I estimate about 1,400 core-hours.
+>
+> The solved .sim files are on Fritz in `1226_CB1_RH23_33`, `1226_CB1_RH36_24` and `1226_CB1_RH31_22`. The failed folder `1226_CB1_RH27_18` is still there, untouched.
+>
+> Shall I submit these four half-car runs on Fritz: the 27/18 repeat at 26.9/17.9, plus 24/35, 40/40 and 34/28?
+
+**Work record**
+- Two logins more than 10 min apart (status + download; read-only look at the mesh log with `chk_m27.sh`). Vault 817.2 of 1048.6 GB.
+- Data and table: `runs/RH_map/` (`heights_table.py`), means it 801-1000 [V]; no solver errors in the three runs. CzA front / rear axle: 35/35 -3.71/-2.90, 23/33 -4.08/-2.71, 31/22 -3.80/-2.96, 36/24 -3.58/-3.09.
+- 1226_CB1_RH27_18, mesh 4681697: "Iteration 391 ... found 2 invalid vertices -- retracting" (subsurface/prism layer), cancelled at 2:00:22 [V]; that 0.1 mm helps is [A].
+- `half_cases.txt` + CB1_RH27_18b (26.9/17.9), SHA256SUMS.half; `half_setup.sh` mesh limit 2 h -> 1 h (post stays 2 h), both edits tested locally. All three files must be uploaded again before the next submission. Nothing submitted.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: rear wing position matrix prepared (not submitted)
+
+**User:** can you do some simualtions for rearwing. i want to see the best position of rearwing elements (mainelement with 2 multi element flaps only). put the main element on further and lowest most possible position without it getting out of the endplate, the 2 flaps behind should addapt to it. and for each position they should move 10 mm up in Z axis untill it is legal. same for movement X axis. so in the end we should have a metrix kinda thing. do you understand?
+
+**User:** i think the end plate's backward most edge and the last flap openning should also matter...like a gap and the distance when the end plate ends
+
+**User:** we can increas the distance from 10 mm to 30 or 40 mm
+
+**User:** may be 40 mm in x and 20 in z????
+
+**User:** add 130 mm as well, or the furtest most
+
+**Claude:** the batch 1 result (already logged on 2026-12-26) was shown first; short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The rear wing matrix is ready: 21 legal positions, with 40 mm steps in X and 20 mm in Z. Nothing is submitted yet.** The main element and its two flaps move together, so the slots between them stay as they are now. The endplates and the small front pair stay fixed.
+>
+> Positions are in mm from today's wing (+ = forward). In brackets is the gap from the last flap to the endplate's rear edge, which you asked for:
+>
+> | Height | Furthest forward | +100 | +60 | +20 | −20 | −60 (furthest back) |
+> |---|---|---|---|---|---|---|
+> | +20 (highest) | **+130 (195)** | (165) | (125) | (85) | (45) | **(5)** |
+> | 0 | +120 (185) | (165) | (125) | (85) | (45) | (5) |
+> | −20 | +90 (155) | too close | (125) | (85) | (45) | (5) |
+> | −40 (lowest) | **+60 (125)** | too close | same as furthest | (85) | (45) | **(5)** |
+>
+> Bold = the first four runs. Today's wing (0 / 0, gap 65, CzA −6.609) is already simulated and serves as an extra point. The picture is [matrix.png](/D:/CFD_TOPO/runs/RWP_matrix/matrix.png).
+>
+> - **What limits the range:** the endplate limits it at the top, bottom and back. At the front, the lower three rows are limited by the monocoque: at +130 / −40 the wing would touch it. I kept 20 mm of air there, which is my choice and not a rule.
+> - **Checks:** all 21 positions pass the rule check and stay inside the endplate. In the highest and lowest rows only 1 to 2.5 mm of endplate is left around the elements, which is tight to build.
+> - **Gap to the endplate edge:** it changes together with the X position, so this matrix can't tell the two effects apart. Once we have the best position, one extra run with a shortened endplate would show what the gap does on its own.
+> - **Mounting:** the swan neck isn't in the simulation. If the wing moves, it has to be adapted.
+>
+> **I suggest running the four corners first.** They show which direction helps, and then we fill in only the useful part of the matrix. All 21 runs would take about 7,400 core-hours and 735 GB, but only about 230 GB is free. The four corners take about 1,400 core-hours and 140 GB. After them, some old runs have to be deleted before the next batch, and I'll ask you first.
+>
+> The four ride-height runs from my last message don't fit at the same time. I'd do them after the rear wing, because a new wing position would change those results anyway.
+>
+> Shall I submit the four corner positions of the rear wing on Fritz (half car, 50 km/h, 35/35), and leave the four ride-height runs for later?
+
+**Work record**
+- New `D:/CFD_TOPO/runs/RWP_matrix/`: `positions.py`, `positions.txt`, `matrix.png`, 21 STLs `rearwing_1206_tf10_<F|B>x<U|D>z.stl` (rigid move from rearwing_1206_tf10.stl, other bodies unchanged, asserted).
+- Rules: `design_region.py` OK for all 21 [V]; T 8.2.1 / 8.2.3 text read in FS Rules 2027 p. 44. Gap to monocoque/headrest >= 20 mm is a choice [A].
+- `half_cases.txt` + CB1_RW_B60D40, F60D40, B60U20, F130U20; SHA256SUMS.half updated; local dry run of `half_setup.sh` with fake sbatch right for these four [V]. Core-hours and GB are estimates [A].
+- No Fritz login. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: question on the rear wing matrix picture
+
+**User:** why blue is not aligned with green verticlly??
+
+**Final response (verbatim):**
+
+> **Because the monocoque is in the way.** Green and blue are both the furthest forward position for their own height, and that limit is different for each height:
+>
+> - **Green (height +20):** can go to +130 mm. There is still 35 mm of air to the monocoque, and the endplate's front edge is the limit.
+> - **Blue (height −40):** can only go to +60 mm, where 22 mm of air is left. The wing sits 60 mm lower, and the monocoque rises towards the front. At +70 only 15 mm is left, at +90 only 4 mm, and from +100 it touches.
+>
+> So blue sits 70 mm further back than green. The picture doesn't show the monocoque, which is why it looks like a mistake. Red and orange do line up, because at the back only the endplate limits them.
+>
+> The matrix also has a position directly above blue: +60 at height +20. Comparing those two shows the pure height effect at the front. It isn't in the first four, but its geometry is ready. I'd keep the four corners as they are, because they cover the widest range.
+>
+> Shall I submit the four corner positions of the rear wing on Fritz (half car, 50 km/h, 35/35)?
+
+**Work record**
+- Explanation only, from the clearance map of the same day; no files changed, nothing submitted.
+
+## 2026-12-27: rear wing matrix, four corners submitted
+
+**User:** yes, submit the four corner positions
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **All four rear wing runs are submitted on Fritz.** They were waiting in the queue when I logged out.
+>
+> | Run | Position (from today's wing) | Gap, last flap to endplate edge | Mesh job |
+> |---|---|---|---|
+> | `1227_CB1_RW_B60D40` | 60 mm back, 40 mm down | 5 mm | 4689765 |
+> | `1227_CB1_RW_F60D40` | 60 mm forward, 40 mm down | 125 mm | 4689766 |
+> | `1227_CB1_RW_B60U20` | 60 mm back, 20 mm up | 5 mm | 4689767 |
+> | `1227_CB1_RW_F130U20` | 130 mm forward, 20 mm up | 195 mm | 4689768 |
+>
+> Everything else is the same as the base CB1 (CzA −6.609, CxA −1.931): half car, 50 km/h, 35/35. The solver and the full post start by themselves after each mesh.
+>
+> Each run takes a bit over 1.5 hours once it starts, plus the time in the queue. I'll log in once in about 3 hours, collect the results and compare them with CB1. I only count a CzA difference of about 0.05 or more as real.
+>
+> The four ride-height runs are not submitted and wait until the rear wing is decided.
+
+**Work record**
+- One login: uploaded 4 STLs, `half_cases.txt`, `SHA256SUMS.half`, `half_setup.sh` (1 h mesh limit) to `_CFD_TOPO_files/sym1225`, then `half_setup.sh 1227 ...`: mesh jobs 4689765-4689768, all pending [V]. Vault 817.3 of 1048.6 GB.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: seven superseded runs deleted on Fritz; next 17 rear wing positions prepared
+
+**User:** look at the previous sim and delete them if not needed. i downloaded the runs from previous already. prepare the next rear wing positions while we wait.
+
+**Claude:**
+
+> First I'll look for your downloaded copies on this computer, so I only delete runs that really exist here. At the same time I'm preparing the next positions.
+
+**Claude:**
+
+> The next positions first. All 17 remaining wings are already built, so I only need the case lines and checksums. I'm also writing a read-only list script for Fritz.
+
+**Claude:**
+
+> The next login has to be at least 10 minutes after the last one, so I'm starting it with a delay. It uploads the next positions and lists the run folders, but deletes nothing.
+
+**Claude:**
+
+> The local search is too slow. I'll stop it and use a faster one, split by drive.
+
+**Claude:**
+
+> The run folders are there, but the recent ones contain no `.sim` file. I'll check what was actually downloaded and compare it with the list from Fritz.
+
+**Claude:**
+
+> The disk is slow with thousands of small files, so I'm letting that finish and reading the Fritz list meanwhile.
+
+**Claude:**
+
+> Understood, I'll stop searching. So your copies are the run folders without the `.sim` files, and I'll take that into account when choosing what can go.
+
+**Claude:**
+
+> The login starts at 18:55, so I'll wait for that list.
+
+**Claude:**
+
+> The checks do what they should. The next login is allowed from 19:06.
+
+**Claude:**
+
+> While that runs, the next batch is fully prepared; which positions to use depends on the four corners.
+
+**Claude:**
+
+> The delete login is still running, and its output only appears when it ends. I'll report as soon as it finishes; I'm not starting a second login.
+
+**Claude:**
+
+> The corrected script passes every test case. The last login was at 19:07, so I'm starting the next one at 19:18.
+
+**Claude:**
+
+> The next rear wing positions are ready, but **no old runs are deleted yet**. My first attempt stopped at its own safety check because of a mistake in my script. The corrected one runs at 19:18, and I'll report the result then.
+>
+> - **To be deleted (about 260 GB):** `1206_L12_NX6_50`, `1206_NX6_50`, `1206_NX6L_50`, and `1225_AE6L_` with `NOSW_50`, `PICOVER_50`, `TF5_50` and `TF10_50`. They are all older than the current base CB1. Each one is only deleted if all its result files are in your CFD_tool folder.
+> - **Their `.sim` files will be gone for good:** your downloads don't include them, so those solved cases can't be opened in STAR-CCM+ afterwards. If you want to keep one, tell me before 19:18.
+> - **Next positions:** all 17 remaining wings are uploaded to Fritz with correct checksums. I'll suggest which ones to run once the four corners are done.
+
+**Claude:**
+
+> Still nothing deleted, but all your result files are confirmed as downloaded. The delete runs at 19:29 and keeps a copy of the job scripts on Fritz. I'll tell you the result right after.
+
+**Claude:**
+
+> All seven are deleted. I'm logging it now.
+
+**User:** just look in D/cfd tool
+
+**User:** you will not find anything else anywhere
+
+**Final response (verbatim):**
+
+> **The seven old runs are deleted from Fritz.** The vault went from 874 GB to 660 GB used, out of 1049 GB.
+>
+> **Deleted**
+> - `1206_L12_NX6_50`
+> - `1206_NX6_50`
+> - `1206_NX6L_50`
+> - `1225_AE6L_NOSW_50`
+> - `1225_AE6L_PICOVER_50`
+> - `1225_AE6L_TF5_50`
+> - `1225_AE6L_TF10_50`
+>
+> Before deleting, I checked that every file except the .sim was in your download in `D:\CFD_tool\finished`, by name and size. Your download has no .sim files, so those seven .sim files are gone for good. The job scripts were also missing from it, so I put a copy on Fritz in `_CFD_TOPO_files/old_job_scripts`.
+>
+> **Kept**
+> - **CB1 base and ride-height runs:** still needed for comparison.
+> - **`1225_AE6L_FULL_50` (64 GB):** our only full-car reference.
+> - **`1018_V4K_a1` (45 GB):** you asked to keep it earlier.
+> - **`1206_ANX6L_adj` (71 GB):** the adjoint run, which is not in your download.
+> - **`0315_Akku_Janek` and three small 4–5 GB runs.**
+>
+> **Next rear wing positions:** all 17 remaining positions are ready and uploaded. After the four corner runs finish, there should be room for about five more. I'll pick them from the corner results and ask you before submitting.
+>
+> The four corner runs were still meshing when I last checked their jobs at 18:55. I'll check once at about 21:45 and compare them with CB1.
+
+**Work record**
+- Deleted on Fritz 19:29 [V]: 1206_L12_NX6_50, 1206_NX6_50, 1206_NX6L_50, 1225_AE6L_NOSW_50, PICOVER_50, TF5_50, TF10_50. Guards: every non-.sim file in the owner's download (path + size), no job using the folder, job scripts copied to `_CFD_TOPO_files/old_job_scripts/<case>/` first. Two earlier attempts (19:07, 19:18) stopped at the guards and deleted nothing.
+- Quota 873.6 -> 659.9 of 1048.6 GB [V].
+- 17 further positions: STLs in `runs/RWP_matrix`, `half_cases.txt` and `SHA256SUMS.half` extended, uploaded to `_CFD_TOPO_files/sym1225`, checksums OK [V]. Not submitted.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27 — 3D viewer: oil-flow surface flow and slices
+
+### User
+
+> wake up. we have work to do. i want to have something like this in photo and link. https://lnkd.in/p/dm2KQtgT
+
+(Photo: rear view of a car with surface LIC / oil-flow streaks coloured by a field.)
+
+### Assistant
+
+> The photo is a **surface LIC** ("oil flow") picture: wall shear stress streaks painted over the car, coloured by a field. The link is Imperial Formula Racing's cornering CFD post. Its text says it shows **total pressure and relative-velocity slices at Z = 205 mm and Z = 90 mm**. I could only read the text; the images are behind LinkedIn's login.
+>
+> Here's what we already have:
+> - The 3D viewer has **Surface flow**: thin lines along the wall shear stress, which is sparser than your photo.
+> - Fritz post already renders **z-sections**, and `postprocessing.java` already switches the Velocity section scenes to LIC mode.
+>
+> So I need to know where you want it before building anything:
+
+Question 1: "Your photo is a surface LIC (oil-flow) picture of the car. Where should that look be made?" (HoMo 3D viewer (Recommended) / STAR-CCM+ scene on Fritz / Both)
+Question 2: "From the link (total pressure and relative velocity on horizontal slices at Z = 205 and 90 mm, in a cornering run), what do you want?" (Just the photo look / Fixed Z = 90 / 205 slices / Cornering simulation)
+
+### User (answers)
+
+> HoMo 3D viewer (Recommended)
+>
+> I want that slice looks in 3D viewer.
+
+### Assistant (final response)
+
+> Both are in the 3D viewer now.
+>
+> **1. Surface flow looks like your photo.** I rebuilt **Surface flow** as real oil-flow streaks (line integral convolution on the graphics card). It draws dense streaks along the wall shear stress over the field colours, like in your picture. It works on **existing 3D data**, so open any case, tick *Surface flow* and pick e.g. Cp or SkinFrictionCoefficient. I checked it on `1226_CB1_RH36_24`: the streaks follow the surface flow, the vortices on the wheels show up, and there are no graphics errors. It replaces the old short dark lines.
+>
+> **2. Slices like the IFR post.** The 3D data had no planes in the flow, so this needed two parts:
+> - **`export3D.java`** now also writes `<sim>_slices.case` with the flow fields (Cp, total pressure Cp, velocity, vorticity) on three planes by default:
+>   - Z = 90 mm and 205 mm above the ground (the car's lowest point), as in the post;
+>   - the centre plane Y = 0.
+>   You can change them per case in Settings: `3D-Data/Slices Z : 90, 205`, `3D-Data/Slices Y : 0`, or `3D-Data/Slices : false`.
+> - **The viewer** shows each slice with its own checkbox (off at first), coloured by the selected field, cropped to the area around the car.
+>
+> **What's still missing for slices:** no case has them yet, because the export has to run again. The macro compiles against STAR-CCM+ 20.04 (installed on this laptop), but it hasn't run on Fritz yet. The next step is one test run on an existing case, which needs your OK. After that, the new `export3D.java` has to go into the template on Fritz. Also unknown until that run: how big the slice files get, since STAR-CCM+ writes each plane through the whole wind tunnel.
+>
+> Tests: 115 unit tests and 240 browser checks pass. Nothing is committed, pushed or published to SVN.
+>
+> Once in four runs, a check from before this change (streamline thickness) caught a leftover graphics error. It didn't happen again in four more runs.
+
+### Work record
+
+- Link read through a fetch agent (LinkedIn guest view; post text only, images not readable).
+- `web/3d-viewer.js`: Surface flow = screen-space LIC: the surfaces are drawn into an RGBA8 texture (shear direction along the surface on screen + object-space hash noise, cells 1–2 px, power-of-two so they hold while turning); a full-screen pass averages the noise 20 px each way along the direction and multiplies the drawn colours (×0.45…1.55, blend DST_COLOR/SRC_COLOR, alpha kept). Old `surfaceStreaks` lines removed. `meshValues(parts, mesh, key)` averages any per-cell value (shear components). Slices: FLOW_PARTS kind `slices` (`/^slice\b/i`), one checkbox per plane; `toMesh` keeps slice triangles inside the car box (1 m behind to 0.5 m in front, ±0.5 m sideways, −5 cm…+30 cm in height) and leaves slices out of the view fit; `_slices.case` loads last.
+- `starccm/export3D.java`: `slices()` (PlaneSection via `createImplicitPart`, origin set in metres; ground = min z of the car surfaces), Settings `3D-Data/Slices`, `Slices Z` (default 90, 205 mm), `Slices Y` (default 0 mm); its own try/catch like the streamlines. Compiled with javac against STAR-CCM+ 20.04.007 `starbase.jar` (OK). Not run in STAR-CCM+.
+- Tests: fixture `test_slices.case` (Slice Z 90 mm with a near and a far quad, Slice Y 0 mm); browser checks for slices (checkboxes, crop, values) and the LIC direction texture (along/reversed, noise, no GL error, picture changes); updated triangle/part counts. `py -m unittest discover -s tests`: 115 OK. `py tests/run_browser_tests.py`: 240/240 (5 runs; once 239 with "a thicker setting draws without errors" getting GL error 1282, before any new check ran; not reproduced).
+- Real data: screenshots of `D:\CFD_tool\finished\1226_CB1_RH36_24` (CpX rear-left; SkinFrictionCoefficient rear close-up) with a scratch driver over serve.py (temporary APPDATA). GL error 0.
+- Docs: CHANGELOG (2026-12-27), starccm/README.md (slices, Settings), docs/APP_README.md, tests/README.md.
+- Nothing on Fritz; nothing committed, pushed or published.
+
+## 2026-12-27: can the 1103_SC runs be deleted? (answered, nothing deleted)
+
+**User:** would it be okay if we delete the 1103_SC runs?
+
+**Claude:** short progress notes while checking (not repeated here).
+
+**Final response (verbatim):**
+
+> **Yes for the four corner runs. I'd keep the four straight-line runs.** Nothing is deleted yet.
+>
+> They're no longer in the run folders on Fritz, so this frees **no space there**. The only copies I know of are on your laptop, in `D:\CFD_tool\finished`. They contain no .sim files, so deleting them there removes the results for good.
+>
+> | Runs | What they are | My advice |
+> |---|---|---|
+> | `1103_SC01`, `SC05`, `SC06`, `SC08` | Corners, full car | **Delete.** Only the left half of the undertray was in the car, so the results are wrong. We have to redo them anyway. |
+> | `1103_SC00`, `SC02`, `SC03`, `SC07` | Straights, braking and acceleration, half car | **Keep.** The results are valid. They're our only runs at the lap-sim speeds and ride heights, and SC02 and SC03 are where we saw the diffuser stall. |
+>
+> `SC04` failed in meshing, so there is no folder for it.
+>
+> `SC01` is about 3.6 GB. I didn't measure the other three, but if they're similar, you'd get back roughly 14 GB on the laptop. The settings and the reason the runs are invalid stay in our notes. One old wheel-position check reads `SC01`, but that check is finished.
+>
+> Should I permanently delete the four corner run folders 1103_SC01, 1103_SC05, 1103_SC06 and 1103_SC08 from your laptop?
+
+**Work record**
+- Read-only check: no 1103_SC folder in the Fritz run list of 19:30 [V]; D:/CFD_tool/finished has SC00-03 and SC05-08, no .sim [V]. SC01/05/06/08 invalid (half undertray), SC00/02/03/07 valid.
+- Nothing deleted, no Fritz login, no code changed; tests not run. Waiting for the owner's answer.
+
+## 2026-12-27: 1103_SC01/05/06/08 deleted from the laptop
+
+**User:** yes, delete the four corner runs
+
+**Claude:** I'll look through the four folders for anything that isn't run output before I delete them.
+
+**Claude:** All four contain only run output from 2026-11-03, with nothing added later. Deleting them now.
+
+**Final response (verbatim):**
+
+> **The four corner runs are deleted from your laptop:** `1103_SC01`, `1103_SC05`, `1103_SC06` and `1103_SC08`. Drive D: now has 67 GB free, up from 53 GB.
+>
+> I looked through the folders first. They held only run output from 3 November, with nothing added later.
+>
+> `1103_SC00`, `SC02`, `SC03` and `SC07` are still there, and so are all the speed runs (`1103_SPD…`).
+>
+> The corners have to be redone with the full undertray, after the right rear wheel is fixed in the CAD.
+>
+> Next is the check of the four rear wing runs at about 21:45.
+
+**Work record**
+- Deleted D:/CFD_tool/finished/1103_SC01, SC05, SC06, SC08 (2578 files each, 14.9 GB, all dated 2026-11-03) [V]. SC00/02/03/07 and SPD* unchanged.
+- `runs/SYM_parts/wheel_position.py` still names SC01 as comparison; it can't be rerun with that line (check finished).
+- No Fritz login, no code changed; tests not run.
+
+## 2026-12-27: four corner positions of the rear wing evaluated
+
+**User:** check the four rear wing runs
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **All four rear wing runs are finished, and none beats today's position.** CB1 still has the most downforce.
+>
+> | Position | CzA | Change to CB1 | Rear wing CzA | CxA | Front % | Gap, last flap to endplate edge |
+> |---|---|---|---|---|---|---|
+> | **CB1 (today)** | **−6.609** | – | **−1.961** | −1.931 | 56.1 | 65 mm |
+> | 60 back, 20 up | −6.557 | 0.05 less | −1.954 | −1.905 | 55.3 | 5 mm |
+> | 60 back, 40 down | −6.534 | 0.08 less | −1.902 | −1.892 | 56.2 | 5 mm |
+> | 60 forward, 40 down | −6.449 | 0.16 less | −1.818 | −1.871 | 58.8 | 125 mm |
+> | 130 forward, 20 up | −6.431 | 0.18 less | −1.866 | −1.907 | 59.1 | 195 mm |
+>
+> **What we learn**
+> - **Down is worse.** At 60 mm back, the lower position costs the rear wing about 0.05.
+> - **Far forward is worse, because of the small front pair of elements.** At 130 forward, the main element and two flaps make about 0.10 more downforce. But they then sit under the fixed front pair, which loses about 0.20.
+> - **Far back brings nothing.** With 20 mm up, the rear wing makes the same as today. The 0.05 loss in total is at the limit of what I count as real.
+> - **The gap alone is still open.** It changes together with the X position, so these runs can't separate the two.
+>
+> **Checks:** the wings are in the right place in all four solved runs, and the rear wing values are steady. Two solver logs contain an "AMG solver diverged" message. The solver rejected that one step early on and recovered, so the results are fine.
+>
+> **Next:** I suggest only two more positions, **20 mm back / 20 mm up** and **20 mm forward / 20 mm up**. A rough estimate from the five points puts the best spot there, but with only about 0.03 more downforce, which is within the scatter. I'd skip the other 15 positions, since the estimate gives them at most about 0.01 more than today. If these two show no clear gain, CB1's position is good enough, and moving the small front pair together with the wing is the more promising idea.
+>
+> Both wings are already on Fritz. The two runs need about 700 core-hours and 70 GB, and 537 GB is free.
+>
+> Should I submit these two rear wing runs on Fritz: 20 mm back / 20 mm up, and 20 mm forward / 20 mm up?
+
+**Work record**
+- One Fritz login 20:39: all four 1227_CB1_RW_* meshed, solved (1000 it) and posted [V]; vault 511.2 of 1048.6 GB [V]. Coefficients and 3D-data in `D:/CFD_TOPO/runs/RWP_matrix/1227_*`, table: `corners.py` (it 801-1000).
+- Pressure CzA, moved group / small front pair [V]: CB1 -1.465/-0.487, B60D40 -1.363/-0.522, F60D40 -1.436/-0.363, B60U20 -1.386/-0.554, F130U20 -1.566/-0.289.
+- AMG divergence: B60D40 at it 260, F60D40 at it 125, step rejected with lower CFL; it 501-1000 flat [V]. Wing positions against the STLs: median 0.8 mm [V].
+- Estimate for other cells: exact fit of 5 points with 5 terms (1, x, z, xz, x2), no spare points [A]; best about -1.99 for the rear wing at +20 mm, x -20..+20.
+- No code changed in HoMo-CFD; tests not run. Not submitted: B20U20, F20U20.
+
+## 2026-12-27: two more rear wing positions submitted
+
+**User:** yes, submit the two rear wing runs
+
+**Claude:** Files, settings and checksums are ready, and nothing needs uploading. I'm submitting now, just over 10 minutes after the last login.
+
+**Final response (verbatim):**
+
+> **Both rear wing runs are submitted on Fritz.** They were waiting in the queue when I logged out at 20:50.
+>
+> | Run | Position (from today's wing) | Gap, last flap to endplate edge | Mesh job |
+> |---|---|---|---|
+> | `1227_CB1_RW_B20U20` | 20 mm back, 20 mm up | 45 mm | 4690165 |
+> | `1227_CB1_RW_F20U20` | 20 mm forward, 20 mm up | 85 mm | 4690166 |
+>
+> Everything else is the same as CB1: half car, 50 km/h, 35/35, full post. The solver and post start by themselves after each mesh.
+>
+> The last four took just under 2 hours from submission. I'll log in once at about 23:05, collect the results and compare them with CB1 (CzA −6.609, rear wing −1.961).
+>
+> I expect only a small difference, about 0.03. If neither is clearly better, I'd keep CB1's position and look at moving the small front pair next.
+
+**Work record**
+- `half_setup.sh 1227 CB1_RW_B20U20 CB1_RW_F20U20`, one login 20:50: mesh jobs 4690165, 4690166 [V]. Checksums OK, Settings as in the template (50 km/h, 35/35), 537 GB free before [V].
+- No upload, no code changed; tests not run.
+
+## 2026-12-27: small front pair positions prepared, first four to be submitted when the current two runs are done
+
+**User:** prepare the small front pair positions while we wait
+
+**User:** just put them onec the current ones are done
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The small front pair positions are ready, and I'll submit the first four once the two current runs are finished.** I'll check for that at about 23:05, in the same login that collects the results. If either run is still going, nothing is submitted, and I'll tell you.
+>
+> The picture is `D:\CFD_TOPO\runs\RWP_matrix\pair.png`, which you already have open.
+>
+> | Run | Small front pair | Main element + 2 flaps | Colour |
+> |---|---|---|---|
+> | `1227_CB1_FP_F50D10` | 50 mm forward, 10 mm down | as today | red |
+> | `1227_CB1_FP_F50D70` | 50 mm forward, 70 mm down | as today | blue |
+> | `1227_CB1_FP_B30D70` | 30 mm back, 70 mm down | as today | green |
+> | `1227_CB1_FP_F50D10_RWF60U20` | 50 mm forward, 10 mm down | 60 mm forward, 20 mm up | red + orange |
+>
+> - **Range:** the pair already sits at the top rear corner of the front part of the endplate. With today's endplate it can only go forward and down, or back once it is lower. It can go at most about 50 mm forward.
+> - **The fourth run** tests whether moving the whole wing forward keeps the gain of the main element without blocking the small pair.
+> - **The other 11 positions** (20 mm steps) are built too. We can choose from them after the first four.
+>
+> All 15 wings pass the rules check and stay inside the endplate, and their other parts are unchanged. I also tested the submission on this computer with a fake queue: it submits only when both current runs are finished.
+>
+> The four runs need about 1,400 core-hours and 140 GB, and there is room for that.
+
+**Work record**
+- New in `D:/CFD_TOPO/runs/RWP_matrix/`: `pair_positions.py`, `pair.png`, `pair_positions.txt`, 15 STLs `rearwing_1206_tf10_*FP_*.stl`, `submit_pair.sh` (submits only if 1227_CB1_RW_B20U20 and F20U20 are finished).
+- Rigid move asserted, rules OK for all 15, endplate margin 4 to 30 mm, at least 200 mm to the monocoque [V]. `half_cases.txt` + 15 cases, `SHA256SUMS.half` 46 entries.
+- Local dry run with fake queue: not finished / still queued -> nothing submitted; finished -> right four cases with the right parts [V].
+- "them" read as the four marked "first" in the picture. No Fritz login yet; no HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: two forward corners with endplates cut 25 mm behind the last flap, submitted
+
+**User:** on main element and 2 flaps sim, I want to try something with front 2 corner sim. I want you to cut the endplates 25mm behind the last win  vertically and do 2 more simulation right now.
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Both runs with the cut endplates are submitted on Fritz.** They were waiting in the queue when I logged out at 21:19.
+>
+> | Run | Main element + 2 flaps | Endplate removed at the back | Compare with | Mesh job |
+> |---|---|---|---|---|
+> | `1227_CB1_RW_F130U20_EP25` | 130 mm forward, 20 mm up | 170 mm | CzA −6.431, rear wing −1.866 | 4690361 |
+> | `1227_CB1_RW_F60D40_EP25` | 60 mm forward, 40 mm down | 100 mm | CzA −6.449, rear wing −1.818 | 4690362 |
+>
+> I took "front 2 corners" as the two forward positions from the first four runs. Both endplates, left and right, now end in a straight vertical line 25 mm behind the last flap. The wing elements and everything else are the same as in the earlier runs, so any difference comes only from the endplate. This also answers your question about the gap.
+>
+> The picture is `D:\CFD_TOPO\runs\RWP_matrix\ep_cut.png`: grey is what stays, pink is what was cut off. The cut plates are closed, and the rules check is OK.
+>
+> **Other runs:** 20 back / 20 up and 20 forward / 20 up are now in the solver. I'll still check them at about 23:05 and then submit the four small-front-pair runs. The cut-endplate runs should finish at about 23:15, so I'll collect them in a later login.
+
+**Work record**
+- New `D:/CFD_TOPO/runs/RWP_matrix/ep_cut.py`, `ep_cut.png`, `rearwing_1206_tf10_F130U20_EP25.stl` (cut x -274.6), `..._F60D40_EP25.stl` (cut x -344.6). Plates closed (0 unmatched edges), volume 2706 -> 2117 / 2367 cm3 each, rules OK [V].
+- `half_cases.txt` + 2, `SHA256SUMS.half` 48 entries; uploaded together with the 15 front-pair wings and `submit_pair.sh` (its queue check now only looks at B20U20/F20U20).
+- One Fritz login 21:19: mesh jobs 4690361, 4690362 [V]; 509 GB free before. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27 — Test export of the slices on Fritz
+
+### User
+
+> run the test export on Fritz
+
+### Assistant (between steps, summarised; all messages were short status lines)
+
+- First login 20:10: the safety check found delete/move/submit lines in every candidate's `post.sh`, so nothing was submitted; quota 509.9 of 1048.6 GB.
+- Second login 20:21 (lines like that commented out instead): job 4690097 submitted on `1226_CB1_RH36_24`.
+- Check login 21:10: export finished; download pattern missed the data files; one more login at 21:21 fetched them.
+
+### Assistant (final response)
+
+> **The test export works.** Job 4690097 ran the new `export3D.java` (as a copy, `export3Dtest.java`, writing into a separate `3D-data-slicetest` folder) on `1226_CB1_RH36_24`:
+>
+> - Log: `slices [Slice Z 90 mm, Slice Z 205 mm, Slice Y 0 mm] with 4 fields written`, no errors. The car, flow parts and streamlines were written as before.
+> - The ground came out at z = 0.000 m, so the slices really sit 90 and 205 mm above the road.
+> - **Small:** the three planes are 12.9 MB geometry plus 1.3 MB per field (about 18 MB). The case's whole 3D data is 321 MB.
+> - **In the viewer** (I checked it on the downloaded slices, with no graphics errors): the 205 mm slice in total pressure shows the wakes of the front wheel and along the sidepod, and the 90 mm slice in velocity from the top shows the wheel and rear-wing wakes and the fast flow around the sidepod. It's a half car, so the slices end at the centre plane.
+>
+> The slice edges are jagged: the viewer leaves out whole cells at the edge of the area around the car, and the cells out there are coarse. It's only cosmetic.
+>
+> **Still left on Fritz:** in `1226_CB1_RH36_24` the test added `3D-data-slicetest/`, `export3Dtest.java`, `slicetest.sh` and the log `slicetest.o4690097`. The job also rewrote the empty `STARTED` marker (from `post.sh`), so that file has today's date now. The case's own `3D-data` and `.sim` weren't touched. Shall I delete the test files? Also, if you want new cases to get slices, the new `export3D.java` has to go into the template: into `RANS_2` if you say so; `SCRIPT_RANS` is yours to change.
+
+### Work record
+
+- Test macro: `export3Dtest.java` = `starccm/export3D.java` with class `export3Dtest` and output `3D-data-slicetest` (compiled locally against STAR-CCM+ 20.04). Remote scripts in `/home/vault/v152dc/v152dc11/_CFD_TOPO_files/slicetest/` (`slicetest.sh`, `check.sh`).
+- Logins: 20:10 (nothing submitted: guard), 20:21 (submit; three trap/cleanup lines `rm $TMPDIR/job_nodefile…` commented out in the job copy), 21:10 (check), 21:21 (download 18 MB slices only). Each one login, ≥10 min apart. Nothing in SCRIPT_RANS or L_ folders; nothing deleted on Fritz.
+- Result: `export3D: ground (lowest point of the car) at z = 0.0000 m`; `export3D: slices [Slice Z 90 mm, Slice Z 205 mm, Slice Y 0 mm] with 4 fields written`; slices geo 12.9 MB, 1.3 MB per field. Quota after: 515.5 GB.
+- Viewer check on the real slices (scratch copy of the local 3D-data plus the downloaded slices, serve.py with temporary APPDATA): Z 205 mm (TotalPressureCoefficient) and Z 90 mm (VelocityMagnitude, top view) shown, GL error 0.
+- Docs: starccm/README.md and CHANGELOG with the measured size. No code changed since the tests (115 unit, 240 browser).
+
+## 2026-12-27: today's wing position with the endplates cut 25 mm behind the last flap, submitted
+
+**User:** do same for black as well
+
+**Claude (verbatim):**
+
+> **The black position (CB1, today's wing) is cut the same way and goes to Fritz at 21:30.** I'll confirm once it's in the queue.
+>
+> - **Cut:** a straight vertical line 25 mm behind the last flap, on both endplates. That removes 40 mm here. The wing elements don't change.
+> - **Run:** `1227_CB1_EP25`, compared with CB1 (CzA −6.609, rear wing −1.961).
+> - **Checks:** the cut plates are closed, and the rules check is OK.
+> - **Picture:** `D:\CFD_TOPO\runs\RWP_matrix\ep_cut_CB1.png`
+>
+> With this one we'll see the effect of the endplate alone at three positions: 40, 100 and 170 mm removed.
+
+**Final response (verbatim):**
+
+> **The run with today's wing position and the cut endplate is submitted:** `1227_CB1_EP25`, mesh job 4690418. It was waiting in the queue at 21:30.
+>
+> | Runs | State at 21:30 | Results at about |
+> |---|---|---|
+> | 20 back / 20 up, 20 forward / 20 up | solver running | 22:45 |
+> | Two forward positions with cut endplate | meshing | 23:15 |
+> | Today's position with cut endplate | in the queue | 23:25 |
+> | Four small-front-pair runs | not submitted yet | go in after my 23:05 check |
+>
+> At about 23:05 I'll collect the first two and submit the small-front-pair runs. I'll collect the three cut-endplate runs in a later login and compare each with its uncut version.
+
+**Work record**
+- Black in `matrix.png` = CB1. `py ep_cut.py CB1` -> `rearwing_1206_tf10_CB1_EP25.stl` (cut x -404.6, plate volume 2706 -> 2569 cm3 each, closed, rules OK) and `ep_cut_CB1.png`; the earlier picture is now `ep_cut_F130U20_F60D40.png` [V].
+- One Fritz login 21:30: mesh job 4690418 [V], 505 GB free before. No HoMo-CFD code changed; tests not run.
+
+**User (during the logging):** micsesearcher.
+
+**Claude (added at the end of the final response):**
+
+> I didn't understand your last message, "micsesearcher." If it wasn't a typo, tell me what you'd like me to do. I haven't changed anything because of it.
+
+## 2026-12-27: B20U20 / F20U20 and the three cut-endplate runs evaluated; four small-front-pair runs submitted
+
+**User:** ignore that, it was a typo
+
+**Claude:** No problem, I'll ignore it. The next step is the 23:05 check: I'll collect the 20 back / 20 up and 20 forward / 20 up results, then submit the four small-front-pair runs.
+
+**Claude:** short progress notes during the 23:05 check (not repeated here).
+
+**Final response (verbatim):**
+
+> **20 mm back / 20 mm up is the best rear wing position so far, and cutting the endplates costs a lot of downforce at all three positions.** The four small-front-pair runs are submitted.
+>
+> **Wing position (full endplate)**
+>
+> | Position | CzA | Change to CB1 | Rear wing CzA | CxA | Front % |
+> |---|---|---|---|---|---|
+> | CB1 (today) | −6.609 | – | −1.961 | −1.931 | 56.1 |
+> | **20 back, 20 up** | **−6.656** | **0.05 more** | **−2.029** | −1.958 | 54.7 |
+> | 20 forward, 20 up | −6.608 | none | −1.988 | −1.941 | 55.8 |
+>
+> The gain at 20 back / 20 up is right at the limit of what I count as real. The rear wing's own gain (0.07) is steadier, so I think it's genuine but small.
+>
+> **Endplate cut 25 mm behind the last flap**
+>
+> | Position | Plate removed | CzA full plate | CzA cut plate | Downforce lost | CxA change |
+> |---|---|---|---|---|---|
+> | CB1 (today) | 40 mm | −6.609 | −6.432 | 0.18 | 0.08 less drag |
+> | 60 forward, 40 down | 100 mm | −6.449 | −6.317 | 0.13 | 0.06 less drag |
+> | 130 forward, 20 up | 170 mm | −6.431 | −6.251 | 0.18 | 0.07 less drag |
+>
+> - **You were right that the plate behind the last flap matters.** At today's position, removing only 40 mm already costs 0.18: about 0.10 on the rear wing and 0.05 on the undertray.
+> - **Keep the full endplate.** It already ends 8 mm before the rule limit at the back, so it can't get noticeably longer.
+> - **The gap isn't the only factor.** 60 back / 20 up has only a 5 mm gap and still makes −1.954 on the rear wing.
+>
+> The wings and the cut edges are in the right place in the solved runs, and there were no solver errors. The post of `1227_CB1_EP25` was still running at 23:05, but its force values are final.
+>
+> **Next:** the small-front-pair runs should be done at about 01:00, and I'll check them once at about 01:25. They use today's wing position, so I'd decide on a new base after that.
+>
+> The cut runs also suggest the opposite test: fill the rounded lower rear corner of the endplate, so there is more plate behind the wing. I can't say yet how much that would bring.
+>
+> Should I prepare one run with the filled lower rear corner, using the 20 back / 20 up wing, and show you the picture before submitting it?
+
+**Work record**
+- One Fritz login 23:05: 1227_CB1_RW_B20U20, F20U20, F130U20_EP25, F60D40_EP25 finished; 1227_CB1_EP25 solved, post still running [V]. Data in `D:/CFD_TOPO/runs/RWP_matrix/1227_*`, table `corners.py` (it 801-1000; now also names the EP25 runs).
+- `submit_pair.sh`: CB1_FP_F50D10 4690926, F50D70 4690927, B30D70 4690933, F50D10_RWF60U20 4690934 [V]. Vault 685.7 of 1048.6 GB.
+- Endplate rear edge in the solved runs x -404.6 / -274.6 / -344.6 as cut; wing positions median 0.8 mm [V]. No AMG errors in these five.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: endplate with filled lower rear corner prepared; correction about the cut endplates (rear lip)
+
+**User:** yes, prepare the filled corner run and show me the picture
+
+**Claude:** short progress notes between the steps, including the first note about the lip (not repeated here).
+
+**Final response (verbatim):**
+
+> **The filled-corner run is ready but not submitted. While building it, I also found that part of what I told you about the cut endplates was wrong.**
+>
+> **Filled corner**
+>
+> The picture is `D:\CFD_TOPO\runs\RWP_matrix\ep_fill_B20U20.png`:
+> - **Grey:** today's endplate.
+> - **Light green:** the filled lower rear corner. The bottom edge now runs straight back to the rear edge, with a 10 mm corner radius.
+> - **Dark green:** the 20 mm outward lip along the bottom and rear edge. It keeps its 5 mm thickness and now follows the new edge.
+> - **Blue:** the wing at 20 back / 20 up, unchanged.
+>
+> The endplate isn't lower or longer than before. The rules check is OK, and the plates are closed. The run is `1227_CB1_RW_B20U20_EPF`, to be compared with the same wing with today's endplate (CzA −6.656, rear wing −2.029).
+>
+> **Correction on the cut endplates**
+>
+> The endplate has a 20 mm outward lip along its bottom and rear edge. My straight cut removed the rear lip together with the plate, and I missed that. So the 0.13 to 0.18 loss comes from both, and I can't say how much is due to the shorter plate. The lip may be a large part of it, because removing 40 mm cost as much as removing 170 mm.
+>
+> The numbers themselves are right, and keeping today's endplate is still the right choice. But "you were right that the plate behind the last flap matters" isn't proven yet. To check it, I'd repeat the cut at today's wing position with the lip kept on the new rear edge.
+>
+> Each run needs about 350 core-hours and 35 GB, and there is room for both.
+>
+> Should I submit the filled-corner run on Fritz? And should I also prepare and submit the repeat of the cut at today's wing position, this time with the lip kept?
+
+**Work record**
+- New `D:/CFD_TOPO/runs/RWP_matrix/ep_fill.py`, `ep_fill_B20U20.png`, `rearwing_1206_tf10_B20U20_EPF.stl`: edge band moved with its profile, lip 5.0 mm at all stations, 0 flipped triangles, 0 unmatched edges, volume 2706 -> 2833 cm3 per plate, wing elements and everything ahead of x = -25 unchanged, rules OK [V].
+- `half_cases.txt` + CB1_RW_B20U20_EPF, `SHA256SUMS.half` 50 entries; not uploaded, not submitted.
+- Correction [V]: the EP25 wings lost the 20 x 5 mm rear lip as well as the plate; their loss can't be put down to the plate length alone.
+- No Fritz login, no HoMo-CFD code changed; tests not run.
+
+## 2026-12-27: filled-corner run and shortened endplate with the lip kept, submitted
+
+**User:** yes, submit both runs
+
+**Claude (verbatim, before the retry):**
+
+> **Both runs are ready and uploaded, but not submitted yet.** Fritz didn't return the disk quota at 23:44, so my script stopped before starting anything. I'll try once more at 23:55 and tell you the result.
+>
+> | Run | What it tests | Compare with |
+> |---|---|---|
+> | `1227_CB1_RW_B20U20_EPF` | filled lower rear corner, wing 20 back / 20 up | CzA −6.656 (same wing, today's endplate) |
+> | `1227_CB1_EP25L` | endplate 40 mm shorter, lip kept, today's wing position | CzA −6.609 (full endplate) and −6.432 (same cut, no lip) |
+>
+> The picture of the second one is `D:\CFD_TOPO\runs\RWP_matrix\ep_trim_CB1.png`. The cut line is the same as before, and the 20 mm lip now runs up the new rear edge. The rules check is OK for both.
+
+**Final response (verbatim):**
+
+> **Both endplate runs are now submitted.** The second try at 23:55 worked, and both were waiting in the queue.
+>
+> | Run | What it tests | Mesh job |
+> |---|---|---|
+> | `1227_CB1_RW_B20U20_EPF` | filled lower rear corner, wing 20 back / 20 up | 4690993 |
+> | `1227_CB1_EP25L` | endplate 40 mm shorter with the lip kept, today's wing position | 4690994 |
+>
+> **Small front pair:** all four runs are meshed. One is already in post, and the other three are in the solver.
+>
+> I'll check once at about 02:05 and collect all six runs together, instead of the check I'd planned for 01:25. Then I'll compare them and suggest the new base.
+>
+> About 288 GB was free on Fritz before these two runs. All six should fit.
+
+**Work record**
+- New `D:/CFD_TOPO/runs/RWP_matrix/ep_trim.py`, `ep_trim_CB1.png`, `rearwing_1206_tf10_CB1_EP25L.stl`: rear edge moved 40.4 mm forward to x -404.6 with its profile, lip 5.0 mm, 0 flipped triangles, 0 unmatched edges, wing elements unchanged, rules OK [V]. `SHA256SUMS.half` 51 entries.
+- 23:43 login: upload OK, `half_setup.sh` stopped at "quota not readable", nothing submitted. 23:55 login: quota 760.0 of 1048.6 GB, mesh jobs 4690993 (EPF), 4690994 (EP25L) [V].
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: small front pair runs evaluated (all worse than CB1); endplate runs still meshing
+
+**User:** check the six runs and compare them with CB1
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Four of the six runs have final force values, and all four are worse than CB1. The small front pair should stay where it is.** The two endplate runs were still meshing at 00:07, because they only went in at 23:55.
+>
+> | Run | CzA | Change to CB1 | Rear wing CzA | CxA | Front % |
+> |---|---|---|---|---|---|
+> | **CB1 (today)** | **−6.609** | – | **−1.961** | −1.931 | 56.1 |
+> | Pair 50 forward, 10 down | −6.500 | 0.11 less | −1.897 | −1.891 | 57.2 |
+> | Pair 30 back, 70 down | −6.380 | 0.23 less | −1.745 | −1.814 | 58.8 |
+> | Pair 50 forward, 70 down | −6.273 | 0.34 less | −1.732 | −1.803 | 59.5 |
+> | Pair 50 forward, 10 down + wing 60 forward, 20 up | −6.363 | 0.25 less | −1.816 | −1.862 | 58.6 |
+> | Filled corner, wing 20 back / 20 up | not ready | | | | |
+> | Endplate 40 mm shorter, lip kept | not ready | | | | |
+>
+> - **Lowering the pair costs the most.** At 50 mm forward, going from 10 to 70 mm down loses another 0.23.
+> - **Moving it forward also costs downforce.**
+> - **Moving the whole wing forward doesn't work either.** I had suggested this as the more promising idea, and the result shows it isn't.
+> - **I'd skip the other 11 pair positions.** They all lie between the ones we ran and today's position, so I don't expect a gain.
+>
+> All these losses are well above the 0.05 I count as real, the values are steady, and the solver logs show no divergence errors. The post of these four runs is still going, so I haven't yet checked the wing positions in the solved geometry. I'll do that with the next download.
+>
+> **Best so far:** main element and two flaps 20 back / 20 up with the pair as today, at −6.656, which is 0.05 more than CB1.
+>
+> **Next:** I'll check the two endplate runs at about 02:05. The filled corner uses the 20 back / 20 up wing, so I'll suggest the new base once that result is in.
+
+**Work record**
+- One Fritz login 00:07: 1227_CB1_FP_* solved (1000 it), post running; 1227_CB1_RW_B20U20_EPF and 1227_CB1_EP25L meshing; vault 817.9 of 1048.6 GB [V]. Coefficients, Settings, logs in `D:/CFD_TOPO/runs/RWP_matrix/1227_CB1_FP_*`; table `corners.py` (it 801-1000).
+- Still open: wing position check in the solved geometry of the four FP runs (3D-data), results of the two endplate runs.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Fritz: slice test files deleted, new export3D.java into the templates
+
+**User:** "delete the test files and put export3D into RANS_2"
+
+**User (while I worked):** "also add this to rans just this once."
+
+**Question (AskUserQuestion):** "You wrote "also add this to rans just this once". Which folder on Fritz do you mean for the new export3D.java (with slices)? Your standing rule is never to touch SCRIPT_RANS, not even to read or list it." — **Answer:** "Both" (SCRIPT_RANS this once, and RANS_2_2606).
+
+**Assistant (between steps):** "Checking the current file in RANS_2 before replacing it: I'll only replace it if it's the same version as the last pushed one, and keep a backup." / "One login now: delete the test files, then install into the three folders." / "SCRIPT_RANS is done and the test files are deleted. RANS_2 and RANS_2_2606 were held back by the guard. Their only difference is one header comment line ("plays it first", because their postprocessing.java runs it first), so I'll install the new file with that line kept, at the next login (10 min gap)."
+
+**Assistant (final):**
+
+> All done on Fritz. The three templates now hold the new `export3D.java`, so every new case made from them gets slices. The test files are gone.
+>
+> - **Test files deleted:** everything the slice test left in `1226_CB1_RH36_24` is gone, and so are my temporary scripts on Fritz. The case itself, its `.sim` and its own `3D-data` were not touched.
+> - **SCRIPT_RANS:** has the new `export3D.java`, with the old one kept as `export3D.java.before-1227`. That was the only file I touched there. I logged it as a one-time exception, so the "never touch SCRIPT_RANS" rule applies again from now on.
+> - **RANS_2 and RANS_2_2606:** have the new `export3D.java`, with the old ones kept as `export3D.java.before-1227`. The new file keeps their header line "plays it first", because their `postprocessing.java` runs the 3D export first. Apart from that line, all three templates have the same file.
+> - Slices are on by default. A case's Settings can switch them off (`3D-Data/Slices : false`) or set other heights (`3D-Data/Slices Z`).
+> - **Not tested with 2606:** the slice code ran on Fritz only with 2506 (the test on `1226_CB1_RH36_24`). The first new 2606 case will show whether it works there. If it doesn't, the log says "slices failed" and the car, flow and streamline data are still written.
+> - The vault is at 818 of 1048.6 GB, almost all from the other session's runs.
+>
+> In the HoMo-CFD project only the CHANGELOG line and this log changed, so I didn't run the test suites again. Nothing is committed, pushed or published to SVN.
+
+**Work record**
+- Fritz logins 00:06 and 00:17 (one script each, WinSCP).
+- 00:06:
+  - Deleted from `1226_CB1_RH36_24`: `3D-data-slicetest/`, `export3Dtest.java`, `slicetest.sh`, `slicetest.o4690097` (no job ran there).
+  - `SCRIPT_RANS/export3D.java`: it was the last pushed version (sha of LF text 26111544…), so I replaced it (sha 9764d436…, 25252 bytes) and kept the backup `export3D.java.before-1227` (10-06 22:06, 20614 bytes).
+  - `RANS_2` and `RANS_2_2606`: not replaced at that login, because their file differs from the pushed one in header line 13 ("plays it first").
+  - The staging folder couldn't be removed while its script ran; it was removed at 00:17.
+- 00:17:
+  - `RANS_2` and `RANS_2_2606`: the old file matched the known RANS_2 version (7339439…, = D:/CFD_TOPO/runs/RANS_2_macros_2026-11-01/new/export3D.java), so I replaced it with the slices version plus their header line (sha 798ffa68…, 24771 bytes). Backups `export3D.java.before-1227` (11-01 22:09). Each new file was checked by sha after writing.
+- Vault 818.1 / 1048.6 GB [V].
+- Changed locally:
+  - CHANGELOG.md: the slices entry names the three templates;
+  - memory: the never-touch-script-rans note records the 2026-12-28 exception.
+- No code changed, so the test suites weren't run again (last run in the 2026-12-27 slices entry).
+
+## 2026-12-28: endplate runs finished (filled corner -6.691 is the best); heat map of all rear wing runs
+
+**User:** one everything is done make a heat map or something
+
+**Claude (verbatim):**
+
+> Will do. After the 02:05 check I'll make one picture with:
+>
+> - **A heat map of the main element + 2 flaps:** forward/back against up/down, coloured by the CzA change to CB1. The seven positions we ran, including CB1, show their real values. The others stay marked as not run, so an estimate can't be mistaken for a result.
+> - **A second heat map for the small front pair**, on the same colour scale.
+> - **A bar chart for the endplate versions:** full, cut without the lip, cut with the lip, and filled corner.
+>
+> I'll post the picture together with the last two results and my suggestion for the new base.
+
+**User:** check the two endplate runs and make the heat map
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The filled endplate corner gives the best result so far: CzA −6.691, which is 0.08 more downforce than CB1.** Both endplate runs are finished, and the heat map is ready: [heatmap.png](../CFD_TOPO/runs/RWP_matrix/heatmap.png)
+>
+> | Run | CzA | Change to CB1 | Rear wing CzA | Undertray CzA | CxA | Front % |
+> |---|---|---|---|---|---|---|
+> | CB1 (today) | −6.609 | – | −1.961 | −2.159 | −1.931 | 56.1 |
+> | Wing 20 back / 20 up | −6.656 | 0.05 more | −2.029 | −2.153 | −1.958 | 54.7 |
+> | **Same, lower corner filled** | **−6.691** | **0.08 more** | −2.033 | −2.182 | −1.963 | 54.7 |
+> | CB1, endplate 40 mm shorter, lip kept | −6.567 | 0.04 less | −1.954 | −2.144 | −1.922 | 56.0 |
+> | CB1, endplate 40 mm shorter, no lip | −6.432 | 0.18 less | −1.856 | −2.106 | −1.854 | 57.5 |
+>
+> - **Filled corner:** together with the new wing position, the gain is above the 0.05 I count as real. The fill alone adds only 0.035, so I can't say for sure that it helps on its own. That part comes from the undertray, not the wing.
+> - **Endplate cut:** the 20 mm lip matters much more than the plate length. About three quarters of the loss in my first cut came from the lip I removed by mistake. With the lip kept, 40 mm less plate costs only 0.04, which is too small to call. The cuts at the two forward positions also had no lip, so their losses are overstated too.
+> - **Heat map:** blue is more downforce than CB1, red is less. Only positions we ran have a colour and a number; the rest say "not run".
+>
+> The parts sit where planned in all six solved runs. The filled corner run had one solver warning at iteration 122, but it recovered and its values are steady over the last 500 iterations.
+>
+> **My suggestion:** take the wing at 20 back / 20 up with the filled corner as the new base. The swan neck isn't in the simulation and would have to be adapted to the moved wing.
+>
+> **Next would be the ride-height runs with this wing.** Fritz has about 150 GB free, which is enough for two of the four. For all four, some of the losing rear wing runs have to go first (about 34 GB each), so download any .sim you want to keep.
+>
+> Should I take the wing at 20 back / 20 up with the filled corner as the new base, and prepare the four ride-height runs with it, without submitting them yet?
+
+**Work record**
+- One Fritz login 01:48: all six runs solved (1000 it) and post finished; vault 895.9 of 1048.6 GB [V]. Coefficients, Settings, logs, 3D-data in `D:/CFD_TOPO/runs/RWP_matrix/1227_*`.
+- Solved wing surface against its STL, six runs: median 0.3 mm, p95 1.7 mm; changed faces p95 <= 2.3 mm; EP25L rear edge x -404.6; EPF corner present down to z 710 [V].
+- EPF: "AMG solver diverged" at iteration 122, step rejected, CFL cut, recovered [V]. CzA per 100 it from 500: -6.738 -6.725 -6.709 -6.696 -6.685.
+- New `heatmap.py` -> `heatmap.png` (PIL, reads the CSVs, checks that all 16 runs are shown); looked at the picture.
+- Changed: RWP_matrix/heatmap.py, heatmap.png, RUN.md, STATUS.md, both CHAT_HISTORY.md. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: new base CB2; front wing matrix prepared (main element position and slot), not submitted
+
+**User:** yes, take it as new base and now we do it for front wing. remember the main element should not change the shape and needs to fit with n the rule zone. the keep out box can changes it's position but not the dimensions (look at the latest rules )
+
+**User (after interrupting):** and we can change the position of main element with either same gape for secondary flap or with different gap configuration.
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The front wing matrix is ready: 24 positions, all with the main element's shape unchanged. The first four wings are built and pass the rules.** Nothing is submitted yet. Picture: [matrix.png](../CFD_TOPO/runs/FWP_matrix/matrix.png)
+>
+> The new base is set: CB1 with the rear wing 20 back / 20 up and the filled endplate corner. I call it CB2. Its four ride-height runs are prepared too, but I'd run them after the front wing is decided.
+>
+> **Rules:** there is a newer rulebook, [FS Rules 2027 v1.1](https://www.formulastudent.de/fileadmin/user_upload/all/2027/rules/FS_Rules_2027_v1.1.pdf); we had been using v1.0. Nothing changed for the front wing, and I saved v1.1 in the project.
+>
+> **How far the main element can move, with the endplates staying where they are**
+>
+> | Direction | Room | What limits it |
+> |---|---|---|
+> | Forward | none | it already sits at the front edge of the endplate |
+> | Back | 20 mm | the top flap reaches the endplate's rear edge |
+> | Down | 3 mm | keep-out box, moved from 125–375 mm to 87–337 mm from the car's centre |
+> | Up | left out | raising this wing by 5 mm cost 0.12 CzA in November, on an older car version |
+>
+> - **Same gap:** main element and all three flaps move together, 0, 10 or 20 mm back and 0 or 3 mm down.
+> - **Different gap:** today the slot between the main element and the first flap is very uneven, 26 mm at the nose and 10 mm near the endplate. Tilting the three flaps together by 2° makes it even. I prepared 8, 12 and 16 mm.
+>
+> **First four runs**
+> 1. Today's wing, rebuilt from the CAD. This is the reference, because the wing so far was a surface export.
+> 2. 20 mm back and 3 mm down, same gap
+> 3. Even slot of 12 mm
+> 4. Even slot of 8 mm
+>
+> **Two things to know**
+> - At 3 mm down, the main element clears the box by only 0.6 mm (1.0 mm today). That leaves almost nothing for build tolerance.
+> - With the even slots, the flaps' inner ends hang about 10 mm below the nose instead of touching it, so they would need a new mount there.
+>
+> **Space on Fritz:** at the last check there was room for two runs, not four. The two weakest rear wing runs take about 34 GB each: the small front pair 50 forward / 70 down, and the wing 130 forward / 20 up with the cut endplate. You already have their results in your finished folder, but not the .sim files, and those would be gone for good.
+>
+> Should I delete those two rear wing runs from Fritz, including their .sim files, and then submit the four front wing runs?
+
+**Work record**
+- FS Rules 2027 v1.1 downloaded from formulastudent.de to `Doc FS/`; compared with v1.0 (T 2 to T 8): T 2.1.4, T 2.2.1, T 8.2 unchanged; T 2.1.3 now exempts suspension parts from the zone above the rear tyres [V].
+- New `D:/CFD_TOPO/runs/FWP_matrix/`: `tessellate.py` (CAD solids -> triangles, gmsh in a scratch venv, nothing installed in the project), `positions.py`, `positions.txt`, `picture.py`, `matrix.png`, `cad/`, `RUN.md`, frontwing_FW_0 / FW_B20D3 / FW_G12 / FW_G8.stl.
+- Checks [V]: CAD against the simulated wing: section areas of the outer part within 1.5 cm2 of 42-124, same extents; all solids closed; every edge inboard of y 690 keeps its length (rigid move); rules OK for all four (box 87-337 for the 3 mm lower one); the last 40 mm of the flap tips re-trimmed to the endplate.
+- `SYM_parts/half_setup.sh`: optional 6th column = front wing file; `half_cases.txt`: 4 CB2_FW_* and 4 CB2_RH* cases; `SHA256SUMS.half`: all 55 OK locally. Syntax and case parsing tested; not uploaded, no Fritz login.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: two rear wing runs deleted on Fritz; four front wing runs submitted
+
+**User:** yes, delete those two and submit the four front wing runs
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Both rear wing runs are deleted, and all four front wing runs are submitted.** At 03:47 they were waiting in the queue to be meshed.
+>
+> | Run | Front wing |
+> |---|---|
+> | 1228_CB2_FW_0 | today's wing from the CAD (reference) |
+> | 1228_CB2_FW_B20D3 | 20 mm back, 3 mm down, same gap |
+> | 1228_CB2_FW_G12 | even slot of 12 mm |
+> | 1228_CB2_FW_G8 | even slot of 8 mm |
+>
+> - **Deleted:** 1227_CB1_FP_F50D70 and 1227_CB1_RW_F130U20_EP25, 67 GB together. Before deleting, I checked that every result file is in your finished folder. The two .sim files are gone for good; I kept a copy of the job scripts on Fritz.
+> - **Space:** 827 of 1049 GB is used. The four new runs need about 140 GB, so they fit.
+>
+> All four use the new base CB2, at 50 km/h and 35/35. If they start soon, they should be finished about two hours after submission. I'll check them once at about 05:50, then compare them with the reference and add them to a front wing heat map.
+
+**Work record**
+- One Fritz login 03:47. Deleted [V]: 1227_CB1_FP_F50D70 (34 GB), 1227_CB1_RW_F130U20_EP25 (33 GB). Guards: every non-.sim file in the owner's download (path + size), no job using the folder; job scripts copied to `_CFD_TOPO_files/old_job_scripts/<case>/`. Script tested on dummy folders first.
+- Submitted [V]: 1228_CB2_FW_0 4691764, 1228_CB2_FW_B20D3 4691765, 1228_CB2_FW_G12 4691766, 1228_CB2_FW_G8 4691767. Vault 826.8 of 1048.6 GB before the runs.
+- `RANS_2/export3D.java` was replaced at 00:17 by the slices version (other session): these are the first CFD_TOPO runs created with it; look at the post logs.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: four front wing runs checked; front wing heat map
+
+**User:** check the four front wing runs and make the heat map
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **Moving the front wing 20 mm back and 3 mm down is the clear winner: CzA −6.866, which is 0.137 more downforce than today's wing.** All four runs are solved, so these values are final. Only the picture export was still running at 05:07.
+>
+> | Front wing | CzA | Change | Front wing part | Undertray part | CxA | Front % |
+> |---|---|---|---|---|---|---|
+> | Today's wing (reference) | −6.729 | – | −2.282 | −2.188 | −1.961 | 55.2 |
+> | **20 mm back, 3 mm down** | **−6.866** | **−0.137** | −2.257 | −2.295 | −1.980 | 54.4 |
+> | Even slot 8 mm | −6.775 | −0.046 | −2.310 | −2.198 | −1.976 | 55.5 |
+> | Even slot 12 mm | −6.763 | −0.034 | −2.333 | −2.159 | −1.976 | 55.7 |
+>
+> - **Where the gain comes from:** almost all of it is in the undertray, mainly its front part right behind the wing. The front wing itself makes slightly less downforce. Drag rises by about 1 %.
+> - **Slot changes:** both are below 0.05, so I can't call them real. The 8 mm slot is worth one more try in the better position.
+> - **Checks:** the winner's lead is steady over the last 700 iterations, and no run jumped between flow states. Each run used its own wing.
+> - **Reference:** today's wing rebuilt from the CAD gives −6.729 and CB2 gave −6.691. That difference is too small to call real, so the rebuild is fine.
+>
+> **Two cautions about the winner:** the main element clears the keep-out box by only 0.6 mm, so there is almost no room for build tolerance. It has also only been tested at ride height 35/35.
+>
+> The heat map is here: [heatmap.png](file:///D:/CFD_TOPO/runs/FWP_matrix/heatmap.png). It has 24 tiles, 4 of them solved, and the suggested next ones are marked.
+>
+> **I suggest three runs next.** All three wings pass the rule check:
+> 1. **20 mm back only:** if this gives most of the gain, we can skip the 3 mm down and keep 1.0 mm to the box, as today.
+> 2. **3 mm down only:** shows how much the height alone does.
+> 3. **20 mm back, 3 mm down and an even 8 mm slot:** shows whether the two gains add up. The flaps would need a new mount at the nose.
+>
+> **Space on Fritz:** 962 of 1049 GB is used, so these three don't fit yet. Deleting the three weakest rear wing runs still there would free about 100 GB, which is enough:
+> - 1227_CB1_RW_F60D40_EP25 (CzA −6.317)
+> - 1227_CB1_FP_F50D10_RWF60U20 (−6.363)
+> - 1227_CB1_FP_B30D70 (−6.380)
+>
+> Their results are in your finished folder, and I'd check every file again before deleting. The .sim files would be gone for good.
+>
+> I'll check once at about 05:50 that the picture export finished.
+>
+> Should I delete those three rear wing runs on Fritz and then submit the three front wing runs?
+
+**Work record**
+- One Fritz login 05:07 (read-only status script, downloads to `D:\CFD_TOPO\runs\FWP_matrix\1228_CB2_FW_*`). Meshes about 19.35 M cells, 1000 iterations each, no divergence or error lines; all four post jobs still running. Vault 962.5 of 1048.6 GB.
+- [V] it 801-1000: FW_0 -6.729, B20D3 -6.866, G12 -6.763, G8 -6.775 (CB2 -6.691). B20D3 leads in every 100-iteration window from 300 on. FW values without a jump (G12 wanders between -2.30 and -2.35).
+- [V] Solved surface against the STLs: own STL median 0.48 mm, p95 2.4-2.5 mm; every other STL clearly further away.
+- [V] Undertray pressure CzA, last iteration, B20D3 against FW_0: x > 900 -0.088, 600-900 -0.040, 278-600 -0.021. Reversed flow on the underside at x 278-600: 40 % against 34 % (one snapshot).
+- New in `runs/FWP_matrix`: `compare.py`, `heatmap.py`, `heatmap.png`, `frontwing_FW_B20.stl`, `frontwing_FW_D3.stl`, `frontwing_FW_B20D3G8.stl` (rules OK, box margin 1.0 / 0.6 / 0.6 mm). Not uploaded, not in half_cases.txt yet.
+- Nothing deleted or submitted. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: follow-up, picture export of the four front wing runs finished
+
+No new user message; this is the check announced for about 05:50.
+
+**Final response (verbatim):**
+
+> **All four front wing runs are completely finished, and you can download them.** The picture export ended without problems. Each run has all 1371 pictures, the same number as your earlier runs. The CzA values I gave you are unchanged.
+>
+> **I also have a better suggestion for the space on Fritz, so no run has to go.** Each run folder still holds a STAR backup file (`.sim~`) next to the real `.sim`. You don't need the backups, because the solved `.sim` stays. Each one takes about 12 GB; that is an estimate from an earlier run of the same size.
+>
+> - **Used now:** 967 of 1049 GB, so 81 GB is free. The three next runs need 160 GB free.
+> - **Backups of the four front wing runs and the rear wing runs:** together they should free more than 80 GB, which is enough.
+> - **Before deleting:** I'd check in each folder that the solved `.sim` and all pictures are there. If the space still isn't enough, I'd submit nothing and tell you.
+>
+> This replaces my earlier question about deleting three rear wing runs. The three next runs stay the same: 20 mm back only, 3 mm down only, and both together with an even 8 mm slot.
+>
+> Should I delete only the `.sim~` backup files of the four front wing runs and the rear wing runs on Fritz, and then submit the three front wing runs?
+
+**Work record**
+- One Fritz login 05:48, read-only [V]: all four post jobs "Job finished" (05:27-05:43), 1371 png and 2117 files each, .sim and .sim~ present, no error lines. First runs created with the new export3D.java: fine. Vault 967.2 of 1048.6 GB.
+- `.sim~` about 12 GB of quota each [A]: 6.1 GB in 1130_NX5, same run size, and the quota counts twice.
+- Nothing deleted or submitted. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: .sim~ backups deleted on Fritz; three more front wing runs submitted
+
+**User:** yes, delete the backups and submit the three front wing runs
+
+**Claude:** short progress notes between the steps (not repeated here).
+
+**Final response (verbatim):**
+
+> **The backups are deleted, and all three front wing runs are submitted.** At 07:21 they were waiting in the queue to be meshed.
+>
+> | Run | Front wing |
+> |---|---|
+> | 1228_CB2_FW_B20 | 20 mm back only |
+> | 1228_CB2_FW_D3 | 3 mm down only |
+> | 1228_CB2_FW_B20D3G8 | 20 mm back, 3 mm down, even 8 mm slot |
+>
+> - **Deleted:** only the `.sim~` backup file in 17 run folders, the 4 front wing runs and the 13 rear wing runs still on Fritz. Every solved `.sim` is still there, and so are all the results.
+> - **Space:** this freed about 200 GB. Fritz went from 968 to 767 of 1049 GB, and the three new runs need about 100 GB. There is room for the next batch too.
+>
+> All three use the base CB2 at 50 km/h and 35/35. If they start soon, they should be finished about two hours after submission. I'll check them once at about 09:20, then add them to the heat map and tell you whether the gain comes from moving back or from moving down.
+
+**Work record**
+- One Fritz login 07:20. Deleted [V]: `UPSI_BASE_1130.sim~` (about 6.1 GB each) in 1228_CB2_FW_0/B20D3/G12/G8 and the 13 remaining 1227_CB1_* rear wing runs. Guards per folder: solved .sim present, newer and larger; 1371 png; post job finished; 1001 lines of forces; no job in the folder. Script tested on dummy folders first. Vault 967.7 -> 766.8 GB.
+- Submitted [V]: 1228_CB2_FW_B20 4692559, 1228_CB2_FW_D3 4692560, 1228_CB2_FW_B20D3G8 4692561.
+- `SYM_parts/half_cases.txt` (three cases added) and `SHA256SUMS.half` (58 entries) updated and uploaded; checksums OK on Fritz.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28: owner asleep until 15:00, work continues; second set of three front wing runs submitted
+
+**User:** i need to go to sleep till 3 pm. keep working till then make sapce from the sim that you do do not delet anything else taht was not done by you. at the end even if we have results/values for your sims we can recreate them so just delete when you need more space. and be carefull.
+
+**User (while working):** keep the results and finiding always with you
+
+**Claude:** Understood. I'll work until 15:00, and I'll make space only from runs I did myself, only when it's needed. I'll go for the big `.sim` files of losing runs first and keep the result files, because that's the careful way. [...] Will do. Every result and finding stays on your laptop and in the logs, and nothing goes on Fritz before its results are saved here. (Progress notes shortened here; the final response is in the closing entry of this session.)
+
+**Work record**
+- Rules for this period: delete only .sim files of finished runs submitted by Claude (1227_*, 1228_*), only when room is needed, only when the results are on the laptop; keep CB1, CB2 (1227_CB1_RW_B20U20_EPF), the best front wings, 1018_V4K_a1, Akku, LES, L_ folders and everything of the owner.
+- Fritz login 07:56, submitted [V]: 1228_CB2_FW_B10D3 4692707, 1228_CB2_FW_B20D3G12 4692708, 1228_CB2_FW_B20G8 4692709 (rules OK, box margin 0.6 / 0.6 / 1.0 mm, 0 open edges). First three (B20, D3, B20D3G8) were solving. Vault 808.1 GB at that time; about 970 GB expected with all six [A].
+- half_cases.txt and SHA256SUMS.half updated (61 checksums).
+
+## 2026-12-28: first look at B20, D3, B20D3G8; two flow states found, earlier claim corrected
+
+**Work record** (owner asleep; no new user message)
+- Fritz login 08:27 (read-only + download). CzA it 801-1000: FW_B20 -6.690, FW_D3 -7.039 (NOT settled), FW_B20D3G8 -6.921 (not settled); reference FW_0 -6.729.
+- [V] FW_D3 stayed at about -6.77 up to iteration 800, then jumped: UT -2.18 -> -2.38, FW -2.31 -> -2.41 (last 100 iterations CzA -7.10). B20D3G8 went from UT -2.17 to -2.33 around iteration 530, with swings.
+- [V] All three wings that are 3 mm lower end in the strong undertray state (UT -2.30 to -2.38); all four at today's height stay at -2.15 to -2.20. The extra undertray force sits at x > 900.
+- **Correction:** the answer from 05:10 called the 0.137 of B20D3 real because it was steady over 700 iterations. Steady is not enough here: it may be the same second flow state, not the 20 mm. FW_B20 alone gives nothing (+0.039).
+- Clearance [V]: `clearance.py` now uses each case's own front wing. Front wing to the front tyre: 27 mm today, 16-17 mm with 20 mm back; steered up to 30 deg about the wheel centre at least 13 mm [A: no suspension travel, no caster/scrub offset].
+- Reading the local copies of the solver macros was blocked by the permission check, so no longer runs were set up. Instead: repeat runs at 34.9/34.9 (new mesh, physically the same) for FW_0 and FW_D3.
+
+## 2026-12-28: second set B10D3, B20D3G12, B20G8; scatter is much larger than assumed; repeats submitted
+
+**Work record** (owner asleep; no new user message)
+- 08:39 login: deleted .sim and .sim~ (results kept, results also in D:\CFD_tool\finished, 2102 files each) of 1227_CB1_RW_F60D40_EP25, 1227_CB1_FP_F50D10_RWF60U20, 1227_CB1_FP_B30D70, 1227_CB1_RW_F130U20, 1227_CB1_EP25. Space guard refused the submission (136 GB counted, 160 needed); nothing submitted.
+- 08:56 login: deleted .sim of 1227_CB1_RW_F60D40 and 1227_CB1_FP_F50D10 (same checks); fetched results; submitted repeats with a new mesh: 1228_CB2_FW_0_R2 4693313 (34.9/34.9), 1228_CB2_FW_D3_R2 4693314 (34.9/34.9), 1228_CB2_FW_D3G8 4693315. Vault 836.7 GB before them.
+- CzA it 801-1000 [V]: B10D3 -6.780, B20D3G12 -6.487, B20G8 -6.881.
+- **Second correction:** "3 mm down triggers the strong state" (noted at 08:30) is wrong: B20D3G12 ends at UT -2.05, B10D3 at -2.24, B20G8 reaches -2.31 at today's height. Undertray force of the ten wings spreads evenly from -2.03 to -2.36, so it is slow wandering rather than two clean states.
+- [V] Where it differs (`FWP_matrix/state.py`): spread over the floor x 600-1600 and its outer edge |y| 400-700, plus the nose of the front wing main element; no single spot.
+- Consequence [A]: the limit "0.05 = real" is too small for single 1000-iteration runs; also affects the rear wing table (CB2 against CB1 = -0.082). Plan: 2x2x2 comparison (20 mm back / 3 mm down / 8 mm slot, 4 runs against 4) plus repeats.
+
+## 2026-12-28: repeats: the same front wing scatters by up to 0.7 in CzA; ride-height comparison prepared
+
+**Work record** (owner asleep; no new user message)
+- 09:08 login: deleted .sim (results kept) of 1227_CB1_RW_B60D40, 1227_CB1_RW_B60U20, 1227_CB1_RW_F20U20, 1227_CB1_EP25L; submitted 1228_CB2_FW_G8_R2 4693506, 1228_CB2_FW_B20D3_R2 4693507, 1228_CB2_FW_B20D3G8_R2 4693508 (34.9/34.9). 10:02 login: results of six runs.
+- CzA it 801-1000, first run / repeat [V]: FW_0 -6.729 / -6.676; D3 -7.039 / -6.322; G8 -6.775 / -6.713; B20D3 -6.866 / -6.693; B20D3G8 -6.921 / -6.774; new D3G8 -6.806.
+- Scatter of one run (5 pairs): CzA 0.24, UT 0.11, FW 0.08, RW 0.03, CxA 0.02 (std). Without D3 the pairs differ by 0.05-0.17.
+- 2x2x2 average effects on CzA (it 501-1000, `py effects.py`): 20 mm back -0.07, 3 mm down 0.00, 8 mm slot -0.12, each +-0.24: none proven.
+- Pattern found afterwards, not proven [A]: the six runs with the 8 mm slot lie within -6.71 to -6.92 and are calm; the seven with today's slot range from -6.32 to -7.04.
+- All five repeats are lower in downforce than their first run, also in RW (0.01-0.05): 34.9 instead of 35.0 changes the mesh a little in a systematic way; cell counts to be compared.
+- One "AMG solver diverged" in B20D3_R2 (one rejected step; forces recovered).
+- Prepared: FW_0, FW_G8, FW_B20G8 at 31/22, 23/33 and 36/24 (same heights as the CB1 map).
+
+## 2026-12-28: cause of the bad front wing runs found: flap 1 separates next to the endplate
+
+**Work record** (owner asleep; no new user message)
+- [V] `FWP_matrix/corner.py`, `flapsep.py` (surface data, last iteration): in the two weakest runs, D3_R2 (-6.32) and B20D3G12 (-6.49), 40 % and 69 % of the underside of flap 1 at |y| 600-728 is reversed (83 % and 75 % next to the endplate for B20D3G12 and D3_R2); the other 14 runs 0-11 %. Flap 1 stands at about 30 deg behind the main element at 3 deg.
+- [V] The 18 earlier runs with surface data (rear wing study, CB1 and its ride heights) have no such separation and nearly equal front wing values: the rear wing comparison and the choice of CB2 are not affected.
+- The corner separation explains the two low outliers, not all of the scatter (attached runs still range from -6.68 to -7.04).
+- Prepared, NOT submitted (new geometry, owner sees the picture first): flap 1 turned 4 deg flatter about its nose, flaps 2 and 3 moved with it (`flap1.py`, `frontwing_FW_0F4.stl`, `frontwing_FW_G8F4.stl`; rules OK, gaps within 0.4 mm, 0 open edges; FW_0F4 leaves a 1 mm gap between flap 3 and the nose). Pictures `flap1.png`, `same_wing_two_results.png`.
+- 10:13 login: deleted .sim~ of 1228_CB2_FW_B20/D3/B20D3G8/B10D3/B20G8 and .sim of 1228_CB2_FW_B20D3G12/G12 (results kept); submitted 1228_CB2_FW_0_RH31_22 4693862, FW_G8_RH31_22 4693863, FW_B20G8_RH31_22 4693864.
+- Cells: 18.28 M at 35.0, 18.09 M / 18.06 M at 34.9 (FW_0, D3): the repeat meshes are about 1 % coarser.
+
+## 2026-12-28: ride heights: 31/22 with today's wing solved, two meshes failed and resubmitted, 23/33 running
+
+**Work record** (owner asleep; no new user message)
+- 11:05 login: FW_0_RH31_22 CzA -6.725 (CxA -1.869, front 56.6 %; CB1 at 31/22 was -6.767), no corner separation. FW_G8_RH31_22 and FW_B20G8_RH31_22 failed while meshing: "Failed meshing part 3 of 4 : A_MRF-FL, Parallel volume meshing fatal error" [V for G8]: mesher failure at the front wheel zone, no result.
+- Deleted .sim~ of the six runs D3G8 and *_R2 and .sim of 1228_CB2_FW_B10D3, 1228_CB2_FW_B20 (results kept). Vault 793.5 GB. Submitted 1228_CB2_FW_0_RH23_33 4694107, FW_G8_RH23_33 4694108, FW_B20G8_RH23_33 4694109.
+- 11:16 login: resubmitted at 30.9/21.9: 1228_CB2_FW_G8_RH31_22B 4694238, 1228_CB2_FW_B20G8_RH31_22B 4694239.
+
+## 2026-12-28: 8 mm slot better at 31/22 and 23/33; a rear wing separation found in one reference run
+
+**Work record** (owner asleep; no new user message)
+- 12:08 login, CzA it 801-1000 [V]: 23/33: FW_0 -6.853, G8 -7.025, B20G8 -7.113; 30.9/21.9: G8 -7.191 (undertray swings), B20G8 -6.867; 31/22 FW_0 -6.725.
+- [V] In FW_0_RH31_22 the rear wing separates in the middle (|y| < 200 mm, 10-16 % reversed instead of 2-4 %), RW -1.864 instead of about -1.97; steady from iteration 200 on. Not caused by the front wing as far as visible, so part of the 31/22 difference is not a front wing effect. `heights.py` now also shows the difference without the rear wing; reference at 31/22 to be repeated.
+- FW_0_RH23_33: one rejected solver step (AMG), undertray swings between -2.05 and -2.24.
+- Deleted: .sim~ of 1228_CB2_FW_0_RH31_22; .sim (results kept) of 1228_CB2_FW_B20D3_R2, FW_0_R2, FW_D3G8, FW_B20D3G8_R2 and 1227_CB1_RW_B20U20. Vault 850 GB. Submitted 1228_CB2_FW_0_RH36_24 4694573, FW_G8_RH36_24 4694574, FW_B20G8_RH36_24 4694575.
+
+## 2026-12-28: 36/24 solved; the 8 mm slot is ahead at all four ride heights, 20 mm back is not dependable
+
+**Work record** (owner asleep; no new user message)
+- 13:02 login, CzA it 801-1000 [V]: 36/24: FW_0 -6.844, G8 -6.896, B20G8 -6.528. Surface data of G8_RH31_22B: no separation.
+- Against today's wing (it 501-1000): 8 mm slot -0.05 (35/35, 2 runs each), -0.47 (31/22), -0.09 (36/24), -0.16 (23/33): mean -0.19 +-0.31 (95 %), same sign at all four. 20 mm back + 8 mm slot: -0.15, -0.16, +0.21, -0.21: no dependable gain.
+- `heatmap.py` / `heatmap.png` rebuilt: mean per cell, number of runs, ride heights, scatter.
+- Deleted (results kept): .sim~ of 1228_CB2_FW_0/G8/B20G8_RH23_33 and B20G8_RH31_22B; .sim of 1228_CB2_FW_0_RH31_22, FW_0_RH23_33. Vault 875 GB. Submitted 1228_CB2_FW_0_RH31_22B 4694811, FW_0_RH23_33B 4694812, FW_B20G8_R2 4694813.
+
+## 2026-12-28: repeats at 31/22, 23/33 and 35/35; 20 mm back drops out
+
+**Work record** (owner asleep; no new user message)
+- 14:01 login, CzA it 801-1000 [V]: FW_0 at 30.9/21.9 -7.021 (first run -6.725 with the separated rear wing), FW_0 at 22.9/32.9 -6.958, B20G8_R2 -6.702 (first run -6.881). No separation in these three.
+- Mean against today's wing over four heights (it 501-1000): 8 mm slot -0.148 +-0.20 (95 %), better at each height; 20 mm back + 8 mm slot -0.014: no gain.
+- Deleted (results kept): .sim~ of 1228_CB2_FW_G8_RH31_22B, FW_0/G8/B20G8_RH36_24; .sim of 1228_CB2_FW_0_RH36_24, FW_B20G8_RH36_24, FW_B20G8_RH23_33, FW_B20G8_RH31_22B. Vault 857.6 GB. Submitted 1228_CB2_FW_G8_RH31_22C 4694970 (31.1/22.1), FW_G8_RH36_24B 4694971 (35.9/23.9), FW_G8_RH23_33B 4694972 (22.9/32.9).
+
+## 2026-12-28: summary of the front wing work while the owner slept (07:55 to 15:00)
+
+**Final response (verbatim), to the request "keep working till then ...":**
+
+> **The even 8 mm slot is the best front wing so far, with about 0.1 more downforce than today's wing. It is likely better, but not proven.** The "20 mm back, 3 mm down" wing I called the clear winner this morning is not: I take that back. When I repeated it with a new mesh, most of the gain was gone (−6.87, then −6.69).
+>
+> | Ride height | Today's wing | 8 mm slot | Change |
+> |---|---|---|---|
+> | 35/35 | −6.70 | −6.75 | −0.05 |
+> | 31/22 | −6.88 | −7.15 | −0.27 |
+> | 36/24 | −6.81 | −6.88 | −0.08 |
+> | 23/33 | −6.92 | −6.93 | 0.00 |
+>
+> These are CzA averages over iterations 501–1000, with two runs per value (only one for today's wing at 36/24).
+>
+> - **Scatter:** the same wing with a new mesh typically differs by 0.05 to 0.3, once by 0.6. My old limit of 0.05 was too small. From now on, every wing needs at least two runs.
+> - **Moving the wing:** 20 mm back or 3 mm down brings no dependable gain. Leave the wing where it is.
+> - **Why it scatters:** flap 1 is right at its limit next to the endplate. In the two worst runs the flow separates there, and the undertray loses downforce too.
+> - **Rear wing:** in 2 of the 31 runs it also separated in the middle, which cost 0.1 to 0.15. We should keep an eye on that.
+> - **CB2 is confirmed:** with today's front wing it beats CB1 at all four ride heights, by 0.07 to 0.14. Every run stayed below −6.
+>
+> **Pictures**
+> - [heatmap.png](file:///D:/CFD_TOPO/runs/FWP_matrix/heatmap.png): all 31 front wing runs
+> - [flap1.png](file:///D:/CFD_TOPO/runs/FWP_matrix/flap1.png): the separation, and my proposal to fix it
+> - [same_wing_two_results.png](file:///D:/CFD_TOPO/runs/FWP_matrix/same_wing_two_results.png): one wing, two results
+>
+> **What I deleted:** only `.sim` and `.sim~` files of my own runs, 26 solved `.sim` files in total. All their result files are still on Fritz, and the forces and surface data are on your laptop. You can still open the `.sim` files of today's wing, the 8 mm slot at all four heights, and both runs of the wing with two results. Nothing of yours was touched. Fritz is at 961 of 1049 GB.
+>
+> **Still open:** two runs crashed while meshing; I repeated both at almost the same height, and those worked. The picture export of the last three runs was still going at 14:55. Longer runs would settle the scatter better, but reading the solver macros for that was blocked, so I left them alone.
+>
+> **Next step:** turn flap 1 flatter by 4° on the 8 mm slot wing, so it no longer sits at its limit. No part changes shape, the gaps stay the same, and the rule check passes. The flaps need a new mount at the nose, as with any 8 mm slot wing. I would run it at all four ride heights and make room by deleting more `.sim` files of my own losing runs.
+>
+> Should I submit these four runs with the flatter flap 1?
+
+**Work record**
+- 14:55 login (read-only): G8_RH31_22C -7.096, G8_RH36_24B -6.886, G8_RH23_33B -6.786 (it 801-1000) [V]. In G8_RH23_33B the rear wing separates in the middle (17 % and 9 % reversed at |y| 0-200, RW -1.823), like FW_0_RH31_22 before.
+- 8 mm slot against today's wing over four heights (it 501-1000, `heights.py`): -0.101 +-0.19 (95 %) whole car; -0.117 +-0.11 without the rear wing. 20 mm back + 8 mm slot -0.014. Scatter of one run (std) 0.17.
+- CB2 with today's wing against CB1 (it 501-1000): 35/35 -0.072, 31/22 -0.087, 36/24 -0.143, 23/33 -0.109.
+- 31 front wing runs solved, 2 failed in meshing (1228_CB2_FW_G8_RH31_22, FW_B20G8_RH31_22; folders left on Fritz without results).
+- .sim deleted on Fritz (results kept, `.sim~` too): 12 of 1227_CB1_* (all except RW_B20U20_EPF = CB2) and 14 of 1228_CB2_FW_* (0_R2, 0_RH23_33, 0_RH31_22, 0_RH36_24, B10D3, B20, B20D3G12, B20D3G8_R2, B20D3_R2, B20G8_RH23_33, B20G8_RH31_22B, B20G8_RH36_24, D3G8, G12). Vault 961.0 of 1048.6 GB.
+- Files in `D:\\CFD_TOPO\\runs\\FWP_matrix`: forces, settings, solver logs and surface data of all runs; `heatmap.py`, `heights.py`, `effects.py`, `windows.py`, `corner.py`, `flapsep.py`, `rwsep.py`, `state.py`, `flap1.py`, pictures.
+- Not submitted: flatter flap 1 (`frontwing_FW_G8F4.stl`), owner decides. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): front wing main element at different angles prepared (not submitted)
+
+**Request (verbatim)**
+
+> can you try diff AoA for Front wing main element.
+
+**Response (verbatim)**
+
+> Yes. I built three new main element angles and they are ready to run, but nothing is submitted yet: please look at the picture first.
+>
+> [aoa.png](file:///D:/CFD_TOPO/runs/FWP_matrix/aoa.png)
+>
+> | Main element | Angle at the endplate | Flaps move | Last flap above the endplate |
+> |---|---|---|---|
+> | 2° flatter | 1° | 12 mm down | no |
+> | now | 3° | – | 2 mm |
+> | 2° steeper | 5° | 12 mm up | 14 mm |
+> | 4° steeper | 7° | 25 mm up | 27 mm |
+>
+> - **What turns:** only the main element, as a rigid part. Its shape, front edge and lowest height above the ground stay the same.
+> - **Flaps:** they keep their own angle and follow the trailing edge, so the slot stays at 8 mm. I used the 8 mm slot wing because it is the best one so far.
+> - **Fence under the main element:** it stays in place. Only its top edge is re-cut to meet the new underside.
+> - **Rules:** all three pass the FS 2027 v1.1 check, including the keep-out box. The box moves to 86–336 mm from the car's centre, its size is unchanged.
+> - **Limit:** much more than 5° steeper is not possible, because the last flap would go over the 350 mm height limit.
+> - **If a steeper angle wins:** the endplate should become taller, because the last flap sticks out above it. At 4° steeper, that flap also runs about 13 mm into the nose, so its inner end would need trimming in CAD.
+>
+> **Plan:** three runs at 35/35 first, then the same three at 31/22. That gives two runs per angle to compare with the two runs we already have of the 8 mm slot wing at each height. Because of the scatter, only a difference of about 0.2 or more will be clear.
+>
+> **Space:** Fritz was at 961 of 1049 GB at 14:55, and three runs need 160 GB free. Deleting the `.sim~` backups of six of my finished runs, and the `.sim` files of both runs of my "20 mm back, 8 mm slot" wing at 35/35, frees about 110 GB. Before the second three runs I will need to delete the new backups and one or two more `.sim` files of my own losing runs. All results stay.
+>
+> The proposal with the flatter flap 1 stays on hold, so that we change one thing at a time.
+>
+> Should I delete those backups and the two `.sim` files on Fritz, and submit the three angle runs at 35/35, followed by the same three at 31/22?
+
+**Work record**
+- New: `runs/FWP_matrix/aoa.py`, `aoa_picture.py`, `aoa.png`, `frontwing_FW_G8AM2.stl`, `frontwing_FW_G8A2.stl`, `frontwing_FW_G8A4.stl`; six cases added to `runs/SYM_parts/half_cases.txt`, `SHA256SUMS.half` refreshed; RUN.md extended.
+- Checks [V]: angle 0 gives the same file as FW_G8 (difference 0.0 mm); main element rigid (edge lengths equal); rules OK; box margin 3.5-3.8 mm at |y| 86-336; slot 6.4-8.5 mm as before; 0 open edges; fence bottom at 40.0 mm; lowest front wing point 35.0 mm at 35/35 and 32.8 mm at 31/22; front tyre gap 23-30 mm.
+- First version was wrong and corrected before anything was used: it lowered the wing by 2.5 mm at every angle, and turned the fence into the ground zone at -2 deg.
+- No Fritz login, nothing uploaded, submitted or deleted. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): three main element angle runs submitted
+
+**Request (verbatim)**
+
+> yes, delete those and submit the three angle runs
+
+**Response (verbatim)**
+
+> The three angle runs at 35/35 are submitted and waiting in the queue on Fritz:
+>
+> | Run | Main element | Job |
+> |---|---|---|
+> | 1228_CB2_FW_G8AM2 | 2° flatter | 4695535 |
+> | 1228_CB2_FW_G8A2 | 2° steeper | 4695536 |
+> | 1228_CB2_FW_G8A4 | 4° steeper | 4695537 |
+>
+> **Deleted:** the six `.sim~` backups and the two `.sim` files of the "20 mm back, 8 mm slot" wing at 35/35, as agreed. All their result files are still on Fritz. That freed 109 GB, and Fritz was at 860 of 1049 GB before the new runs.
+>
+> The picture export of last night's final three runs, which was still going at 14:55, has finished.
+>
+> **Next:** I will check once in about 90 minutes and compare the three angles with the 8 mm slot wing. The force values should be there by then if the jobs start soon. I have not submitted the three runs at 31/22 yet: I will show you the 35/35 results first, then you can decide which angles are worth repeating.
+
+**Work record**
+- One Fritz login at 17:33. Uploaded the three wing files, `half_cases.txt`, `SHA256SUMS.half`; the setup script accepted the checksums and ride heights (35/35).
+- Deleted: `.sim~` of 1228_CB2_FW_0_RH23_33B, 0_RH31_22B, B20G8_R2, G8_RH23_33B, G8_RH31_22C, G8_RH36_24B; `.sim` of 1228_CB2_FW_B20G8 and B20G8_R2 (2115 result files kept in each). Vault 969.5 -> 860.4 GB.
+- The delete script only accepts runs with 1371 pictures and a finished post job, so the exports of G8_RH31_22C, G8_RH36_24B and G8_RH23_33B are complete [V].
+- RUN.md, STATUS.md updated. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): Fritz storage, soft and hard limit
+
+**Request (verbatim)**
+
+> the cluster has 1 tb hard and 1 tb soft space
+
+**Response (verbatim)**
+
+> Yes, and that gives us more room than I was using. Fritz reports 1049 GB as the soft limit and 2097 GB as the hard limit, so there is about 1 TB more above the soft one. My submit script only counts up to the soft limit, which is why I kept deleting files.
+>
+> The space above the soft limit is only for a short time. Older NHR slides say 7 days, and after that nothing more can be written until we are back below the soft limit. I found no separate number for the vault, where our runs are.
+>
+> **What changes:**
+> - **The three runs now:** nothing. They should end at about 960 GB, below the soft limit.
+> - **The three runs at 31/22:** I no longer need to delete any solved `.sim` files for them. Deleting the three new `.sim~` backups is enough: we would end at about 1025 GB, still below the soft limit.
+> - **Bigger batches later:** we can go above 1049 GB for a few days. I would tell you before that happens, and clean up my own runs within about 5 days.
+>
+> Source: [NHR@FAU file systems](https://doc.nhr.fau.de/data/filesystems/); the 7 days come from a search summary of older NHR slides, I did not open them.
+
+**Work record**
+- `/home/vault`: soft 1048.6 GB, hard 2097.2 GB [V, `shownicerquota.pl` at 17:33]. 7 days for the soft limit: general NHR@FAU slides, found by web search, not confirmed for the vault [U].
+- No login, no script changed. Memory note on the quota extended. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): living aero report since 25 December
+
+**Request 1 (verbatim)**
+
+> .
+
+**Response 1 (verbatim)**
+
+> Nothing new yet: it is 17:35, and the three angle runs were only submitted at 17:33. I will check them once at about 19:05 and then send you the comparison with the 8 mm slot wing.
+
+**Request 2 (verbatim)**
+
+> make a report of everything from 25th and keep updating it every time we make progress, add images and charts etc. so we have evrything documented with proof\
+
+**Response 2 (verbatim)**
+
+> Written for: you and the aero team, including people who did not follow the runs.
+>
+> The report is ready: 20 pages, 23 figures, and all 55 simulations solved since 25 December.
+>
+> - [AERO_REPORT.pdf](file:///D:/CFD_TOPO/report/AERO_REPORT.pdf)
+> - [AERO_REPORT.docx](file:///D:/CFD_TOPO/report/AERO_REPORT.docx), the same report in Word
+>
+> **What is inside**
+> - **Summary:** the car went from about −6.47 to −6.70 CzA at 35/35, and to −6.75 with the 8 mm slot front wing.
+> - **Every step in order:** full-car check, side wings, suspension cover, rear flap, CB1, ride heights, rear wing, CB2, front wing, and the main element angles that are running now.
+> - **Images and charts:** our study pictures, new charts, and real STAR-CCM+ pictures of the rear wing, front wing and floor.
+> - **Proof:** a table of every run with its solver job number, forces and balance. These numbers come straight from the solver files.
+> - **Honest part:** the statements I had to take back, the three runs that failed, and how much one run scatters.
+>
+> **One correction while writing:** I had said that 40 % and 69 % of flap 1's underside separates in the two worst runs. That is only true for the outer 130 mm next to the endplate. The report has it right.
+>
+> **Updates:** I will update it after every result, decision or correction, and list what is new on the last page. The three angle runs come next, after my check at about 19:05. Please close the PDF and Word file when you are done reading, because I can't replace them while they are open.
+
+**Work record**
+- New folder `D:\CFD_TOPO\report`: `AERO_REPORT.md` (text), `build.py` (numbers from Coefficients_49.csv, charts, HTML), `figs/`, `data/1206_NX6L_50.csv` (copy of the reference's force file), `AERO_REPORT.pdf`, `AERO_REPORT.docx`. Update: edit the text, add new runs to WHAT in build.py, `py build.py`. An unknown run folder or a run without 1000 iterations stops the build.
+- `runs/LES_setup/export_docs.ps1` now takes -Html, -Out, -Header; without them it works as before (checked: LES record exported to a temporary folder, 9 pages and same PDF size; the originals are unchanged).
+- Checks [V]: 55 solved runs plus reference, values equal to the logged ones; all pages rendered and looked at; no licence key in the report. Scatter 0.193 (6 pairs) and average effects from `effects.py`; flap 1 separation re-run with `flapsep.py`: 40 % (D3_R2) and 69 % (B20D3G12) hold for |y| 600-728 only, earlier wording corrected.
+- Memory: update the report after every progress step. No Fritz login. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): rear wing main element profile, discussion
+
+**Request (verbatim)**
+
+> can we set up some kind of simulation for rearwing main element wing profile ? i want to shape it to get maximum out of it, maybe even change the entire wing profile if needed. first lets discuss.
+
+**Response (verbatim)**
+
+> Yes, we can, and the rear wing main element is a good target. I would test many profiles in a cheap 2D model first, and only run the best two or three on the full car. Nothing is started.
+>
+> ## What the main element does today (CB2)
+>
+> - **It carries the wing:** 60 % of the rear wing's downforce (1.24 of 2.05 CzA) and 40 % of its drag.
+> - **It has room for more:** the flow stays attached on its whole underside. The top flap is closer to its limit, with 9 % reversed flow.
+> - **Its nose looks weak:** on the first 10 to 20 % of the top side there is suction instead of pressure, which costs downforce. Part of that may come from the small front pair above it.
+> - **Profile:** 12 % thick, 7 % camber, chord about 465 mm. In our candidate list the S1210 is the closest match, but I am not sure it is that one.
+> - **More camber is available:** S1223 has 8.7 %, E423 10 %, CH10 10.2 % and E420 10.7 %.
+>
+> ## How I would do it
+>
+> 1. **2D model of the whole wing section:** the main element, two flaps and the small front pair, cut from CB2. First it must reproduce the pressure we see on the car today. If it can't, we stop there.
+> 2. **Compare existing profiles:** ours and five or six from the list, each at three or four angles.
+> 3. **Shape our own profile:** start from the best one and let an optimiser change nose, thickness, camber and rear part, about 200 to 300 shapes. The flaps move along so the slots stay the same.
+> 4. **Rear wing alone in 3D** with endplates, for the best three to five.
+> 5. **Full car** for the best one or two, with two runs each and at more than one ride height.
+>
+> 2D runs are tiny compared with a full-car run (about 350 core-hours). I expect steps 1 to 3 together to cost about as much as a few full-car runs, but I need the first test to give you a real number.
+>
+> ## What to be careful about
+>
+> - **2D is too optimistic.** It has no endplates, helmet or body, so it is only good for ranking shapes.
+> - **The best 2D profile may overload the flaps.** That is why all five elements must be in the model.
+> - **Low speed:** at 50 km/h the air can separate in small bubbles that our normal turbulence model does not show. I would check the final shapes with a transition model.
+> - **Building it:** the rules need at least 1 mm radius at the trailing edge, so it must be about 2 mm thick. The original S1223 is too thin there. The optimiser would only get shapes we can build.
+> - **Possible gain:** my guess is 0.1 to 0.2 CzA. More load at the rear would also help our balance under braking.
+>
+> I would not start with the adjoint method (it shows where to push the surface). On our best earlier car, its suggested steps made things worse.
+>
+> ## Three decisions for you
+>
+> 1. **Goal:** maximum downforce only, or also limit drag? I suggest maximum downforce, but the wing must not become less efficient than today (2.25 downforce per drag).
+> 2. **What may change:** only the main element, or the flap profiles too? I suggest the main element first, with the flaps only moving along.
+> 3. **Size:** may the chord grow, or should it stay at about 465 mm? I suggest keeping the chord and the endplate, so we see the effect of the profile alone.
+>
+> If you agree with these three suggestions, just say so and I will prepare the 2D model of today's wing and show you a picture before anything runs.
+
+**Work record**
+- Discussion only: nothing set up, uploaded or submitted.
+- Measured on 1227_CB1_RW_B20U20_EPF (last iteration, 3D-data) [V]: CzA / CxA per element: main -1.238 / -0.367, flap 1 -0.146 / -0.139, top flap -0.121 / -0.282, small front pair -0.434 / -0.012 and -0.099 / -0.072, endplates -0.016 / -0.038; sum -2.054 / -0.91 = 2.25. Reversed flow on the underside: main 0 %, top flap 9 %.
+- Main element [V]: 454-466 mm chord, 4.5 deg in the middle to 11.4 deg outside, 12.0 % thick, 7.0 % camber at mid-chord; flap chords 120 mm, front pair 160 and 121 mm. Underside Cp about -1.5 to -1.7 nearly constant; top side Cp -0.2 to -0.45 at 5-10 % chord (y 200, 400, 600). S1210 as origin: [A]. Reynolds number about 4e5 for the main element, 1.1e5 for the flaps at 50 km/h.
+- Candidates: `Doc FS/HVM_wing_profile_candidates.xlsx`. Edge radius rule: 3 mm forward facing edges, 1 mm all others (FS Rules 2027 v1.1). Gain 0.1-0.2 and cost of the 2D steps: [A]. Adjoint on V4_K: DECISIONS.md 2026-10-17.
+- No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): 2D model of today's rear wing, software plan, owner's three decisions
+
+**Request (verbatim)**
+
+> yes, prepare the 2D model of today's rear wing. about the 1m radius rule, we used to always ust the trailing edge for that if needed, but if there is no possible direct contact then the sharp edges are okay. last year i used the java foil software to get the profile shape but it was not so inteligent work. we also had a matlab script for undertay shape last year. this are just some things i wanted you to know. what software/s are you planning to use?
+
+**Clarification (verbatim, answering the "Three decisions for you")**
+
+> 1. max dwf, with atleast more than 2 efficiency. 2. we have the molds for every other parts so flaps stays as it is but we have 120mm, 160mm, 210mm, etc for s1223 wing. we will can make only 1 new mold for the RW main element this season, so that is the limit unfortunately, thus the same FW main element and same UT. 3. we have freedom to design whatever we want for the RW main element.
+
+**Response (verbatim)**
+
+> The 2D model of today's rear wing is ready, and with the right incoming air it behaves like the car. The STAR-CCM+ version is prepared too, but nothing has run on the cluster yet.
+>
+> ![2D model of today's rear wing](D:/CFD_TOPO/runs/RW2D/model.png)
+>
+> ## What the 2D model shows
+> - **Straight air does not work:** the main element would carry about four times the load it has on the car (3.17 instead of 0.78).
+> - **Air from 22° below works:** the main element then carries 0.86, and the pressure on its underside has the same shape as on the car. The short, wide wing bends the air around itself.
+> - **It is less exact elsewhere:** the top side pressure of the main element is somewhat too high, and the small front pair and the flaps are off by 0.03 to 0.10.
+> - **What it can do:** a stronger wing bends the air more, so 2D can only rank shapes. It can't tell us the gain on the car.
+>
+> These numbers come from a quick calculation without friction, so they can't show separation. That is what the STAR-CCM+ run is for.
+>
+> ## Software
+> | Step | Software | Why |
+> |---|---|---|
+> | Quick sorting of many shapes | My own small Python solver | Same idea as JavaFoil, but with all five wing elements together |
+> | Real 2D comparison | STAR-CCM+ on Fritz | Friction and separation, same turbulence model as the full car |
+> | Shaping and optimising | Python | Makes new shapes and picks the next ones from the results |
+> | Final check | STAR-CCM+ in 3D | Rear wing alone first, then the full car |
+>
+> We don't need JavaFoil or MATLAB for this.
+>
+> ## Your three decisions
+> - **Goal:** maximum downforce with a rear wing efficiency of at least 2. Today it is 2.25, so there is a little room for extra drag.
+> - **Mould:** only the rear wing main element is new, with free shape and size. Flaps come from your existing S1223 moulds.
+> - **Sharp edges:** I will handle the trailing edge only where direct contact is possible.
+>
+> I added all of this to the report. The three front wing angle runs are still on the cluster, and I will check them at about 19:05.
+>
+> **Which S1223 mould sizes do you have besides 120, 160 and 210 mm?** The flap size can then be part of the search.
+>
+> The first cluster run would be today's wing in 2D at five air angles (18° to 26°), on one node and, by my estimate, in under an hour. If no angle comes close to the car's pressure, we skip 2D and work with the rear wing alone in 3D.
+>
+> Should I submit this one 2D test run of today's rear wing on Fritz?
+
+**Work record**
+- New folder `runs/RW2D` (RUN.md there): section.py, panel.py, fit.py, picture.py, slab.py, rw2d.java, profiles/, cp3d.npz, model.png, slab_CB2.stl.
+- [V] panel.py self-test (circle, NACA 0012 at 5 deg: 0.600). [V] slab_CB2.stl closed, normals out, areas right. [V] rw2d.java compiles against the local STAR-CCM+ 2506 (1 deprecation warning); it has never run, so mesh and physics settings are untested [U]. Job script not written yet: the licence and start line of RANS_2/post.sh must be seen first (key hidden), at the next login.
+- [V] Fit at y 400: 22 deg, +1 deg per 100 mm, dynamic pressure x 0.65, misfit 0.50 in Cp; loads main/flap 1/top flap/front pair 0.86/0.25/0.16/0.19/0.14 against 0.78/0.30/0.10/0.29/0.11 on the car. "Under an hour" is [A].
+- Report extended and rebuilt (21 pages, 24 figures, pages looked at), DECISIONS.md: one new mould. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): real air ahead of the rear wing, as input for the profile study
+
+**Request (verbatim)**
+
+> okay, first of all what is the angle of air in the actuall run so far, after the head rest? 
+> what do you thnik about getting the Air velocity, madnitude and angle from actuall simulated data we already have from one reference sim and using it as input here, plus we can do it at different direction/section on Y axis. so we have multiple importent cross sections.
+
+**Response (verbatim)**
+
+> In the actual run, the air behind the headrest reaches the rear wing **from above, at about 10 to 12°, with 15.6 to 15.8 m/s**. So my "22° from below" is not the real air at the wing. It is only an input the 2D model needs far away from the wing, and I should have said that more clearly.
+>
+> ![Real air ahead of the rear wing](D:/CFD_TOPO/runs/RW2D/air.png)
+>
+> I read direction and speed from the streamlines of five solved runs with today's rear wing. The speeds agree with the picture colours within 0.7 m/s.
+>
+> | Where (50 km/h = 13.9 m/s) | Direction | Speed |
+> |---|---|---|
+> | Behind the headrest, 140 mm ahead of the main element | 10 to 12° from above | 15.6 to 15.8 m/s |
+> | 400 mm from the middle, 140 mm ahead | 2 to 5° from above | about 14.6 m/s |
+> | 400 mm from the middle, 460 mm ahead | 1 to 3° from below | 13.6 to 14.0 m/s |
+>
+> In the exact middle, the headrest wake at wing height is slower, about 9 m/s.
+>
+> ## Your idea
+> Yes, using the air from a solved run is better than my guessed angle, and so is using several Y sections. I tried it on seven sections with the quick solver:
+>
+> - **250 to 550 mm from the middle:** it works. The 2D model matches the real air ahead of the wing within 0.6 to 0.8 m/s.
+> - **100 and 175 mm:** it doesn't work, because of the headrest. 2D is off by 2 to 3 m/s there.
+> - **We can't use the air right at the wing as a fixed input:** today's wing already pulls that air down. A new shape would pull it differently, so we have to take the air further ahead.
+>
+> ## What I would change
+> I withdraw the 2D cluster test I asked you about. With a simple straight inflow, the main element would carry about 1.1 to 1.6 instead of the real 0.7 to 0.8.
+>
+> 1. **Quick sorting in 2D:** many shapes at 250, 400 and 550 mm with my Python solver, using the real air.
+> 2. **Real comparison in 3D:** only the rear wing, helmet and headrest, fed with the air from the solved car. This covers all Y sections at once, including the middle. My estimate is 20 to 40 core-hours per shape, against about 350 for the half car.
+> 3. **Best two or three shapes:** on the full car.
+>
+> Today's wing must first give the same downforce in the small 3D model as on the car. If it doesn't, we don't use that model.
+>
+> The streamlines are too sparse to feed the 3D model, so I need the full air data around the rear wing from the solved run. That is one short job on Fritz. It only reads the saved simulation and does not change it.
+>
+> Should I prepare and submit this one export job for the base car (1227_CB1_RW_B20U20_EPF) on Fritz?
+
+**Work record**
+- New in runs/RW2D: inflow.py, inflow.npz, sections.py, airmap.py, air.png; panel.py now also gives the air velocity in the field (self-check: circle; earlier results unchanged). Details and numbers in RUN.md there.
+- [V] angles and speeds (streamlines of five CB2 runs, arrows checked against picture colours), section fits. [A] 20-40 core-h per 3D wing-alone run. Planned 2D STAR-CCM+ test (rw2d.java) withdrawn, not run.
+- Correction: "Air must come from 22 deg below" in model.png and the report now says it is a model input, not the real air. Report rebuilt (22 pages, changed pages looked at). No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): export job for the rear wing air submitted; front wing main element angle results
+
+**Request (verbatim)**
+
+> yes, prepare and submit the export job
+
+**Response 1 (verbatim)**
+
+> The export job is ready, but it's **not submitted yet**. My safety check stopped it on a harmless line in the cluster's job script. That is fixed and tested, and I'll submit it at about 18:55, because I keep 10 minutes between cluster logins.
+>
+> The job reads the solved base car and writes out the air on 31 planes around the rear wing. It has its own folder and never saves the simulation.
+>
+> ## Good news: the three front wing angle runs are solved
+> These are only the values at the last iteration, at 35/35 mm. The mean values come with the next login.
+>
+> | Main element of the 8 mm slot wing | CzA, last iteration | Front share (corrected) |
+> |---|---|---|
+> | 2° flatter | −6.756 | 52.9 % |
+> | 2° steeper | −6.921 | 58.5 % |
+> | 4° steeper | **−7.127** | 61.5 % |
+>
+> For comparison, the mean of today's angle was −6.775 and −6.713 in its two runs. So steeper looks better, but it also moves the balance forward. Each angle has only one run so far, and one run can be off by about 0.2, so this is not proven yet.
+>
+> Next I will submit the export job, download the angle results and update the report. Then I'll tell you which angles are worth repeating at 31/22 mm.
+
+**Response 2 (verbatim)**
+
+> The export job is submitted (job 4695794) and was waiting in the queue at 18:54. I'll check it once at about 19:35. The three front wing angle runs are evaluated, and **4° steeper looks best**.
+>
+> | Main element (8 mm slot wing, 35/35 mm) | CzA | Front wing | Undertray | Front share |
+> |---|---|---|---|---|
+> | 2° flatter | −6.818 | −2.158 | −2.371 | 53.5 % |
+> | Today, two runs | −6.775 / −6.713 | −2.310 / −2.308 | −2.198 / −2.178 | 55.5 / 56.1 % |
+> | 2° steeper | −6.960 | −2.532 | −2.148 | 58.8 % |
+> | 4° steeper | **−7.036** | **−2.640** | −2.148 | 60.3 % |
+>
+> These are means of the last 200 iterations.
+>
+> - **The front wing really gains:** 0.33 more with 4° steeper, about five times its normal scatter.
+> - **The whole car is probably better, but not proven:** it gains about 0.29, and one run can be off by about 0.2.
+> - **No separation near the endplate:** the main element and flaps 1 and 2 stay attached, even at 4° steeper.
+> - **The price is balance:** the front share goes from about 56 to 60 %. A stronger rear wing main element would pull it back, so the two studies fit together.
+>
+> The report is updated with these results and a new chart.
+>
+> ## Next step for the front wing
+> I suggest four runs, about 1,400 core-hours in total: 2° and 4° steeper, each repeated at 35/35 and each once at 31/22 mm. I would drop 2° flatter. The four runs are prepared, and nothing is submitted.
+>
+> They need space on Fritz. I would first delete these files of my own finished runs and keep all their results:
+> - the backup files (`.sim~`) of the three angle runs
+> - the simulations (`.sim`) of 1228_CB2_FW_D3_R2 and 1228_CB2_FW_0_RH23_33B
+>
+> Do you have a target or a limit for the front share? If 60 % is too much for you, I would focus on 2° steeper.
+>
+> Should I delete those five files on Fritz and submit the four front wing runs?
+
+**Work record**
+- runs/RW2D: airexport.java (read-only macro, 31 planes, compiled and clip self-check passed), airexport_setup.sh (dry-run on a fake folder; a double-submit guard error found and fixed). First try stopped by its own guard (harmless `rm` of the node list); TIME4SAVE switched off in the job. Job 4695794 in 1228_CB2_AIR, .sim only linked; before the job: 9874476753 bytes, changed 2026-12-28 00:37:15.
+- Angle runs [V]: solver jobs 4695623/24/25, 1000 iterations each, no divergence; downloaded forces and surface data. Iterations 501-1000: -6.853 / -7.023 / -7.053 (today -6.775 / -6.722). flapsep.py now also handles the angle wings.
+- Report: section 8, chart angle.png, 58 runs, 23 pages, changed pages looked at. A guessed mesh job number for FW_G8_R2 was replaced by the real one (4693506).
+- half_cases.txt: CB2_FW_G8A2_R2 and G8A4_R2 (34.9/34.9) added, not uploaded. Vault 961.5 GB at 18:53. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Question: how many slice planes
+
+**User:** "did you just made 3 planes?"
+
+**Assistant:**
+
+> Yes, by default each case gets three planes:
+>
+> - **Z 90 mm** and **Z 205 mm**: horizontal, that far above the ground. They are the two heights from the Imperial post you sent.
+> - **Y 0 mm**: the lengthwise centre plane of the car.
+>
+> These are only defaults. A case's Settings can list as many as you want, for example `3D-Data/Slices Z : 30, 90, 205, 400` and `3D-Data/Slices Y : 0, 300, 600`. Each plane costs about 4 to 6 MB on a half car, and each gets its own checkbox in the viewer.
+>
+> The macro can't do planes across the car (constant X, e.g. 0.5 m behind the rear wing) yet. That would be a small addition (`3D-Data/Slices X`) if you want it.
+
+**Work record**
+- Answer only, from `starccm/export3D.java` (SLICE_HEIGHTS "90, 205", SLICE_SIDES "0") and the Fritz test (about 18 MB for 3 planes). No files changed apart from this log; no tests run.
+
+## 2026-12-28 — Slices in X, Y and Z every 200/70/100 mm, slice bar in the 3D viewer
+
+**User:** "add X slices behind the car too, i want planes each 200 mm apart in X, 70mm in Y, 100mm in Z. and a proper way to manege them in 3d viewer"
+
+**Assistant (between steps):** "Adding X slices and a slice manager. The planes you asked for come to about 45 per case, roughly 265 MB, so the viewer will load slices only when you use them. Checking the STAR API to see whether the planes can be cut to the area around the car first." / "Still on it: I'm wiring the viewer to load slices only on request and keep the current view when they're added." / "Now the macro: X, Y and Z planes at your spacings over the car's box, with X running from the nose to 1 m behind the car." / "The macro is done and compiles. Now the viewer's slice bar." / "Viewer code is in. Updating the test fixture with more planes (X 500, Z 190) and the tests for the new bar." / "Tests updated. Running both suites." / "Both suites pass (246/246 browser, 115 unit). A quick look at the real case to check the bar and the kept view." / "Works on the real case: slices load in about 1 s for the three test planes, the view stays, GL error 0. Updating docs now."
+
+**Assistant (final):**
+
+> The macro now writes slices in all three directions, and the 3D viewer has a Slices bar to step through them.
+>
+> **Planes (`export3D.java`), by default:**
+> - **X (across):** every 200 mm, from the car's nose to 1 m behind it, about 20 planes.
+> - **Y (lengthwise):** every 70 mm over the car's width: 12 planes on a half car, about 23 on a full car.
+> - **Z (horizontal):** every 100 mm above the ground, up to the car's top, about 12 planes.
+>
+> Positions are multiples of the spacing (x = −1200, −1000 … mm). The case's Settings can change them, e.g. `3D-Data/Slices X : every 100`, or give a list such as `-1500, -800`.
+>
+> **In the viewer:**
+> - Slices are not read when a case opens. There are about 45 planes on a half car, roughly 250 MB, and every case would open much slower with them. A **Load slices** button in the Slices bar reads them, and the view stays as it is.
+> - The bar then has one control per direction: a checkbox, a slider and the plane's position, e.g. "205 mm above the ground (2 of 2)".
+> - Tick a direction and drag the slider, or use the arrow keys, to move through its planes. You can show X, Y and Z planes at the same time.
+> - The slices no longer have one checkbox each in the toolbar.
+>
+> Cases already exported with the three planes work the same way.
+>
+> **Checks:** both test suites pass (115 unit tests, 246 browser checks). The macro compiles against STAR-CCM+ 2506. On `1226_CB1_RH36_24` the three test planes load in about 1 s, the view stays and there are no drawing errors. There's no real X slice yet, so the new X planes have only been checked on the test data.
+>
+> **Not on Fritz yet:** the templates still have yesterday's version with three planes. The new code hasn't run in STAR-CCM+ yet. A test export on one case would confirm it and give the real size, which matters because each case takes about 250 MB more (the vault counts it twice).
+>
+> Shall I run a test export on 1226_CB1_RH36_24 on Fritz and, if it works, put the new export3D.java into RANS_2 and RANS_2_2606 (not SCRIPT_RANS)?
+
+**Work record**
+- `starccm/export3D.java`:
+  - Slices X/Y/Z with defaults `every 200` / `every 70` / `every 100`. A spacing gives the multiples of it: X from the nose to 1 m (STREAM_WAKE) behind the tail, Y over the car's width, Z from one spacing above the ground up to the car's top. A list is still accepted.
+  - At most 100 planes per direction (SLICE_MAX), otherwise that direction is left out with a log line.
+  - New helper `box()` gives the car's bounding box; streamlines use it too.
+  - Log line: "ground … ; N slices".
+  - Compiles against 20.04.007 starbase.jar.
+- Checked whether cropping in STAR-CCM+ (ConstrainedPlaneSection) is worth it. In the real test slices, about 80 % of the points already lie in the viewer's box around the car, so it was not done.
+- `web/3d-viewer.js`, `.html`, `.css`:
+  - `<sim>_slices.case` is no longer read in openFolder. It is kept in `sliceCases`, and the new `loadSlices()` reads it on "Load slices" and rebuilds the mesh. Camera, view preset, Surface flow and coefficient box stay as they were.
+  - The new `#slice-control` bar is built by `showSliceControls()`: per X/Y/Z a checkbox, a range slider and an output.
+  - New helper `readCaseFile()`.
+  - The per-slice `each` checkboxes are removed (FLOW_PARTS `own`).
+- Tests:
+  - `tests/fixture.py`: 4 slice planes (Z 90 with a far quad, Z 190, Y 0, X 500).
+  - `picker-mode.html`: the open-time counts are back to 5 triangles, 3 case sets and 29 NaN values. New slice checks: not read at open, no part checkbox, Load slices keeps the camera and gives 13 triangles, XYZ controls, slider, two directions at once, crop and values, untick. The camera is restored afterwards.
+  - `server-mode.html` back to the HEAD expectations.
+- Docs: `starccm/README.md` (slice bullet, Settings lines), `docs/APP_README.md`, `tests/README.md`, CHANGELOG 2026-12-28.
+- Results: `py -m unittest discover -s tests` 115 OK. `py tests/run_browser_tests.py` 246/246 (one failure on the first run: the test's zoomed camera left 84 off-direction pixels in the surface-flow check, fixed by restoring the camera).
+- Real case `1226_CB1_RH36_24` (local copy with the downloaded test slices): Load slices 1.0 s, bar "Lengthwise (Y) | y = 0 mm (1 of 1) | Horizontal (Z) | 205 mm above the ground (2 of 2)", GL error 0.
+- Not done: no Fritz login, templates unchanged, nothing committed.
+
+## 2026-12-28 — Claude Code (Opus 5.6): front share target, five files deleted, four front wing runs submitted, air data exported
+
+**Request (verbatim)**
+
+> yes, delete those five files and submit the four runs. the target is 50% +-3%.
+
+**Response (verbatim, main points; two short status messages before and after are summarised in the work record)**
+
+> Your 50 ± 3 % target is important, because it changes which front wing is the best one. [...] 2° flatter fits your target best, and its CzA is no worse than today's. [...] Should I replace the two 4° steeper runs with 2° flatter?
+
+**Request (verbatim)**
+
+> yes, replace the 4° steeper runs with 2° flatter
+
+**Response after the air export (verbatim)**
+
+> The air export worked this time. I now have the complete air around the rear wing on 31 planes, and the base car simulation is unchanged.
+>
+> ![Air ahead of the rear wing, seen from the front](D:/CFD_TOPO/runs/RW2D/air_map.png)
+>
+> **At the height of the main element's nose:**
+>
+> | Distance from the middle | 440 mm ahead of the wing | 140 mm ahead of the wing |
+> |---|---|---|
+> | 40 mm (behind the helmet) | 16° from below, 13.1 m/s | 14° from above, 15.7 m/s |
+> | 175 mm | 1° from below, 13.7 m/s | 7° from above, 14.7 m/s |
+> | 325 mm | 1° from below, 14.0 m/s | 4° from above, 14.9 m/s |
+> | 475 mm | 2° from below, 13.9 m/s | 2° from above, 14.3 m/s |
+> | 625 mm (near the endplate) | 2° from below, 13.9 m/s | 2° from above, 13.4 m/s |
+>
+> ## What this means for the new main element
+> - **Half a metre ahead, the air is almost straight** and close to car speed, except behind the helmet. So the small 3D model can start there with nearly simple air, as long as helmet and headrest are in it.
+> - **At the wing, the direction changes across the width:** about 12° between the middle and the endplate. A new main element should be twisted to match. Today's wing already is, with 4.5° in the middle and 11.4° outside.
+> - **Your idea of several Y sections is right.** One section would not describe this wing.
+>
+> The new data also matches the arrows I showed you, within 0.6° and 0.2 m/s where no surface is close.
+>
+> Next I'll prepare the small 3D model with today's wing, helmet and headrest, and show you a picture before anything runs. At about 20:46 I'll fetch the four front wing results.
+
+**Work record**
+- Status messages in between: batch prepared in two versions; submission done; unit error in the export macro reported; export submitted again. The full wording of these messages is in the session transcript, not copied here.
+- Fritz, 19:34: deleted `.sim~` of 1228_CB2_FW_G8AM2, G8A2, G8A4 and `.sim` of FW_D3_R2, FW_0_RH23_33B (2115 result files kept in each); vault 965.5 -> 892.0 GB. Submitted 1228_CB2_FW_G8AM2_R2 4695920, G8A2_R2 4695921, G8AM2_RH31_22 4695922, G8A2_RH31_22 4695923.
+- Export: 4695794 failed after one plane (mm instead of m), fixed and tested for both units, 4695931 done in 2 minutes, .sim size and date unchanged. runs/RW2D: airexport.java, airexport_setup.sh, airplane.py, air/, air_map.png, RUN.md.
+- Needed rear wing load for 53 % front [A]: today +0.2, 2 deg flatter +0.05, 2 deg steeper +0.5, 4 deg steeper +0.6 CzA (front relief 0.34 per 1.0 CzA of rear wing at today's efficiency). DECISIONS.md: target 50 % +-3 %. No HoMo-CFD code changed; tests not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): full texts for the previous entry
+
+The previous entry shortened these responses. Here they are word for word, in order; requests and work record are in the previous entry.
+
+**Response (verbatim)**
+
+> Both are on my list. The deletion has to wait until the picture export of the three angle runs is finished, at about 19:35, because the backups are only safe to delete after that. I'm preparing one login that does everything. First I'm checking what your 50 ± 3 % target means for the wings we have.
+
+**Response (verbatim)**
+
+> The deletion and the four runs are approved, and everything is prepared in one login. I'll do it at about 19:35, because the picture export of the three angle runs must finish before their backups can go.
+>
+> Your 50 ± 3 % target is important, because it changes which front wing is the best one. I've saved it, and from now on I judge every package against it.
+>
+> | Main element (35/35 mm) | CzA | Front share | Inside 47 to 53 %? | Extra rear wing downforce needed to reach 53 % |
+> |---|---|---|---|---|
+> | 2° flatter | −6.85 | 53.6 % | almost | about 0.05 |
+> | Today | −6.78 / −6.72 | 55.5 / 56.0 % | no | about 0.2 (+10 %) |
+> | 2° steeper | −7.02 | 59.1 % | no | about 0.5 (+24 %) |
+> | 4° steeper | −7.05 | 60.3 % | no | about 0.6 (+29 %) |
+>
+> These are means of iterations 501 to 1000, so they differ slightly from my last table. The last column is my estimate, assuming a stronger rear wing keeps today's efficiency.
+>
+> - **The car is already too far forward today.** CB2 with today's front wing is at about 55 %.
+> - **4° steeper is probably not usable.** One new rear wing main element is unlikely to bring 29 % more rear wing downforce.
+> - **2° flatter fits your target best,** and its CzA is no worse than today's. I wanted to drop it before I knew the target. It has only one run so far.
+> - **The rear wing main element is now the most important part.** It adds downforce and also moves the balance the right way.
+>
+> So I would now replace the two 4° steeper runs with 2° flatter: 2° flatter and 2° steeper, each repeated at 35/35 and each once at 31/22 mm. The cost stays the same.
+>
+> If I don't hear from you before 19:35, I'll submit the four runs you approved.
+>
+> Should I replace the two 4° steeper runs with 2° flatter?
+
+**Response (verbatim)**
+
+> That was the old 90-minute timer for the angle runs, which I already checked at 18:53, so no extra login is needed. Meanwhile I'm preparing the 2° flatter version too, so either choice can go out at 19:35.
+
+**Response (verbatim)**
+
+> Both versions of the batch are ready, and nothing is uploaded or submitted yet:
+>
+> - **The batch you approved:** 2° and 4° steeper.
+> - **The batch I suggest for your 50 ± 3 % target:** 2° flatter and 2° steeper.
+>
+> At about 19:35 I'll log in once to delete the five files, submit the four runs and fetch the air data. Without an answer from you, I'll submit the batch you approved.
+>
+> Should I replace the two 4° steeper runs with 2° flatter?
+
+**Response (verbatim)**
+
+> The 4° steeper runs are out. The batch is now 2° flatter and 2° steeper, each repeated at 35/35 and each once at 31/22 mm. Your 50 ± 3 % target and this change are in the decision log.
+>
+> At about 19:35 I'll log in once, delete the five files, submit these four runs and fetch the air data. If a picture export hasn't finished by then, that run's backup file stays, and nothing is submitted unless there is enough space.
+>
+> I'll report back after that.
+
+**Response (verbatim)**
+
+> The five files are deleted and the four front wing runs are submitted. The air export stopped after its first plane because of a unit error in my macro, so I'll submit it again at about 19:46.
+>
+> **Front wing runs (submitted 19:34)**
+>
+> | Run | Main element | Ride height | Job |
+> |---|---|---|---|
+> | FW_G8AM2_R2 | 2° flatter | 34.9/34.9 (repeat) | 4695920 |
+> | FW_G8A2_R2 | 2° steeper | 34.9/34.9 (repeat) | 4695921 |
+> | FW_G8AM2_RH31_22 | 2° flatter | 31/22 | 4695922 |
+> | FW_G8A2_RH31_22 | 2° steeper | 31/22 | 4695923 |
+>
+> I expect the forces at about 20:35 to 20:50, if the jobs start soon.
+>
+> **Space on Fritz:** the vault went from 965.5 to 892 GB. The results of the two deleted simulations are still there, 2,115 files each. With the four new runs it will reach about 1,030 GB, which is below the 1,048.6 GB soft limit.
+>
+> **Air export:** the macro expected positions in metres, but this simulation writes millimetres. I fixed it and tested both units. The job took only about two minutes, and the base car simulation is unchanged (same size and date as before).
+>
+> Next I'll submit the export again, fetch the air data and then the four results.
+
+**Response (verbatim)**
+
+> The corrected air export is submitted (job 4695931). The four front wing runs started right away and are 12 minutes into meshing.
+>
+> At about 20:03 I'll fetch the air data and check it against the arrows I showed you. The four front wing results should follow at about 20:45.
+
+## 2026-12-28 — Claude Code (Opus 5.6): rear wing as 2D Y sections with the real air (3D model dropped)
+
+**Request (verbatim)**
+
+> yes, prepare the small 3D model and show me the picture
+
+**Response (verbatim)**
+
+> I'm first looking at which car parts sit in the air around the wing. That decides what the small model must contain.
+
+**Request (verbatim; interrupted the work above, with a picture: 2D cut through helmet, hoop, headrest and wing, red arrows of different length and angle on the left edge)**
+
+> I MEANT THE Y SECTION LIKE THIS
+
+**Response (verbatim)**
+
+> Understood. You want a 2D Y-section like your picture: cut just ahead of the wing, with the real air going in at the left edge, a different speed and angle at each height, and the helmet, headrest and tube included. I'll drop the small 3D model and build this at several Y positions, then show you the picture.
+
+**Response (verbatim)**
+
+> No matplotlib here, so I'll draw it with PIL like the other pictures.
+
+**Response (verbatim)**
+
+> Outlines are clean. Next, the mesh input and the real-air tables.
+
+**Response (verbatim)**
+
+> It compiles. Now the picture: your layout at five Y positions, with the real air as red arrows on the left edge.
+
+**Response (verbatim)**
+
+> The picture matches your sketch. Two small fixes: a thin sliver of air at the front edge of the 250 mm section, and the cut-off white arrows at the bottom. Then the job script.
+
+**Response (verbatim)**
+
+> The picture is good. Now the job script, with a dry run against a copy of the Fritz job template.
+
+**Response (verbatim)**
+
+> That search was too broad. I'll stop it and look in just one place.
+
+**Response (verbatim)**
+
+> The dry run passes, and both guards stop the job when they should. Now the notes and logs.
+
+**Response (verbatim)**
+
+> I've dropped the small 3D model and built your Y-section version. It has five sections, each with the real air from the solved full car on its front edge, as in your sketch. The STAR-CCM+ job is ready, but nothing has been uploaded or run yet.
+>
+> ![The five Y sections](D:/CFD_TOPO/runs/RW2D/sections.png)
+>
+> Open the picture: [sections.png](D:/CFD_TOPO/runs/RW2D/sections.png)
+>
+> - **Sections:** 40, 175, 250, 400 and 550 mm from the middle of the car, with today's base car CB2. The 40 mm section includes the helmet, hoop and headrest.
+> - **Air:** the red arrows are the speed and angle at each height. At 40 mm, the air just above the helmet comes in at 15.0 m/s and 7° from below; higher up it is about 12.7 m/s and 1 to 3°.
+> - **Colours:** they show the full-car result. There is no 2D result yet.
+>
+> **Air also moves sideways.** From 175 mm outwards, 23 to 39 % of the incoming air leaves the slice sideways, which a normal 2D model can't show. Without it, my quick check gave the main element about 5 times its real downforce. I took the sideways flow from the neighbouring planes and added it. The quick check is now 17 to 76 % too high, but it ignores friction, so only a STAR-CCM+ run can show whether the sections are good enough.
+>
+> **First run:** today's wing in all five sections, as one job of at most 2 hours on one node. The main element should come within about 15 % of its load on the full car (my own limit) in the four sections from 175 to 550 mm. If it does, I start testing new main element shapes. If not, I won't use this model to choose a shape.
+>
+> **Limit:** the air on the edges belongs to today's wing and stays fixed. The sections can therefore rank shapes, but the best 2 or 3 still need a full-car run.
+>
+> I still need the full list of your S1223 mould sizes. So far I have 120, 160 and 210 mm.
+>
+> Should I upload the five sections to Fritz and submit this one test job with today's rear wing?
+
+**Work record**
+
+- 3D wing-alone model stopped before anything was built. New in `D:/CFD_TOPO/runs/RW2D/`: `ysection.py` (cuts, edge air, sideways air, car loads), `secpicture.py` -> `sections.png`, `sec/y40 y175 y250 y400 y550/`, `rw2d_setup.sh`; rewritten: `slab.py`, `rw2d.java`; `RUN.md` new last chapter; my own `slab_CB2.stl` (24 m domain, withdrawn plan) deleted.
+- Checks: surfaces closed with the right area; air balance per section left over -7.5 to +3.6 %; car loads per section add up to CzA about -2.05 [V]; frictionless box check without sideways air main element 3.7-4.2, with it 0.88-1.34, car 0.68-0.78 [V]; macro compiles; job set-up dry run passed, second start and damaged file refused.
+- Nothing uploaded, nothing submitted. One local search command ran into the 2-minute limit and was stopped. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): results of the four front wing angle runs, report updated
+
+**Request:** no new message; continues "yes, replace the 4° steeper runs with 2° flatter" after a timer.
+
+**Response (verbatim)**
+
+> The timer for the four front wing runs is up. One login now, to check them and download the results.
+
+**Response (verbatim)**
+
+> The script uploads the check file to one folder but runs it from another. I'll fix that before logging in.
+
+**Response (verbatim)**
+
+> All four are solved and downloaded, and only their pictures are still being made. Now the evaluation.
+
+**Response (verbatim)**
+
+> The repeats agree with the first runs. I'll bring the living report up to date now.
+
+**Response (verbatim)**
+
+> The new chart still has the default "less / more downforce" axis text, which is wrong for a front share. I'll fix that and look at the pages.
+
+**Response (verbatim)**
+
+> Two fixes in the report: the chart's subtitle is cut off, and the five-section picture comes out too small. The report gets a crop with four of the sections.
+
+**Response (verbatim)**
+
+> All four front wing runs are solved. With the main element 2° flatter, the car makes about the same downforce as today and comes closest to your 50 ± 3 % target.
+>
+> | Main element | Ride height (mm) | Runs | CzA | Front share |
+> |---|---|---|---|---|
+> | **2° flatter** | 35/35 | 2 | −6.84 | **53.8 %** |
+> | Today | 35/35 | 2 | −6.74 | 55.8 % |
+> | 2° steeper | 35/35 | 2 | −6.97 | 59.3 % |
+> | **2° flatter** | 31/22 | 1 | −7.07 | **53.7 %** |
+> | Today | 31/22 | 2 | −7.14 | 56.4 % |
+> | 2° steeper | 31/22 | 1 | −6.94 | 60.0 % |
+>
+> - **Balance:** the effect is clear. The repeats agree within about 1 point, and both ride heights show the same order.
+> - **Total downforce:** the differences are too small to pick a winner, because one run scatters by about 0.19.
+> - **Still missing:** 2° flatter is just above your 53 % limit. I estimate that about 3 % more rear wing downforce would close the gap. Today's angle would need about 10 %, and 2° steeper about 24 %.
+> - **Flow:** the main element shows no separation in any of the four new runs.
+>
+> **My recommendation:** make the 2° flatter main element with the even 8 mm slot the new base. Its shape stays the same, so it needs no new mould. The flaps need a new mount because of the 8 mm slot. It still has to be checked at the other ride heights.
+>
+> **Fritz space:** the vault is at 1,027 of 1,049 GB. The small 2D test job fits, but new full-car runs need space first. The pictures of these four runs are still being made.
+>
+> The [report](D:/CFD_TOPO/report/AERO_REPORT.pdf) now includes these results, your balance target and the 2D sections.
+>
+> Two decisions for you:
+>
+> Should I make the 2° flatter main element with the 8 mm slot the new base front wing?
+>
+> Should I upload the five 2D sections to Fritz and submit the one test job with today's rear wing?
+
+**Work record**
+
+- One Fritz login (20:46): status and download of forces, settings, logs and surface data of the four runs into `D:/CFD_TOPO/runs/FWP_matrix/`. Vault 1027.4 of 1048.6 GB. Nothing deleted, nothing submitted.
+- Results in `FWP_matrix/RUN.md`; separation checked with flapsep.py (35/35) and corner.py (31/22).
+- Report: section 6 (2D sections), section 8 (repeats, 31/22 mm, new chart of the front share), decisions, open points; `build.py` lets a chart skip an empty group. Rebuilt: 62 runs, 27 figures, 24 pages; changed pages looked at.
+- HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-28 — Fritz: test export of the X/Y/Z slices, templates updated
+
+**User:** "yes, run the test export and update RANS_2"
+
+**Assistant (between steps):** "Starting the test job on Fritz (one login)." / "Job 4695973 is submitted. I'll check it in about 30 minutes; if it worked, the same login installs into RANS_2 and RANS_2_2606 and downloads the slices so I can check them in the viewer." / "Test job 4695973 is running on Fritz with the new macro, writing into a separate test folder. At about 20:46 one login will: 1. Read the job's log and the sizes of the slice files. 2. Put the new `export3D.java` into RANS_2 and RANS_2_2606, but only if the slices were written without errors. The old file stays beside it as `export3D.java.before-1228`, and the "plays it first" header line is kept. 3. Download the slices, so I can check the X, Y and Z planes in the viewer. I'm also updating RANS_2_2606, since it has had the same file as RANS_2 so far. SCRIPT_RANS stays as it is."
+
+**User:** "also update  SCRIPT_RANS"
+
+**Assistant:** "That's another one-time exception to the SCRIPT_RANS rule, and the login hasn't happened yet. I'll add SCRIPT_RANS to the same step, with the same check and a backup." / "I've added SCRIPT_RANS to the step that hasn't run yet. That step logs in once, at about 20:46, and replaces the file in all three templates only if the test export wrote the slices without errors: RANS_2 and RANS_2_2606: the new file, keeping their header line "plays it first". SCRIPT_RANS: the new file, unchanged, because its `postprocessing.java` runs the 3D export at the end. Each old file stays beside the new one as `export3D.java.before-1228`. A file is replaced only if it's the version I put in this morning; otherwise it's left alone and reported. In SCRIPT_RANS the step touches only `export3D.java`. I've recorded this as a one-time exception, so the "never touch SCRIPT_RANS" rule applies again afterwards." / "The test passed: 42 slices, 104 MB, and all three templates are updated. One warning: the vault is at 1027.6 of 1048.6 GB, very close to the limit. Checking the planes in the viewer first." / "Meanwhile, correcting the size in the docs to the measured value: 104 MB, not the 250 MB I estimated." / "Docs updated. Waiting for the cleanup login, at about 20:58."
+
+**Assistant (final):**
+
+> The test export worked, and RANS_2, RANS_2_2606 and SCRIPT_RANS now all have the new `export3D.java`.
+>
+> **Test (job 4695973 on `1226_CB1_RH36_24`):**
+> - The car is at x −0.45 to 2.50 m, y 0 to 0.84 m, z up to 1.08 m. This gave 42 slices:
+>   - 20 across the car (x = −1400 to 2400 mm);
+>   - 12 lengthwise (y = 0 to 770 mm);
+>   - 10 horizontal (100 to 1000 mm above the ground).
+> - No errors. The car, flow parts and streamlines were written as before.
+> - **Size: 104 MB** (73 MB of planes plus 7.8 MB per field), much less than the 250 MB I estimated. A full car would have about 11 more lengthwise planes.
+>
+> **In the viewer** I downloaded the 42 slices to check them:
+> - Load slices takes about 2 s, and the X, Y and Z sliders move through all the planes.
+> - A view from the rear with x = −600 mm (just behind the rear wing) and 200 mm above the ground shows the wake correctly. There were no drawing errors.
+> - The browser then uses about 0.5 GB.
+>
+> **Templates:**
+> - Each old file is kept as `export3D.java.before-1228`.
+> - RANS_2 and RANS_2_2606 keep their header line "plays it first".
+> - In SCRIPT_RANS I touched only `export3D.java`. That was a one-time exception; the "never touch SCRIPT_RANS" rule applies again.
+> - The test files are deleted again.
+>
+> **⚠ Vault almost full:** 1030.6 of 1048.6 GB, and growing. This test only used 0.5 GB for a short time; the growth comes from the other session's runs. Every new case now also gets about 0.1 GB of slices, counted twice. Check the space before the next batch. If space runs out, one fix is to turn slices off in the case's Settings (`3D-Data/Slices : false`) or to space them wider.
+>
+> Nothing is committed, pushed or published to SVN.
+
+**Work record**
+- Fritz logins:
+  - 20:15: `export3Dtest.java` (the new macro, class renamed, writes to `3D-data-slicetest`) and `slicetest.sh` (time 2 h, rm/sbatch lines commented out as before). Job 4695973 submitted on 1226_CB1_RH36_24.
+  - 20:46: the log shows "ground … z = 0.0000 m; 42 slices", the slices were written, "Job finished at 20:17:55", no errors. Slice files: geo 73.2 MB + 4 × 7.8 MB; the whole test folder was 520 MB.
+    - Installed with the sha guard (old = 798ffa68… / 9764d436…).
+    - RANS_2 and RANS_2_2606: new sha bb3effd6…, 26876 bytes, backups `.before-1228` (12-28 00:17).
+    - SCRIPT_RANS: new sha 4e6b24ec… (the repo file), 27392 bytes, backup `.before-1228` (12-28 00:06).
+    - Downloaded the slices for the viewer check. Vault 1027.6 GB [V].
+  - 20:58: deleted `3D-data-slicetest/`, `export3Dtest.java`, `slicetest.sh` and `slicetest.o4695973` in the case, and the staging folders `_CFD_TOPO_files/slicetest` and `slicetest2`. Vault 1030.6 GB [V].
+- Viewer on the real 42 slices (local copy): Load slices 1.6 s; X 20, Y 12, Z 10 planes; 10.9 M triangles in the model; JS heap 498 MB; GL error 0.
+- Docs: measured size in `starccm/README.md`, the CHANGELOG (the templates line moved to the 2026-12-28 entry) and a comment in `web/3d-viewer.js`.
+- Memory: the never-touch-script-rans note records the third one-time exception.
+- Tests: both suites passed earlier on the same code (115 unit, 246/246 browser). Since then only a JS comment and docs changed, so they weren't run again.
+
+## 2026-12-28 — Claude Code (Opus 5.6): 2D section test job submitted
+
+**Request (verbatim)**
+
+> yes, upload the five sections and submit the test job
+
+**Response (verbatim)**
+
+> You've approved the test job, so I'll do that now. The base front wing stays as it is until you decide. Before uploading I'll check the files once more, along with one call in the macro that could fail in a 2D model.
+
+**Response (verbatim)**
+
+> The upload is timed for about 20:58. It copies the five sections to a new folder on Fritz and submits the one test job; nothing existing is changed or deleted. I'll confirm the job number once it's in.
+>
+> The script that compares each section with the full car is ready and tested with made-up numbers. It flags any section from 175 to 550 mm where the main element is more than 15 % off.
+>
+> This is the macro's first real run, so it may stop with an error that my check here can't catch. In that case I'll fix it and tell you before I submit it again.
+>
+> The base front wing stays as it is until you decide on the 2° flatter one.
+
+**Response (verbatim)**
+
+> The five sections are on Fritz and the test job is submitted: job 4696058, sent at 20:58. It was still waiting in the queue then.
+>
+> It runs the five sections one after the other with today's rear wing, on one node and for at most 2 hours. No existing files were changed or deleted.
+>
+> I'll check it at about 21:25. Then I'll show you how much downforce the main element makes in each section compared with the full car. If at least one of the four sections from 175 to 550 mm is more than 15 % off, I won't test new shapes with this model yet and will look for the reason first.
+>
+> These are still open for you:
+> - **Base front wing:** should the 2° flatter main element with the 8 mm slot become the new base?
+> - **S1223 moulds:** which sizes do you have besides 120, 160 and 210 mm?
+
+**Work record**
+
+- Uploaded to `_CFD_TOPO_files/rw2d` (23 files, checksums checked there); new folder 1228_RW2D_CB2, job 4696058 submitted 20:58, one node, 2 h limit. Nothing deleted.
+- `rw2d.java`: the third speed component is only set if the model asks for it (2D); compiled again. New `seccompare.py` (2D against the car, limit 15 % for the main element), tested with made-up numbers.
+- Not decided by the owner yet: G8AM2 as new base front wing. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): 2D section test job stopped by a macro mistake, fixed
+
+**Request:** no new message; continues "yes, upload the five sections and submit the test job" after a timer.
+
+**Response (verbatim)**
+
+> The 2D test job stopped before the calculation started, so there is no downforce result yet. It was a mistake in my macro: it looked for its picture scene under the wrong name and quit.
+>
+> **What worked in all five sections:**
+> - The mesh was built, with about 120,000 cells per section.
+> - STAR-CCM+ read the real-air tables completely, and the physics and the sideways air were set up without errors.
+>
+> The job used about 7 minutes on one node.
+>
+> **Fixed:** the macro now looks for the scene correctly. It also saves the forces and the .sim first, so a picture problem can no longer stop a run. The new version compiles here, but I can't run STAR-CCM+ on this laptop. The calculation itself is therefore still untested.
+>
+> I told you I'd let you know before submitting again. The repeat would be the same five sections and settings, in a new folder on Fritz, with at most 2 hours on one node.
+>
+> Should I submit the corrected 2D test job?
+
+**Work record**
+
+- One login at 21:25. Job 4696058 (1228_RW2D_CB2): all five sections meshed (121,247 to 127,014 cells), tables read, then `Named object "Velocity" does not exist` when the macro made its picture scene, before the first iteration. Logs in `D:/CFD_TOPO/runs/RW2D/run_CB2/`.
+- `rw2d.java`: scene taken from the manager instead of by name; `.sim` and forces saved first; wall data and picture can no longer stop the run. Compiled. `rw2d_setup.sh`: new folder 1228_RW2D_CB2B.
+- Not resubmitted: waits for the owner. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-28 — Claude Code (Opus 5.6): addition to the previous entry (2D section test job)
+
+The previous entry misses these messages, which came before its final response:
+
+**Response (verbatim)**
+
+> The job stopped early, on my mistake. The meshing worked in all five sections (about 120,000 cells each), but the macro then looked for its picture scene under the wrong name and quit before the calculation. I'll fix that and check the rest of the macro as well, so the next run doesn't fail one step later.
+
+**Response (verbatim)**
+
+> The cause is clear. Everything before that point worked: mesh, turbulence settings, the real-air tables and the sideways air. In the new version the numbers and the .sim are saved first, so a picture problem can no longer stop a run.
+
+**Response (verbatim)**
+
+> The compiler caught a type error in the fix, so I'll correct that now. The log entry also misses two of my in-between messages, and I'll add them.
+
+**Work record**
+
+- The previous entry says "Compiled": the first version of the fix still had a type error; corrected right after, the final `rw2d.java` compiles without errors. Checksums of the upload set renewed.
+
+## 2026-12-28 — Claude Code (Opus 5.6): corrected 2D section test job submitted
+
+**Request (verbatim):** "yes, submit the corrected 2D test job"
+
+**Response (verbatim)**
+
+> The upload is ready and the login pause is long over (last login 21:25). I'll fix the folder line and do the upload and submission in one login.
+
+**Response (verbatim)**
+
+> Submitted as job 4696811, one job only. My script called the set-up twice by mistake, and the second call was refused by the folder guard, as intended.
+>
+> I'll prepare the check, start one timer and write the log while the job runs.
+
+**Response (verbatim)**
+
+> The corrected 2D test job is submitted (job 4696811). At 23:30 it was still waiting in the queue. It runs the same five sections on one node for at most 2 hours, in a new folder, `1228_RW2D_CB2B`. Nothing was deleted.
+>
+> I'll check it once at about 23:57 and then show you, for each section, how much downforce the main element makes compared with the full car. As before, if any section from 175 to 550 mm is more than 15 % off, I'll look for the reason before testing new shapes.
+>
+> These are still open for you:
+> - **Base front wing:** should the 2° flatter main element with the 8 mm slot become the new base?
+> - **S1223 moulds:** which sizes do you have besides 120, 160 and 210 mm?
+
+**Work record**
+
+- One login at 23:30: upload set renewed in `_CFD_TOPO_files/rw2d` (checksums checked there), job 4696811 in 1228_RW2D_CB2B, one node, 2 h limit. The set-up script was called twice in that login by mistake; the second call stopped at the existing folder, so one job was submitted.
+- Results will go to `D:/CFD_TOPO/runs/RW2D/run_CB2B/`. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-28 — Fritz vault: soft and hard limit
+
+**User (verbatim)**
+
+> no worries, there is 1 tb soft space available so in total 2 tb
+
+**Response (verbatim)**
+
+> Got it: about 1 TB up to the soft limit (1048.6 GB) and 1 TB more up to the hard limit (2097 GB). My memory note already says this, so nothing changes. One thing to keep in mind: above the soft limit there is only a grace period (7 days in the general NHR@FAU slides, not confirmed for the vault); after that nothing more can be written until it is back below. So the slices are no problem, and a short overshoot is fine.
+>
+> Nothing else is open from my side. The viewer, macro, tests and docs are still not committed, pushed or published to SVN; tell me when you want that.
+
+**Work record**
+
+- No files changed except this log. The memory note `fritz-vault-quota` already records the soft limit (1048.6 GB), the hard limit (2097 GB) and the grace period, so it was not changed. No tests run (no code change).
+
+## 2026-12-28 — Claude Code (Opus 5.6): second 2D section test job stopped at the first iteration, fixed
+
+**Request:** no new message; continues "yes, submit the corrected 2D test job" after a timer.
+
+**Response (verbatim)**
+
+> Stopped again, this time at the first iteration: STAR-CCM+ doesn't accept one of my tables on the boundaries. I'll find out which one and why.
+
+**Response (verbatim)**
+
+> The log names the cause: a column in the edge table is still "pending assignment". That fits the sideways speed column, which my macro skips when STAR-CCM+ reports a 2D case. I'll confirm it in STAR-CCM+'s own library before I change anything.
+
+**Response (verbatim)**
+
+> The command that slowed me down here was the wide library listing, so I'll look up only the calls I need. The user guide's 2D example sets the edge velocity one component at a time, with no third component. I'll check that this route exists in the library.
+
+**Response (verbatim)**
+
+> The cause is confirmed in all five sections: the vector table keeps an unset third column in 2D. The fix follows the user guide's 2D route, with one table per speed component. I'm also adding a read-back, so an unset column is reported clearly before the calculation starts.
+
+**Response (verbatim)**
+
+> Compiles without errors. Now I'll renew the upload set and write the logs.
+
+**Response (verbatim)**
+
+> The second 2D test job also stopped before calculating anything, so there is still no downforce result. This was my mistake again.
+>
+> **What happened:** the meshes were fine in all five sections, but STAR-CCM+ stopped at the first iteration because one column of the air table for the front, top and bottom edges was not set. The most likely cause is the sideways speed, which my macro left out because the model is 2D. After the first failure I told you the real air was set up without errors. That was wrong: the tables had only been read, not used yet. The job used about 7 minutes on one node.
+>
+> **Fixed:** the macro now sets the speed one component at a time, as the STAR-CCM+ user guide shows for 2D cases. It also checks each edge column before the calculation starts.
+>
+> The new version compiles, but the first real iteration can only be tested on Fritz. The sideways air is also used for the first time there, so another stop is possible.
+>
+> The repeat would use the same five sections and settings in a new folder, on one node for at most 2 hours. Nothing gets deleted.
+>
+> Should I submit the 2D test job again with this fix?
+
+**Work record**
+
+- One login at 23:55. Job 4696811 (1228_RW2D_CB2B) ended 23:37: all five sections meshed (121,247 to 127,014 cells), then `Non-existent column "pending assignment" in table edge` at the first step. Logs in `D:/CFD_TOPO/runs/RW2D/run_CB2B/`.
+- [A] Cause: `XyzTabularVectorProfileMethod` keeps an unset Z data column in 2D; the macro had skipped it since the 20:5x change. The error does not name the column.
+- `rw2d.java`: `CompositeVectorProfileMethod` with one scalar table each for U and V; new `table()` reads every column back and stops with a clear message. Compiled without errors. `rw2d_setup.sh`: new folder 1228_RW2D_CB2C, checksums renewed.
+- Not resubmitted: waits for the owner. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-29 — Claude Code (Opus 5.6): 2D sections of today's rear wing solved, test passed
+
+**Request (verbatim):** "yes, submit the 2D test job again with this fix. keep doing work till we get success"
+
+**Response (verbatim)**
+
+> Understood: I'll keep fixing and resubmitting this 2D test until it works, within the same limits (one node, at most 2 hours, a new folder each time, nothing deleted). I'll keep logins at least 10 minutes apart.
+
+**Response (verbatim)**
+
+> While that waits and uploads, I'll go through the steps that have never run (sideways air source, forces, wall data) and look for further mistakes.
+
+**Response (verbatim)**
+
+> Submitted as job 4697324, once. The user guide confirms how my mass and momentum sources are set up. It also "strongly advises" a derivative term for stability, which I'll keep ready in case the solution is unstable. One check at about 00:31.
+
+**Response (verbatim)**
+
+> The 2D test is running again with the fix (job 4697324). It uses the same five sections, one node and at most 2 hours, in the new folder `1228_RW2D_CB2C`. Nothing was deleted.
+>
+> While it waited, I checked the step that has never run, the sideways air. My settings match the STAR-CCM+ user guide, and the sideways air is weak enough that I don't expect it to make the solution unstable.
+>
+> I'll check the job once at about 00:31. If it solved, I'll compare each section with the full car. If it stopped, I'll fix the cause and submit again, as you asked.
+
+**Response (verbatim)**
+
+> It works: all five sections solved, with steady forces. Three match the full car very well. Section y 175 is 54 % too high and y 550 is right at the limit, so the test isn't passed yet. I'll look for the cause.
+
+**Response (verbatim)**
+
+> The pictures show the reasons:
+>
+> - **y 175 (+54 %):** the slice cuts a narrow upright part of the car at the front, about 110 mm ahead of the wing. On the car the air also passes beside it (about 16 m/s there). In 2D it acts as an endless wall, and the air has to squeeze over it at up to 39 m/s.
+> - **y 40:** the main element fits, but the hoop makes a far too wide wake in 2D that kills the front pair.
+> - **y 550 (+15 %):** I'll check the sideways air. I calculated it from the two neighbouring slices only and left out the slice itself.
+>
+> I'll test the fixes against the car's own air balance first.
+
+**Response (verbatim)**
+
+> My new comment swallowed the `return` on that line. I'll fix that and run all five in parallel again (16 s).
+
+**Response (verbatim)**
+
+> Good: the air balance improved from +3.6 % to −1.3 % at y 40, and y 550 stays near zero. But y 175 still has 7.8 % too much air, so something else is missing there. I'll map where by comparing the sideways air with the air balance of small blocks in the car's own slice.
+
+**Response (verbatim)**
+
+> This map shows the error directly. In both slices it sits in the front lower area, next to and behind the headrest, where the neighbouring slices are too far apart to catch the shear in the air. In clean air it's nearly zero.
+>
+> So I'm changing two things, both taken from the same car run:
+> 1. The amount of sideways air is corrected with the slice's own air balance.
+> 2. The momentum that air moving sideways brings from the faster or slower air beside it is added. I had left that out until now.
+
+**Response (verbatim)**
+
+> The air balance is now within 1 % in all five slices, and the macro compiles. The job is cheap (about 2 minutes per slice), so I'll run every slice twice, with and without the added momentum. That shows what the term really does and avoids guessing. First a quick look at the new source fields.
+
+**Response (verbatim)**
+
+> I'm glad I looked. The momentum term (middle, right) is smooth and sensible. But the corrected amount of air (left) has become a noisy pattern with a false band around the wing, exactly where it would spoil the result. I'll make the correction smooth, apply it once, and leave out the squares that touch solid parts.
+
+**Response (verbatim)**
+
+> Now the fields are clean and the error map is small. I'll set up the next job with ten cases: five slices, each with and without the added momentum.
+
+**Response (verbatim)**
+
+> The preparation was refused while the submit script is already waiting. I'm stopping the submit script now, so it can't use the old files.
+
+**Response (verbatim)**
+
+> Stopped in time: nothing was submitted. The preparation is now one small script, so this can't get mixed up again.
+
+**Response (verbatim)**
+
+> Everything checks out, so now I'll submit once after the login pause and then make one check.
+
+**Response (verbatim)**
+
+> The 2D model now runs. All five sections solved, and the forces are steady. Three of the five main element results are close to the full car, but the test isn't passed yet:
+>
+> | Section | Main element, 2D (N per m) | Full car (N per m) | Difference |
+> |---|---|---|---|
+> | y 40 | 74 | 75 | −2 % |
+> | y 175 | 121 | 79 | **+54 %** |
+> | y 250 | 82 | 85 | −4 % |
+> | y 400 | 91 | 87 | +4 % |
+> | y 550 | 90 | 78 | **+15.3 %** (my limit is 15 %) |
+>
+> **What I changed, each for a physical reason:**
+> - **y 175:** the slice cut through a narrow upright beside the headrest, which acts as an endless wall in 2D. The front edge of this section now starts just behind it.
+> - **y 40:** the main element fits, but the hoop's 2D wake was far too wide and took nearly all the load off the front pair of elements. The hoop is now left out of this section.
+> - **All sections:** the sideways air now matches the car's own air balance within 3 %. At y 175, 7.8 % was missing before. I also added the momentum that this air brings along.
+>
+> The next job runs every section twice, with and without the added momentum, so we can see what that change does. It goes to Fritz at 00:42, on one node for at most 2 hours, and nothing gets deleted. I'll check the results once it's done.
+
+**Response (verbatim)**
+
+> The ten-case job is submitted (job 4697535, folder `1229_RW2D_CB2D`). I'll check it once at about 01:07 and then show you the comparison with the full car.
+
+**Response (verbatim)**
+
+> The test is passed: all four sections that count are within 15 %, with and without the added momentum. The version without it is closer to the car in every section, so that's the one to use. I'll check the flow pictures before trusting it.
+
+**Response (verbatim)**
+
+> The flow without the added momentum looks like the car's in all five sections. With it, the flap stalls at y 40, which doesn't happen on the car. So I'll leave that term switched off, then update the report, notes and logs.
+
+**Response (verbatim)**
+
+> Everything consistent. Now the report: test result, a chart and the 2D pictures.
+
+**Response (verbatim)**
+
+> The clean-up of old page pictures was blocked. It isn't needed, so I'll leave them and render into a new folder.
+
+**Response (verbatim)**
+
+> Report pages look right. Last step: pick the known change for the next check, then write the logs.
+
+**Response (verbatim)**
+
+> Nine of my in-between messages aren't stored as text in the transcript, so I'll add them to the log by hand in the right order.
+
+**Response (verbatim)**
+
+> The 2D model of the rear wing now works and passes the test. The main element's downforce compared with the full car:
+>
+> | Section | 2D (N per m) | Full car (N per m) | Difference |
+> |---|---|---|---|
+> | y 40 | 77 | 75 | +3 % |
+> | y 175 | 81 | 79 | +2 % |
+> | y 250 | 85 | 85 | 0 % |
+> | y 400 | 84 | 87 | −3 % |
+> | y 550 | 87 | 78 | +12 % |
+>
+> My limit was 15 %. The whole wing's downforce, all five elements together, is within 2 % of the car, except at y 175, where it is 8 % too high.
+>
+> **Fixes that helped:** the y 175 section now starts behind the upright beside the headrest, y 40 runs without the hoop, and the sideways air matches the car's own air balance. The added momentum made every section worse, so I left it out. I don't know yet why it hurts.
+>
+> **Limits of the model:**
+> - **Drag is less accurate:** it is 22 % too high at y 175 and 10 % too low at y 550. I'll use 2D to rank shapes, and your efficiency limit of 2 has to be confirmed on the full car.
+> - **Only today's wing is tested:** I adjusted the model until this wing matched, so it still has to show that it predicts a change correctly.
+>
+> **Next step:** I'd run the old, 10° steeper top flap in 2D. On the full car, the flatter flap gave about 4 % more rear wing downforce (one run each). If 2D shows the same direction, we can start with new main element shapes. It's one short job: one node, about 25 minutes, and nothing gets deleted.
+>
+> The report is updated with the test, a chart and the 2D pictures: `D:\CFD_TOPO\report\AERO_REPORT.pdf`. The solved .sim files are on Fritz in `1229_RW2D_CB2D`, in the folders ending in `n`.
+>
+> These are still open for you:
+> - **Base front wing:** should the 2° flatter main element with the 8 mm slot become the new base?
+> - **S1223 moulds:** which sizes do you have besides 120, 160 and 210 mm?
+>
+> Should I submit the 2D check with the 10° steeper top flap?
+
+**Work record**
+
+- Logins at 00:06, 00:31, 00:42, 01:07. Job 4697324 (1228_RW2D_CB2C): first solved sections, main element y 40/175/250/400/550 = -2/+54/-4/+4/+15.3 %. Job 4697535 (1229_RW2D_CB2D, ten cases): without the added momentum +2.6/+2.2/0.0/-3.2/+12.1 % (test passed), with it -7/+13/+4/-11/+15 % and a stalled flap at y 40.
+- `ysection.py`: y 175 starts at x 370, y 40 without the hoop, three-point slope, sideways air corrected with the slice's own air balance, optional momentum term (`PUSH`, off). `rw2d.java`: edge speed per component, MX/MY source. `rw2d_setup.sh`, `seccompare.py`: variants. `sec/` = the tested set. RUN.md, DECISIONS.md, STATUS.md updated.
+- Not done: a submit script was started before its preparation had run; stopped before any login. One clean-up command for old page pictures in the scratch folder was blocked and left out.
+- Report rebuilt (25 pages, 29 figures), 2D pages looked at. Nothing deleted on Fritz. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-29 — Claude Code (Opus 5.6): 2D check with the 10° steeper top flap, not passed
+
+**Request (verbatim):** "yes" (to "Should I submit the 2D check with the 10° steeper top flap?")
+
+**Response (verbatim)**
+
+> Yes: I'll build the old, 10° steeper top flap into the five 2D sections. First I'll look at how the flap was turned back then, so the pivot and slot are the same.
+
+**Response (verbatim)**
+
+> The pivot is known: x −335.5, z 961, and CB2 sits 20 mm further back and up. A stronger check than the total wing force would be the change per section on the full car. I'll see if I have both full-car runs' surface data here.
+
+**Response (verbatim)**
+
+> The geometry matches the old flap exactly (77.4°, slot 10.6 mm). One improvement before submitting: every shape should get exactly the same sideways air as today's wing, so that only the shape differs. I also have full-car runs with both flap angles here, two of each, so I can compare the change per section and per element.
+
+**Response (verbatim)**
+
+> Same air, different wing: exactly what I wanted. The old wing's file has an open seam in the cut, so for those two runs I'll use the outline of the turned flap instead.
+
+**Response (verbatim)**
+
+> The full car gives a clear known change for the steeper flap, the same in both pairs of runs:
+> - The top flap loses 2 to 5 N/m in every section, on average about a third of its load.
+> - The whole wing loses 4 to 9 N/m.
+> - The main element barely changes.
+>
+> I'm writing down the pass rule before I see any 2D result, then submitting.
+
+**Response (verbatim)**
+
+> The 2D check with the 10° steeper top flap is submitted (job 4697623, folder `1229_RW2D_FLAP10`). It uses one node for at most 2 hours, and nothing was deleted. Only the flap differs from the solved test: 77.4° instead of 67.4°, with the same slot and exactly the same air.
+>
+> **What the full car says:** I compared two runs with the steep flap and two with the flat one. These four cars also differ in cover and side wings.
+> - **Top flap:** it loses 2 to 5 N per metre in every section, about a third of its load.
+> - **Whole rear wing:** it loses 4 to 9 N per metre, about 4 % on average.
+> - **Main element:** it barely changes.
+>
+> **2D passes if:**
+> - the top flap loses load in all five sections
+> - the whole wing loses load in at least four of the five sections, and 3 to 13 N per metre on average
+> - the main element changes by less than 5 N per metre on average
+>
+> I wrote these limits down before seeing any 2D result. I'll check the job once at about 01:35 and then tell you if we can start with new main element shapes.
+
+**Response (verbatim)**
+
+> Careful: with the steep flap the 2D forces no longer settle. They swing by 33 to 45 N/m, so an average over the last 200 iterations means little. I'll look at the full history first.
+
+**Response (verbatim)**
+
+> The longer average settles it. The result against my pass rule:
+> 1. **Top flap loses load everywhere:** yes, with the wake breaking away in the right place.
+> 2. **Whole wing loses load:** no, on average +0.5 N/m in 2D against −6.4 on the car.
+> 3. **Main element changes little:** yes, +2.9 on average.
+>
+> So the check isn't passed, and I won't bend the rule afterwards. I'll put it in the report and the logs.
+
+**Response (verbatim)**
+
+> Report pages are fine. Now the logs.
+
+**Response (verbatim)**
+
+> The 2D check with the steeper top flap **did not pass**, so I'm not starting new main element shapes yet. All five sections solved, but 2D misses the change we know from the full car.
+>
+> **Change with the 10° steeper top flap, average of the five sections:**
+>
+> | | Full car (N per m) | 2D (N per m) | My rule |
+> |---|---|---|---|
+> | Top flap | −3.6 | −2.8 | passed, it loses load in all five |
+> | Main element | +0.2 | +2.9 | passed, below 5 |
+> | Whole rear wing | **−6.4** | **+0.5** | **not passed**, should be −3 to −13 |
+>
+> - **What 2D gets right:** the air breaks away behind the top flap, and the flap itself loses load.
+> - **What it gets wrong:** at y 250, 400 and 550 it gives the main element about 5 N per metre more, which cancels the loss. Only y 175 comes out like the car (−6.3 against −9.0).
+>
+> **Likely reason:** with the steep flap the air behind it swings, so the forces go up and down by 33 to 45 N per metre and never settle. My 2D set-up is made for steady flow, so its average isn't reliable here. Today's wing doesn't have this problem, because its forces are steady. I can't say yet if this is the whole reason.
+>
+> The missed effect is also small, about 4 % of the wing's load. For now, 2D can't be trusted for differences that small.
+>
+> **Next step:** I'd repeat the five steep-flap sections with a time-accurate calculation, which follows the swinging, plus one section of today's wing as a control. The pass rule stays the same. I expect about 2 to 3 hours on one node, with a limit of 4 hours, and nothing gets deleted. If it still fails, I'd use 2D only for differences well above 4 % and let the full car decide.
+>
+> The report is updated: `D:\CFD_TOPO\report\AERO_REPORT.pdf`. The solved .sim files are on Fritz in `1229_RW2D_FLAP10`.
+>
+> These are still open for you:
+> - **Base front wing:** should the 2° flatter main element with the 8 mm slot become the new base?
+> - **S1223 moulds:** which sizes do you have besides 120, 160 and 210 mm?
+>
+> Should I prepare and submit the time-accurate 2D repeat?
+
+**Work record**
+
+- Logins at 01:18 and 01:35. Job 4697623 (1229_RW2D_FLAP10, five cases) solved; whole rear wing +0.5 N per m in 2D against -6.4 on the full car, pass rule written before the result, not passed.
+- New in `D:/CFD_TOPO/runs/RW2D`: `angles.py` (turned flap), `carflap.py` + `known/` (loads per element and section of four full-car runs), `known.py` (comparison). `ysection.py`: sideways air always from today's wing. RUN.md, STATUS.md updated.
+- The message after submitting says the change was the same in both pairs of runs; per element the pairs scatter by up to 4 N per m (`known.py`).
+- Report rebuilt (25 pages, 30 figures), 2D pages looked at. Nothing deleted on Fritz. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-29 — Claude Code (Opus 5.6): night work on the 2D cuts, first new main element shape
+
+**Request (verbatim):** "keep working till evrything works out, I won't be available til  8am"
+
+**Response (verbatim)**
+
+> Understood: I'll keep working until 8:00 and stay with the 2D work. Full-car runs with a new shape wait for your OK on a picture, as you asked before.
+>
+> First the time-accurate repeat. I'm also testing a second suspect in the same round. All speeds on the edges are fixed, so when the steep flap's wake gets wider, the air can't move aside and has to squeeze under the main element. That would explain the extra 5 N/m. If the top edge gets the car's pressure instead of its speed, the air can move aside.
+
+**Response (verbatim)**
+
+> The calls exist, and a steady section takes only about 1.5 minutes to solve. I'm adding both options to the macro as optional files per case, so existing cases stay unchanged.
+
+**Response (verbatim)**
+
+> All my own change, and sections and macro are ready. Job 1: open top edge, today's flap and steep flap (10 steady cases). Job 2: time-accurate (6 cases).
+
+**Response (verbatim)**
+
+> Both jobs are running now; meanwhile I'm writing one evaluation script for all variants and researching the legal options for a new main element.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Seven rear wing positions on the full car differ only in wing position with mostly attached flow, a good test for 2D ranking; I'm reading their per-section loads from the solved runs next.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> This is the best yardstick so far, with six real wing positions differing by up to 19 N/m (11%), while re-solving the same car scatters only about 3 N/m. I'm fixing the ranking-test rule now, before any 2D results, and then building the sections.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> No clashes. The upload folder is still needed by the time-accurate job until about 01:58, so I'll wait for that before preparing the ranking job.
+
+**Response (verbatim)**
+
+> The first of two parallel tests is submitted, and the second goes out at about 01:58:
+>
+> - **Open top edge** (job 4697710): the air can move up and away instead of being squeezed under the wing.
+> - **Time-accurate** (six cases): the calculation follows the swinging behind the steep flap.
+>
+> I've also found a better yardstick for the 2D model: six rear wing positions already solved on the full car. They differ by up to 19 N per metre (11 %), while the same car solved twice scatters by only about 3. The pass rule for that ranking test is written down, and the sections are built.
+>
+> I'll carry on once the first results are in.
+
+**Response (verbatim)**
+
+> Both test jobs are in, and the ranking job is ready to go out with the next login, at about 02:17.
+
+**Response (verbatim)**
+
+> The ranking job is submitted, but the open top edge only helps in part: it improves four sections yet makes today's wing worse. I'm now taking the top pressure from the 2D run that already matches the car, so that only the changes move air.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> While that waits, I'll read the legal limits for the main element's shape from the earlier position study.
+
+**Response (verbatim)**
+
+> Compiled cleanly. The limits for a new main element are clear too: inside the endplate's outline, rear end behind x −453 not allowed, nothing above 1100 mm, and at least 20 mm to the monocoque. The next submission goes out at 02:26, together with fetching the time-accurate results.
+
+**Response (verbatim)**
+
+> The time-accurate run failed after 400 steady iterations because STAR-CCM+ won't let the macro switch off the steady model that way, so I'm restarting it time-accurate from the beginning. I also missed the wait before the login, so two logins landed only a minute apart; I'm now building the 10-minute gap into the login script itself.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> While the run finishes, I'm measuring the current main element and preparing a shape generator with camber, thickness, nose droop and chord as knobs, keeping the trailing edge and first-flap slot fixed.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The main element measures 455 to 465 mm, roughly 12% thick with 7% camber and a twist from 4.6° to 11.4°, so there's room for more camber. I'm generating a quick sample next.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The generator makes smooth shapes, and the rear end with the slot (9.0 mm) stays exactly the same. That's enough until I know whether 2D ranks correctly. Next check at about 02:55, when the time-accurate job should be nearly done; the ranking results come soon after.
+
+**Response (verbatim)**
+
+> The ranking job needs until about 03:15. I'll then fetch all three jobs in one login. The ranking script is ready and uses the rule I wrote down before.
+
+**Response (verbatim)**
+
+> The ranking test shows 2D getting the direction wrong: +23 N/m for the 80 mm forward position, where the car actually loses 19. The calculation itself checks out, since today's rerun matches exactly, so I'm checking the other two jobs before changing anything.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The time-accurate run loads the main element even more, and the control case with today's wing will show whether the flap or the calculation is responsible. I'm skipping the unfinished last line.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The control rules out solver settings: the steep flap gives +19 N/m instead of −8, and the open top edge only dampens the error. The real brake is the air at the edges and the sideways air on the car, which my 2D slice lacks, so I'll check the horseshoe vortex model against existing car data next.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Only the sign is flipped (below the wing, the air must get faster). Fixing that and running the comparison:
+
+**Response (verbatim)**
+
+> The horseshoe vortex's effect above the wing is about half the car's sideways air and points the right way, but below the wing other parts dominate, so I'll keep the car's measured air as the base and take only the change in wing load from the vortex. Next I'm building it so today's wing stays exactly the same, and testing it against the same rules.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Works. Now a mass balance check of the vortex columns (the slice must not gain or lose air by mistake), and building all 30 cases in the background.
+
+**Response (verbatim)**
+
+> The vortex field is mass-consistent to four digits. Notes, while the cases are building:
+
+**Response (verbatim)**
+
+> The fix is being built into all 30 cases. It goes to Fritz with the next allowed login, at about 03:27.
+
+**Response (verbatim)**
+
+> While that runs, I'll work out what the fallback would cost: which shape differences the full car can resolve directly, from runs we already have.
+
+**Response (verbatim)**
+
+> Good to know: the rear wing's own load scatters by only about 1 % between full-car runs, much less than the whole car's CzA. So the full car can already show a 3 to 4 % better main element in one or two runs. That's a solid fallback if 2D doesn't get there.
+>
+> First results of the load-linked slices come at about 03:40.
+
+**Response (verbatim)**
+
+> The load-linked slice brings the far-forward position down to +2 N/m (car −15) and leaves the front pair close to the car, but the main element is still too strong at +17. I think the measured sideways air isn't moving with the wing, so I'm testing that in parallel.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The 20 cases with the moving sideways air are being built, and the job goes out after the next login pause.
+
+**Response (verbatim)**
+
+> The build failed on a small type error. The guard blocks a wrong submission, but I'll stop that waiting script anyway, fix the error and rebuild.
+
+**Response (verbatim)**
+
+> The total sideways air is unchanged and there are no gaps in the data. Next I'll prepare the job set. It gets submitted once the login pause is over.
+
+**Response (verbatim)**
+
+> While that runs I'll get two things ready: the report section on tonight's tests, and a first set of main element shapes with the legal checks.
+
+**Response (verbatim)**
+
+> The shapes are smooth, legal, and leave the slot as it is today. While the solver runs I'll write the report section and collect tonight's messages for the log.
+
+**Response (verbatim)**
+
+> Submission runs after the login pause. In the meantime I'll build the shape cases so they can go out straight away if the model passes.
+
+**Response (verbatim)**
+
+> The build of the 50 shape cases is running on the laptop. The moving-air job goes to Fritz at about 03:48, and both jobs get fetched together at 04:46. I'll carry on when they're in.
+
+**Response (verbatim)**
+
+> All 50 shape cases are built and clean. The moving-air job is on Fritz as number 4698068, and the load-linked job is still running. The next step comes at 04:46, when both results are fetched.
+
+**Response (verbatim)**
+
+> The moving-air version is the first that comes close. Before I count it as passed, one detail needs checking: the script shows a rank correlation of 0.80 and still says "NO".
+
+**Response (verbatim)**
+
+> That was a rounding error in my script: the correlation is exactly 0.80, and the written limit is "at least 0.8". The result is:
+>
+> - **Ranking test on real positions:** passed, but only just. The mean error is 5.1 N/m against a limit of 6.
+> - **Known change (steeper top flap):** still not passed, because the wake of the steep flap swings in 2D.
+>
+> So 2D is good enough for a first sort of shapes whose flow stays steady, and nothing finer. I'll fix the rounding and send the 50 shape cases as two parallel jobs in one login.
+
+**Response (verbatim)**
+
+> The wing geometry for the full car needs its own tool, whichever shape wins. I'll build that while the shape jobs run.
+
+**Response (verbatim)**
+
+> Quick update: the two jobs with the ten new main element shapes are on Fritz and get fetched at 06:02. Meanwhile I've built the tool that puts a new shape onto the full rear wing. In the two trial shapes, the left and right sides match within 0.05 mm, the slot is as today and all other parts are untouched. Next I'm fixing its symmetry check, which compared mesh points instead of cuts, and then writing up tonight's tests in the report.
+
+**Response (verbatim)**
+
+> Correction to what I just said: the two shape jobs aren't on Fritz yet. The login pause is still running, and they go out at about 04:57. The fetch stays at 06:02.
+>
+> Now the report chart for the ranking test:
+
+**Response (verbatim)**
+
+> The chart is clear now. I'll write the report text together with the shape results, so it only needs one rebuild. The shape jobs go out at about 04:57 and are fetched at 06:02, and I'll carry on then.
+
+**Response (verbatim)**
+
+> Job SH2 is complete. SH1 froze: its first case stopped writing at 05:01 and the job has been idle on its node for an hour, so I'll cancel that one (my own job) and repeat its five shapes.
+>
+> The five finished shapes give small, steady and consistent changes. The best are at +3.3 N/m, below my +5 limit. More camber and more length both help, so the second round takes bigger steps.
+
+**Response (verbatim)**
+
+> All five are smooth and legal. I'll prepare both jobs. The submit script first cancels only the frozen job, and only if its number still belongs to my folder.
+
+**Response (verbatim)**
+
+> While the jobs run I'll prepare the log entry. First I'll check which of tonight's messages were actually shown on screen.
+
+**Response (verbatim)**
+
+> The log collector is sorted. Nothing more to do until the second round is fetched at 07:12. After that come the ranking, a picture of the best shapes, and the report and logs, all before 08:00.
+
+**Response (verbatim)**
+
+> The second round found the first shape that meets the rule I wrote down beforehand. **C6L80** (camber +6 %, 80 mm longer) gains **+7.0 N/m, about 4 %**. It gains in all five sections, the flow is steady, and efficiency drops 4.6 % against an allowed 5 %.
+>
+> It sits close to a cliff, though. The same camber without the extra length stalls (−27), and a thicker version stalls near the headrest. So a last short round tests its safer neighbours, split over two nodes so it finishes before 08:00.
+
+**Response (verbatim)**
+
+> The wings are built. One check my 2D list didn't cover: the longer nose comes closer to the small front pair, so I'm checking that gap in 3D, plus the rules and the distance to the monocoque.
+
+**Response (verbatim)**
+
+> Geometry is clean: no rule findings, 65 mm to the monocoque, and the front pair ends up further away than today. Next come the picture and the ranking chart for the report.
+
+**Response (verbatim)**
+
+> The picture is clear and shows the reason: the suction area under the main element gets longer, and the flow stays attached. One thing to fix is the title. "+6 %" is my generator's setting, while the real camber goes from 7.1 to 10.8 %. I'll correct that and add the shape chart to the report.
+
+**Response (verbatim)**
+
+> Some of my messages are only stored in shortened form. I still have the full text of the recent ones, so I'll put those in and mark the older ones as shortened.
+
+**Response (verbatim)**
+
+> The report text and the log draft are ready apart from the last results. The third round goes to Fritz at about 07:22 and is fetched at 07:59. Then I'll pick the safest good shape and finish the report, the logs and your morning message.
+
+**Further request (verbatim):** "what about different profiles??"
+
+**Response (verbatim)**
+
+> You're right to ask. So far I've only bent **today's profile**: more or less camber, thickness, nose droop and length, 20 variants in all. No other profile family has been tested yet.
+>
+> I'll prepare that now: well-known high-lift profiles on the same rear end point and the same flaps, each at today's length and 80 mm longer. You'll get a picture before anything is submitted.
+
+**Response (verbatim)**
+
+> The S1223 coordinates check out at 12.1% thickness and 8.7% camber, but the slot widens by 1.4 mm with these profiles. I'm shifting each profile to keep today's slot, then drawing them and checking the legal space.
+>
+> (only this shortened form of the message is stored)
+
+**Further request (verbatim):** "do you need something from me right now. otherwise i'll go to sleep and will be available at 4 pm."
+
+**Response (verbatim)**
+
+> Yes, one OK would help most, plus two quick answers if you have them. Without them I'll carry on with the 2D work until 4 pm.
+>
+> **Where it stands**
+> - **Best shape so far:** the one in the picture you just opened, 80 mm longer with camber 7.1 → 10.8 %. In 2D the rear wing gains about 4 % downforce, and the flow stays attached. Efficiency should drop from 2.25 to about 2.15, still above your limit of 2.
+> - **How sure:** the 2D model only just passed its test on real wing positions, and it still fails the check with the steeper top flap. So this is a good candidate, not proof; only the full car can confirm it.
+> - **Running now:** five close relatives of this shape, to see how near it is to stalling. I fetch them at 07:59.
+> - **Other profiles (your question):** ten versions are drawn and legal, from S1223, S1210, E423, FX 74 and CH10. You can see them in [shapes_4.png](../CFD_TOPO/runs/RW2D/shapes_4.png). They go through the same 2D test while you sleep.
+>
+> **Two quick answers, if you have them**
+> 1. Should the 2° flatter front wing main element with the 8 mm slot become the new base? I recommend yes: it has about the same downforce, and the front share drops from about 56 % to 54 %. Until you decide, I keep today's front wing.
+> 2. Which S1223 mould sizes do we have besides 120, 160 and 210 mm?
+>
+> **The OK I need**
+>
+> The full-car runs would use the best shape from all the 2D tests: the one in the picture, one of its relatives, or one of the other profiles. Storage is nearly full, so I'd first delete about 100 GB of .sim files from my own older runs that lost their comparison. Their results stay.
+>
+> May I submit two full-car runs with the best new rear wing main element while you sleep, and delete those old .sim files of mine to make room?
+
+**Further request (verbatim):** "1.let's wait and focus on fixing RW main element. then i want to progress with Front wing and some ne elements for UT (if they work), and RW will harmonise accordingly. the problem is we are doing multiple things at the same time and are not checking influence of them on eachother. 2. if the s1223 you are asking for RW main element then we can make new one. rememmber we have possiblity to make 1 mold for a RW main element. otherwise we have 75mm. ithink 290mm or 310mm, not sure. but for secondary wings we always use 120,160 mm. if that's all then OK, go ahead"
+
+**Response (verbatim)**
+
+> Clear: the rear wing main element first, one thing at a time. Then the front wing, then the new undertray elements if they work, and each step gets checked for its influence on the others. The front wing stays as it is until then.
+>
+> I have your go for the two full-car runs and for deleting my old .sim files. First I'll note your decisions and build the other-profile cases.
+
+**Response (verbatim)**
+
+> Memory is updated and all ten profiles are on Fritz as three parallel jobs. One fetch covers the relatives of the best shape at 07:59, and a second one the profiles at 08:32.
+
+**Response (verbatim)**
+
+> All five jobs are running. I'll pick up again when the 07:59 fetch is in. Sleep well!
+
+**Response (verbatim)**
+
+> The third round meets the rule for three of four shapes, with camber +5 and 100 mm longer giving the best gain. The camber +5, 80 mm longer shape stalls in the middle, so I'll test that margin before the full car, and storage at 1079.5 GB is 31 GB over the soft limit.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Backups of eight solved runs and the four losing steeper-wing runs are being cleared to free about 160 GB, with CB1, CB2, the ride heights and the flatter wing kept. Next I'll set up the stall margin test with the incoming air turned 2° up and down.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The clean-up script works on dummy folders: it skips runs that are in use or incomplete, and leaves other files alone. It only runs together with the full-car submission. Next up are the profile results at 08:32.
+
+**Response (verbatim)**
+
+> Job B (y 250 and 400) is still working on its last nine cases. Here's what the finished ones show:
+
+**Response (verbatim)**
+
+> The other profiles stall mostly at y 40, but S1223 with its nose turned 4° down doesn't. That looks like my chosen angle rather than the profile itself, so I'll look at the flow pictures.
+
+**Response (verbatim)**
+
+> The S1223 with a lower nose holds attached flow and gains +7.8 and +9.0 in the middle cuts, so my high-nose angle was unfair to these profiles. The next round retests all five families at two angles and runs the stall margin test on five shapes in parallel.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The shapes are legal, though the low-nose FX 74 clears the endplate by only 1 mm. Build time is still too high because every shape recomputes the same car air, so I'm tracking down where that time goes.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Output is identical and each build is about three times faster. Now the rest of the round, plus the stall margin cases.
+
+**Response (verbatim)**
+
+> While those run, I'll extend the 3D tool so it can also build the other profile families on the full wing.
+
+**Response (verbatim)**
+
+> All the turned triangles sit in the last few millimetres of the rear edge, which is about 0.6 mm thick, and they are tiny (0.05 mm²). I'll move that edge as one rigid piece instead of reshaping it.
+
+**Response (verbatim)**
+
+> The longer and more cambered shapes now convert cleanly, with no turned triangles and a deviation of 0.14 mm. S1223's very thin rear end still needs work, and I'll only do that if it wins. Results come at 09:38.
+
+**Response (verbatim)**
+
+> C5L100 passes the margin test and C6L80 stalls in both directions, so it's out. Job SH5B froze like SH1, so I'll cancel it at the next login, and I'm ranking the profiles next.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The S1210 profile with its nose 3° lower gives the most gain (+9.8) with steady middle behaviour, and E423 suits the outer sections since it stalls less; the efficiency losses (−6.6 to −9.0 %) stay within your limit of 2 against my stricter 5 %. Next I'm testing the stall margins of S1210 and E423 plus two S1210 variants, each with a time limit.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The S1210's rear end is only 1–4 mm thick, so stretching the current mesh onto it would fold triangles. I'm checking a fresh, section-built main element first by rebuilding today's version and comparing it against the original.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> Closed surfaces and correct sides. The distance measure is too coarse for a real comparison (points 8 mm apart), so I'll compare exact cuts of the rebuilt and the original wing.
+
+**Response (verbatim)**
+
+> Rebuilding today's wing matches the original within 0.17 mm. Last detail: how far the main element may reach into the endplate.
+
+**Response (verbatim)**
+
+> All three candidate wings are now ready for the full car: closed, symmetric, at least 44 mm from the monocoque and without rule findings. The margin results come at 10:22, and then I decide.
+
+**Response (verbatim)**
+
+> The S1210 with the 3° lower nose and 80 mm extra length is my pick: about 6% more lift, efficiency near 2.10, and it has passed all seven margin cases. I'm waiting on three more margin cases for that shape, and the next login will fetch them and upload the wing.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The wing file is cleaner than today's own file, so it's ready for meshing. Now the upload, the last margin cases and a trial run of the clean-up that deletes nothing.
+
+**Response (verbatim)**
+
+> The flow and suction look good in the picture, though the two colour scales differ slightly, which I'll note there. Next I'll check the trial clean-up result from about 10:33.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> The notes are complete. As soon as the margin results and the clean-up plan are in, I'll submit the two full-car runs.
+
+**Response (verbatim)**
+
+> Nine of ten margin cases pass, with the tenth (y 175) stalled and stopped by the time limit, and it's an unloading case that doesn't block submission. I'm deleting my twelve clean-up files and submitting both full-car runs next.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> While that waits for the login pause, I'll finish the report section and the shape chart, now with all profiles.
+
+**Response (verbatim)**
+
+> Everything for the results is prepared. When the submission confirms at about 10:43, I'll set the fetch.
+
+**Response (verbatim)**
+
+> Both full-car runs are in the queue (jobs 4699721 and 4699722). Storage is back to 928 GB, well under the limit. I'll check the meshes once at 11:25 and fetch the results at about 13:05.
+
+**Response (verbatim)**
+
+> The evaluation now reads the new wing too. The mesh check runs at 11:25.
+
+**Response (verbatim)**
+
+> Both cases are already solved and post-processing is running; the last iteration suggests the 2D gain won't carry over to the car (rear wing −2.03, unchanged). I'll fetch the averages and per-section loads at 12:35, once post-processing finishes, before judging.
+>
+> (only this shortened form of the message is stored)
+
+**Response (verbatim)**
+
+> I'll continue when the results arrive.
+
+**Response (verbatim)**
+
+> The gain does not show up on the car: rear wing −2.027 and −2.002, against −2.033 and −2.032 today. Next I'm checking which element lost the load, how that compares with the 2D prediction, and whether the air separates anywhere.
+
+**Response (verbatim)**
+
+> The pictures show the cause in the middle. With the new profile, a large area of slow, turning air sits on top of the main element behind the headrest (top right). Today's wing (left) doesn't have it, and the 2D model didn't predict it. Next I'm measuring how far it extends sideways, using the wall friction from both runs.
+
+**Response (verbatim)**
+
+> The backflow covers the middle about 80 mm to each side (68 % of the top side at y 20, 46 % at y 60) and nothing beyond that. My load columns print as zero because of a unit slip in the new script, so I'll fix that.
+
+**Response (verbatim)**
+
+> Now the picture is clear:
+>
+> - **Middle:** the new wing loses load in the bubble.
+> - **Outside the bubble:** 80 mm more length and a higher-lift profile gain practically nothing (about 0.003 in CzA) and cost about 6 % more drag there. The main element takes load, and the first flap and the small front pair lose the same amount.
+>
+> So the main element's shape alone isn't what limits the wing. The first flap now carries a third less, so the open question is whether the new main element allows steeper flaps. I'm preparing the geometry and a picture for that now, but no run.
+
+**Response (verbatim)**
+
+> Preparing a possible next step: today's shape in the middle, S1210 outside the bubble area, and both flaps turned 4° steeper together. As a control, today's main element gets the same steeper flaps.
+
+**Response (verbatim)**
+
+> One thing argues against turning both flaps. On 25 December the top flap already separated at 72° and improved at 67°. Turning both would put it back at 71°. Before choosing, I'm measuring how close each flap is to separating, on today's car and on the new one.
+
+**Response (verbatim)**
+
+> This helps. The lower flap has no backflow anywhere, and its suction peak drops from about −3.0 to −2.1 with the new main element, so it has room. The top flap already has about 11 % backflow and none to spare. So I'll turn only the lower flap 5° steeper, and the top flap keeps its angle and follows the slot.
+
+**Response (verbatim)**
+
+> Both variants have clean slots and no rule findings. Next: the picture for the owner, then the report charts.
+
+**Response (verbatim)**
+
+> The report is updated with the full-car result, and the pages look right. One old table row shows today's run count for the first version, so I'm fixing that. Then I'll write the logs and get everything ready for 16:00.
+
+**Response (verbatim)**
+
+> **The new rear wing main element brings nothing on the car.** I don't recommend making a mould for this shape. The 2D model had promised about 6 % more rear wing downforce.
+>
+> | Mean of iterations 801–1000 | Rear wing CzA | Whole car CzA | CxA | Front share |
+> |---|---|---|---|---|
+> | Today (CB2), two runs | −2.033 / −2.032 | −6.69 / −6.73 | −1.96 / −1.96 | 54.7 / 55.2 % |
+> | S1210, 80 mm longer, two runs | −2.027 / −2.002 | −6.82 / −6.76 | −2.01 / −1.99 | 55.4 / 55.7 % |
+>
+> The whole car looks slightly better, but that is within the normal scatter between runs.
+>
+> **Why there is no gain**
+> - **The load only moves.** The main element carries more, but the lower flap and the small front pair lose the same amount.
+> - **The middle separates.** Behind the headrest, the air breaks away on top of the new main element. Today's wing doesn't do that, and the 2D model didn't show it.
+> - **My 2D method is not good enough for this.** I no longer use it to choose shapes; the full car decides. The shape in the picture you opened before you went to sleep (C6L80) is also out, because it stalls when the air angle changes by 2°.
+>
+> **Proposed next step, still only about the rear wing**
+>
+> The lower flap still has room for a steeper angle; the top flap doesn't. So I prepared two wings with the lower flap 5° steeper:
+> - **A:** today's main element
+> - **B:** the new main element, but with today's shape in the middle, where the new one separates
+>
+> Both pass the rules check. I would solve each once and repeat only if there is a gain. If B isn't clearly better than A, I'd keep today's main element and we save the mould. Picture: [next_rw.png](../CFD_TOPO/runs/RW2D/next_rw.png)
+>
+> **Storage:** I deleted my own old files as agreed. That freed about 160 GB, not the 100 GB I had told you. All results are kept. The two new runs need about 70 GB, which would go slightly over the 1 TB soft limit, so two backup copies should go first.
+>
+> The solved .sim files are on Fritz in `1229_CB2_RWM_S1210N3` and `1229_CB2_RWM_S1210N3_R2`. The report is up to date: [AERO_REPORT.pdf](../CFD_TOPO/report/AERO_REPORT.pdf)
+>
+> Should I delete the two backup copies (.sim~) of today's two S1210 runs and submit the two full-car runs A and B?
+
+**Work record**
+
+- Texts above marked "only this shortened form of the message is stored" were longer on screen; the full wording is no longer available.
+- **2D check:** jobs 4697710 (open top edge), time-accurate and position runs, 4698051 (LINK, air on the edges follows the load), 4698068 (LINKM, sideways air moves too). Ranking test passed exactly at the limit (rho 0.80, error 5.1 N per m) with the fourth set-up; steeper top flap still not passed.
+- **42 main element shapes in 2D** (jobs SH1B to SH7, M2A, M2B, MARG), rules written before each round. Best: S1210, 80 mm longer, nose 3 deg lower (+9.8 N per m). Jobs 4698322 (SH1) and 4698762 (SH5B) froze; own jobs, cancel lines sent; SH5B was still listed as running at 09:38 and had a limit of 4 h from 07:38. One margin case froze and was stopped by the new 15 min limit per case.
+- **Login slip:** two logins about one minute apart at 02:17; otherwise at least 10 minutes between logins (`go.sh`).
+- **Deleted on Fritz (owner's go 07:26, own runs only, results kept):** `.sim~` of 1226_AE6L_CB1_50, 1226_CB1_RH23_33, RH31_22, RH36_24, 1228_CB2_FW_G8A2_R2, G8A2_RH31_22, G8AM2_R2, G8AM2_RH31_22; `.sim` of 1228_CB2_FW_G8A2, G8A2_R2, G8A2_RH31_22, G8A4. Vault 1098.9 to 927.7 GB.
+- **Full car:** 1229_CB2_RWM_S1210N3 (mesh 4699721, solver 4699807, post 4699849) and _R2 (4699722, 4699808, 4699848), 19.7 and 19.5 million cells, 1371 pictures each. Rear wing -2.027 / -2.002: no gain. Vault 998.7 GB at 12:35.
+- **New files** in `D:/CFD_TOPO/runs/RW2D`: `linked.py`, `horseshoe.py`, `many.py`, `mainshape.py`, `shapes.py`, `foils.py` + `foils/` (UIUC coordinates), `turnair.py`, `shaperank.py`, `rank.py`, `loft.py`, `loftcheck.py`, `wingcheck.py`, `newmain.py`, `carpos.py`, `spanload.py`, `flapturn.py`, `nextwing.py`, pictures, `known/rwm_*`, `known/span_*`, `rearwing_CB2_F1S5.stl`, `rearwing_CB2_M_MIDS1210.stl`, `rearwing_CB2_M_MIDS1210_F1S5.stl`. `SYM_parts/half_cases.txt` and `SHA256SUMS.half`: cases for the two prepared wings, NOT submitted.
+- Two geometries with both flaps 4 deg steeper were built and removed again (top flap already separates at 72 deg).
+- Report rebuilt (31 pages, 37 figures), new pages looked at. RUN.md, STATUS.md, DECISIONS.md updated. HoMo-CFD code not changed, so its tests were not run.
+
+## 2026-12-29 (afternoon) - Two backups deleted, rear wing runs A and B submitted (Claude Code)
+
+**User request (verbatim)**
+
+> yes, delete the two backups and submit both runs
+
+(File open in the editor: `d:\CFD_TOPO\runs\RW2D\next_rw.png`.)
+
+**Responses (verbatim)**
+
+> I'll look at both backup files first and only delete them if they're what I expect. Then I'll upload and submit.
+
+> Both wing files match their checksums. The two backups were already visible in the last check: they are STAR-CCM+'s own copies of my S1210 runs. The script tests both runs first (solved, all pictures there, not in use, backup older and smaller than the .sim) and deletes only if both pass.
+
+> The backups are gone, but nothing was submitted. The setup script stopped because the checksum of the case list, `half_cases.txt`, didn't match. I'm checking that locally.
+
+> The cause is my own slip at midday. I added the three new lines for wings A and B to the list but didn't refresh the list's own checksum. The old checksum fits the file exactly without those three lines, so nothing else changed. I'm correcting that one line and submitting again after the 10-minute login pause.
+
+> All 68 listed files now match locally, and the second submission is waiting out the login pause. In the meantime I'm preparing the check and download scripts for the two runs.
+
+> The scripts are ready. I'm waiting for the submission to come back.
+
+> Both runs are in the queue. I'm starting a delayed mesh check and writing the logs in the meantime.
+
+Final message:
+
+> **Both rear wing runs are submitted, and the two backup copies are deleted.** At 15:35 both were waiting in the queue for meshing. If the queue is as short as this morning, results should be there around 17:30.
+>
+> | Run | Rear wing | Mesh job |
+> |---|---|---|
+> | `1229_CB2_RWA_F1S5` (A) | today's main element, lower flap 5° steeper | 4701026 |
+> | `1229_CB2_RWB_F1S5` (B) | new main element with today's shape in the middle, lower flap 5° steeper | 4701028 |
+>
+> - **One hiccup:** the first attempt submitted nothing, because I had forgotten to update a checksum after adding A and B to the case list. I corrected it and submitted again, which cost about 10 minutes. The backups were already deleted by then.
+> - **Storage:** 974.8 GB of the 1048.6 GB soft limit is in use. The two runs need about 71 GB, so they should just fit, with only about 3 GB to spare. My setup script normally wants 120 GB free for two runs; I lowered that to 70 GB for this submission.
+> - **Kept:** the solved .sim files and all results of the two S1210 runs.
+>
+> **How I'll judge them** (fixed before any result): a wing only counts as better if rear wing CzA improves by at least 0.05. If so, I'd propose one repeat run. If B doesn't beat A by that much, I'd keep today's main element and we save the mould.
+>
+> I'll check the meshes in about 50 minutes and send you the comparison with today's car when both runs are finished.
+
+**Work record**
+
+- [V] 15:24 login: both STLs, `half_cases.txt`, `SHA256SUMS.half` and `del2.sh` uploaded. Deleted: `UPSI_BASE_1130.sim~` of 1229_CB2_RWM_S1210N3 (6.16 GB) and 1229_CB2_RWM_S1210N3_R2 (6.12 GB), after checks for: post finished, at least 1371 pictures, forces complete, not in use, .sim newer and larger. `del2.sh` was tried on dummy folders first. Vault 998.7 -> 975.2 GB.
+- [V] Nothing submitted at 15:24: `half_cases.txt` failed its own checksum (line in `SHA256SUMS.half` not refreshed at 12:44). The WinSCP script went on to the deletion although the checksum call before it had failed: "option batch abort" did not stop it. Harmless here (deletion was approved and checked on its own), but the next script must not rely on it.
+- [V] Fixed: comment and checksum line; all 68 listed files match locally, PARTS_OK on Fritz. 15:35 login: `RESERVE=-50 half_setup.sh 1229 CB2_RWA_F1S5 CB2_RWB_F1S5` (needs 70 GB really free instead of 120), mesh jobs 4701026 and 4701028.
+- Changed files: `runs/SYM_parts/half_cases.txt`, `SHA256SUMS.half`, `runs/RW2D/RUN.md`, `STATUS.md`, both `CHAT_HISTORY.md`; empty result folders `runs/RWP_matrix/1229_CB2_RWA_F1S5` and `_RWB_F1S5`.
+- No HoMo-CFD code changed, so its tests were not run. The report follows with the results.
+
+## 2026-12-29 (evening) - Rear wing runs A and B evaluated: A separates, B gains 0.059 (Claude Code)
+
+**User request:** no new message; continues "yes, delete the two backups and submit both runs".
+
+**Responses (verbatim)**
+
+> Both meshes are fine and both runs are solved without errors. Post-processing is still running.
+>
+> The last iterations already show a trend, but I'll wait for the proper averages before I judge anything:
+>
+> | Last iteration | Rear wing CzA | Whole car CzA |
+> |---|---|---|
+> | A: today's main element, flap 5° steeper | −1.84 | −6.46 |
+> | B: new main element, today's shape in the middle, flap 5° steeper | −2.08 | −6.92 |
+>
+> For comparison, the averages of today's wing (CB2) are −2.03 and −6.69. So A looks worse and B slightly better. I'll fetch the full results around 17:32, then evaluate them and update the report.
+
+> Both runs finished completely. By the rule I fixed beforehand, B passes just barely (rear wing +0.059) and A loses clearly (−0.195). Before I write this up, I want to know why the same steeper flap fails on today's main element.
+
+> The picture settles it. In A, the lower flap separates behind the headrest and takes the main element's load with it; in B the flow holds. One warning sign: A and B have the same shape in the inner 80 mm, and only one of them holds. So B may be close to that limit too. I'm now computing the efficiency with endplates and preparing, not submitting, the one repeat run that the rule asks for.
+
+> The solver's own file gives today's wing an efficiency of 2.20, not the 2.25 I've been quoting. I'm looking for where 2.25 came from before I correct anything.
+
+> The 2.25 came from my own integration of the surface pressures at the last iteration. The solver's averaged forces give 2.20, which is the better number. I'm putting that into the report together with the new results.
+
+> The build works. I stamped it 18:00 but it's only 17:36, so I'll correct that. I'm also checking the "best rear wing so far" claim against all runs and looking at the changed pages.
+
+> That is the old picture from midday; the new one lies in the subfolder. I'm rendering the rebuilt pages now.
+
+> The pages look fine. Only Figure 27 still says "Not simulated yet", so I'm fixing that while I write the logs.
+
+Final message:
+
+> **Both runs are finished. B is the best rear wing so far, but the gain is small. A is clearly worse and out.**
+>
+> | Mean of iterations 801–1000 | Rear wing CzA | Whole car CzA | CxA | Front share | Rear wing efficiency |
+> |---|---|---|---|---|---|
+> | Today (CB2) | −2.033 | −6.69 | −1.96 | 54.7 % | 2.20 |
+> | A: today's main element, lower flap 5° steeper | −1.838 | −6.43 | −1.88 | 57.2 % | 2.10 |
+> | **B: new main element, today's shape in the middle, lower flap 5° steeper** | **−2.092** | **−6.89** | −2.06 | 54.1 % | 2.09 |
+>
+> - **A fails behind the headrest.** The air separates from the underside of the lower flap there, and the whole wing loses load. So I was wrong that today's wing has room for a steeper lower flap.
+> - **B gains 0.059, about 3 %.** That passes the limit of 0.05 I had set before the runs, but only just. The gain is spread over the whole span.
+> - **B may be close to separating too.** In the middle, A and B have exactly the same shape, and only B holds.
+> - **Whole car:** −6.89 looks good, but one run can't prove a change of 0.2 there.
+>
+> **No decision on the mould yet.** B needs one repeat with a new mesh. If the gain holds, I'd test B at other ride heights before anyone makes a mould. If it doesn't, I'd keep today's main element and move on to the front wing.
+>
+> **One correction:** I had told you today's rear wing has an efficiency of 2.25. The correct value is 2.20, because the first one came from a single iteration. Your limit of 2 is still met by all versions.
+>
+> The solved .sim files are on Fritz in `1229_CB2_RWA_F1S5` and `1229_CB2_RWB_F1S5`. The report is updated: [AERO_REPORT.pdf](../CFD_TOPO/report/AERO_REPORT.pdf), pages 19 and 20 show the comparison and the flow pictures.
+>
+> **Storage:** 1045.8 GB of the 1048.6 GB soft limit is in use, so the repeat needs room. Deleting the backup copies of A and B and the solved .sim of A frees about 41 GB; the repeat needs about 36 GB. All results of A stay, but download its .sim first if you want to open it.
+>
+> Should I delete the two backup copies (.sim~) of runs A and B and the solved .sim of run A, and then submit the repeat of B?
+
+**Work record**
+
+- [V] Jobs: A mesh 4701026, solver 4701173, post 4701250; B 4701028, 4701174, 4701252. 19.5 / 19.7 M cells, 1000 iterations, 1371 pictures each. Vault 1045.8 GB at 17:32.
+- [V] Iterations 801-1000, A / B: RW -1.838 / -2.092, UT -2.117 / -2.284, FW -2.245 / -2.260, CzA -6.429 / -6.885, CxA -1.883 / -2.060, front 57.2 / 54.1 %. RW per 100 iterations steady (A 0.008, B 0.004 spread from iteration 401).
+- [V] Reversed flow on the lower flap's underside (`undersides.py`): A 52 to 78 % from y 20 to 140, 4 % at y 180, about 1 % outside; B at most 3 %; CB2 at most 1 %. Suction peak of the lower flap at y 20: CB2 -3.6, B -5.2.
+- [V] Rear wing efficiency from the solver's file (CzA / CxA rear wing): CB2 2.200, FW_0 2.208, S1210N3 2.113 / 2.116, A 2.099, B 2.090. The old 2.25 was my own integration of the last iteration's surface data.
+- [A] A and B have the same geometry inside y 80 and only A separates, so the flow there may be near its limit.
+- [A] Room: `.sim~` of A and B about 23 GB in the quota, .sim of A about 18 GB; one run needs about 36 GB.
+- Prepared, NOT submitted: case CB2_RWB_F1S5_R2 (34.9/34.9) in `half_cases.txt` with its checksum refreshed.
+- Changed files: `runs/RW2D/` (`undersides.py`, `known/rwA_F1S5`, `rwB_F1S5`, `span_*`, `under_*`, `nextwing.py`, `next_rw.png`, `RUN.md`), `runs/SYM_parts/half_cases.txt`, `SHA256SUMS.half`, `runs/RWP_matrix/1229_CB2_RWA_F1S5`, `1229_CB2_RWB_F1S5`, `report/`, `STATUS.md`, both `CHAT_HISTORY.md`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (evening, 2) - S1210 rear wing without the cover behind the headrest: prepared (Claude Code)
+
+**User request (verbatim)**
+
+> can you try the same simulation sor s1223 from the picture but with out that headrest cover.
+
+(File open in the editor: `look.png` in the session's scratchpad = report pages with today's main element and "S1210, 80 mm longer", 50 mm from the middle.)
+
+**Responses (verbatim)**
+
+> You want to see if the new main element works once the part behind the headrest is gone. First I need to find out which part of the model that is and what sits underneath it.
+
+> Found it. The cover behind the headrest is a separate body in the add-on file `mono_add_rearcover_1206.stl`, which also holds the upper suspension cover and the piece behind the back plate. So it can be removed on its own. I'm splitting the file and checking what would then be exposed.
+
+> The cover is its own closed body: 143 mm long, 160 mm wide, z 645 to 805. It sits detached behind the headrest, so nothing else has to change when it goes. I'm writing the file without it, extending the setup script by one optional field, and drawing the before/after picture you always want before a run.
+
+> No matplotlib here, so I'm drawing it with PIL like the other pictures.
+
+> Good that I drew it: the cover isn't detached, as I had assumed. It sits directly on the back of the headrest. So I need to be sure the headrest behind it is closed; otherwise the mesh would run into a hole. The no-cover run from early December used the same base car, so I'm checking there.
+
+> The headrest has its own closed back face, so the run is clean. That earlier pair of runs, with and without covers at 50 km/h, also gives a first hint of what to expect, so I'm adding it to the picture.
+
+> The picture is now complete and the run is prepared. I'm writing the logs.
+
+Final message:
+
+> **Yes, that works. The run is prepared but not started.** The cover behind the headrest is a separate part, so I can remove it and leave everything else unchanged. The headrest behind it is closed, so the mesh is fine.
+>
+> Picture: [nocover.png](../CFD_TOPO/runs/RW2D/nocover.png) (top right is the new run)
+>
+> **Which profile:** the wing in the picture you opened is the **S1210** (80 mm longer), not the S1223. I prepared the S1210, because it already has two runs with the cover to compare with. If you really meant a new S1223 main element, tell me and I'll build that one instead.
+>
+> **What I expect**
+> - **It could help.** The cover sits just ahead of and below the new wing's nose. Without it, the air there should turn less, so the flow might stay attached in the middle.
+> - **It could also cost something.** Without the cover, the flat back of the headrest leaves slow, swirling air in front of the wing (bottom right in the picture).
+> - **An older pair of runs gives a hint.** With the old wing and all three rear covers off, the car lost about 0.08 CzA. That came from the undertray and the body; the rear wing itself hardly changed (+0.02).
+>
+> **How I'll judge it:** the rear wing with the cover gave −2.027 and −2.002. Without it, it must reach at least −2.08 to beat today's wing (−2.033) by the usual 0.05. If it does, today's wing also needs a run without the cover, so that the comparison is fair.
+>
+> **Storage:** one run needs about 36 GB, but only about 3 GB is free below the soft limit. So I need the same three files out of the way as in my last question. All results of run A stay, but its .sim can't be opened anymore after that. The repeat of wing B is also prepared and can come after this run.
+>
+> Should I delete the two backup copies (.sim~) of runs A and B and the solved .sim of run A, and then submit the S1210 run without the headrest cover?
+
+**Work record**
+
+- [V] `mono_add_rearcover_1206.stl` has three separate bodies: x -422..-322 z 90..170 (behind the back plate), x -375..171 z 424..596 (upper suspension), x 191..334, y +-80, z 645..805 (behind the headrest, touches its back face at x 334). `nocover.py write` -> `mono_add_rearcover_1206_noheadrest.stl` (64,418 of 81,128 triangles).
+- [V] In 1130_NX5_nocover_50 (same base .sim) the headrest has a closed back face at x 334.
+- [V] 1130_NX5_50 -> 1130_NX5_nocover_50 (old wing, all three bodies off), iterations 801-1000: RW -1.764 -> -1.788, UT -1.785 -> -1.727, mono -0.295 -> -0.252, CzA -5.886 -> -5.808, CxA -1.858 -> -1.879. One run each.
+- `half_setup.sh`: optional 7th field = other mono add-on (default unchanged; checked on three cases). Case CB2_RWM_S1210N3_NOHR (35/35) in `half_cases.txt`, checksums refreshed. NOT submitted, not uploaded: upload the new STL, `half_setup.sh`, `half_cases.txt` and `SHA256SUMS.half` together.
+- [A] Profile: the picture shows the S1210, so that one was prepared; the owner is asked.
+- Rule before any result: rear wing at least -2.08, then CB2 without the cover for a fair comparison.
+- Changed files: `runs/RW2D/` (`nocover.py`, `nocover_pic.py`, `nocover.png`, the STL, `RUN.md`), `runs/SYM_parts/` (`half_setup.sh`, `half_cases.txt`, `SHA256SUMS.half`), `STATUS.md`, both `CHAT_HISTORY.md`.
+- No HoMo-CFD code changed, so its tests were not run. The report follows with a result.
+
+## 2026-12-29 (evening, 3) - Three files deleted, S1210 run without the headrest cover submitted (Claude Code)
+
+**User request (verbatim)**
+
+> yes, delete those three and submit the S1210 run
+
+(File open in the editor: `d:\CFD_TOPO\runs\RW2D\nocover.png`.)
+
+**Responses (verbatim)**
+
+> I'm chaining the steps this time: checksum, then deletion, then submission, each only if the one before it succeeded. That was the weak spot in this afternoon's script. First I'm testing the deletion on dummy folders.
+
+> It's submitted, and everything went through on the first try. I'm setting up the status check and the download, and writing the logs.
+
+Final message:
+
+> **The S1210 run without the headrest cover is submitted, and the three files are deleted.** The mesh job is 4701562, waiting in the queue since 17:56. If the queue is as short as this afternoon, the result should be there around 19:45.
+>
+> - **Run folder on Fritz:** `1229_CB2_RWM_S1210N3_NOHR`
+> - **Only change:** the cover behind the headrest is gone. Wing, floor, front wing and ride height (35/35 mm) are the same as in this morning's S1210 run.
+> - **Storage:** 1002.6 GB of 1048.6 GB is in use. The run needs about 36 GB, so it fits. The solved .sim of wing B is kept.
+>
+> I'll check the mesh in about 50 minutes. Once the run is finished, I'll send you the comparison with the two S1210 runs with the cover and with today's wing. The repeat of wing B can follow after that.
+
+**Work record**
+
+- [V] 17:56 login: PARTS_OK. Deleted by `del3.sh` (tested on dummy folders): `UPSI_BASE_1130.sim~` of 1229_CB2_RWA_F1S5 (6.12 GB) and 1229_CB2_RWB_F1S5 (6.16 GB), `UPSI_BASE_1130.sim` of 1229_CB2_RWA_F1S5 (9.87 GB). Pictures, 3D data and forces of A stay; .sim of B stays. Vault 1045.9 -> 1002.6 GB.
+- [V] 1229_CB2_RWM_S1210N3_NOHR: mesh job 4701562, 35/35, `mono_add_rearcover_1206_noheadrest.stl`, `RESERVE=-44` (needs 36 GB really free).
+- Confirmed by the owner: the S1210, not the S1223.
+- Changed files: `runs/RW2D/RUN.md`, `STATUS.md`, both `CHAT_HISTORY.md`; empty result folder `runs/RWP_matrix/1229_CB2_RWM_S1210N3_NOHR`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (evening, 4) - Which profile, and what has been tried so far (Claude Code)
+
+**User request (verbatim)**
+
+> was it s1223 or s1210?
+
+**Response (verbatim)**
+
+> **It's the S1210.** That is the new main element in the picture you opened (80 mm longer than today's, nose 3° lower), and it's also the one in the run I just submitted.
+>
+> The S1223 is only used in the flaps, which come from your existing moulds and haven't changed.
+>
+> I did test an S1223 main element with the same extra 80 mm, but only in 2D. It gained less there than the S1210: 7.1 against 9.8 N per metre. The 2D model turned out not to be reliable for choosing shapes, though, so that doesn't rule the S1223 out.
+>
+> If you meant the S1223, I can prepare that wing for a full-car run too. The S1210 run is still useful either way, because it shows what the headrest cover does to the flow.
+
+**User request (verbatim)**
+
+> how many have we tried so far and what are the results
+
+**Response (verbatim)**
+
+> **42 new main element shapes in 2D, and 2 new ones on the full car.** So far no new shape has a proven gain on the car; one is slightly better in a single run.
+>
+> **On the full car (this is what counts)**
+>
+> | Rear wing | Runs | Rear wing CzA | Result |
+> |---|---|---|---|
+> | Today's wing | 2 | −2.033 / −2.032 | reference |
+> | S1210, 80 mm longer | 2 | −2.027 / −2.002 | no gain, separates behind the headrest |
+> | B: S1210 outside, today's shape in the middle, lower flap 5° steeper | 1 | **−2.092** | best so far (+3 %), needs a repeat |
+> | A: today's main element, lower flap 5° steeper | 1 | −1.838 | separates, out |
+> | S1210 without the headrest cover | 1 | running | result at about 19:45 |
+>
+> **In 2D (only a rough first sort)**
+>
+> These are the best versions of each profile, all 80 mm longer unless noted. Gain means the whole rear wing against today.
+>
+> | Profile | Gain in N per metre | Flow |
+> |---|---|---|
+> | **S1210**, nose 3° lower | **+9.8** (about 6 %) | steady, went to the car |
+> | S1223, nose 3° lower | +9.5 | unsteady behind the headrest |
+> | S1223, nose as today | +7.1 | steady |
+> | Today's profile, 100 mm longer, more camber | +7.5 | steady, also when the air turns by 2° |
+> | E423 | +4.8 | stalls behind the headrest |
+> | FX 74 | +4.0 | stalls behind the headrest |
+> | CH10 | +1.2 | stalls behind the headrest |
+>
+> The rest of the 42 are variations of these: other lengths, nose angles, camber and thickness. Two S1210 versions gained even more (+11.2 and +12.0), but one costs too much drag and the other is unsteady.
+>
+> **Correction to my last answer:** I compared the S1223 with 7.1 against the S1210 with 9.8, but those had different nose angles. With the same nose angle they are almost equal, 9.5 against 9.8. The real difference is that the S1223 was unsteady behind the headrest. So if the run without the cover helps the S1210, the S1223 is worth a full-car run too.
+>
+> The charts are in the [report](../CFD_TOPO/report/AERO_REPORT.pdf), pages 15 to 20.
+
+**Work record**
+
+- [V] 2D values from `shaperank.rows` (runs SH1B to SH7, 32 shapes in five cuts; 10 more from SH5 in some cuts only). Correction: 7.1 was the S1223 with today's nose angle, 9.8 the S1210 with the nose 3 deg lower; same angle: 9.5 (swings 45 at y 40) against 9.8.
+- No files changed except both `CHAT_HISTORY.md`.
+
+## 2026-12-29 (evening, 5) - Sheet with the pictures of all tested profiles (Claude Code)
+
+**User request (verbatim)**
+
+> do you have images or something for those other profiles?
+
+**Responses (verbatim)**
+
+> Yes, the 2D runs saved real STAR-CCM+ pictures. I'm checking which ones are stored here, so I can put the profiles side by side.
+
+> Every profile has pictures. I'm putting them on one sheet: each profile as a row, with the cut behind the headrest (40 mm) and the cut further out (400 mm).
+
+Final message:
+
+> Yes. I put all the tested profiles on one sheet, with the real STAR-CCM+ pictures from the 2D runs: [profiles.png](../CFD_TOPO/runs/RW2D/profiles.png)
+>
+> Each row is one profile. The left picture is the cut 40 mm from the middle, behind the headrest; the right one is 400 mm from the middle. Each picture has its own colour scale, so compare the flow, not the exact colours.
+>
+> - **E423, FX 74 and CH10:** on the left you can see the air break away under the main element (large dark blue area behind it). Further out they work well.
+> - **S1210 and S1223:** the flow follows the wing in both cuts, and they look almost the same. The S1223's load keeps swinging at 40 mm, which a single picture can't show.
+> - **Today's profile, 100 mm longer:** also attached in both cuts.
+>
+> **Keep in mind:** these are 2D pictures. For the S1210, 2D showed clean flow behind the headrest, but on the full car it separated on top of the wing there. So a clean picture here doesn't prove that a profile works on the car. Full-car pictures exist only for the S1210 and for wings A and B: [star_middle.jpg](../CFD_TOPO/report/figs/star_middle.jpg) and [star_flap5.jpg](../CFD_TOPO/report/figs/star_flap5.jpg)
+>
+> The sheet shows the main profiles, not all 42 shapes. The outlines alone are in [shapes_5.png](../CFD_TOPO/runs/RW2D/shapes_5.png).
+
+**Work record**
+
+- New: `runs/RW2D/profiles.py` -> `profiles.png` (velocity.png of run_LINK, run_SH4, run_SH6 at y 40 and 400). To go into the report at the next rebuild.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (evening, 6) - Profiles, pictures and version list added to the report (Claude Code)
+
+**User request (verbatim)**
+
+> make sure to add this things in report as well.
+
+(File open in the editor: `d:\CFD_TOPO\runs\RW2D\profiles.png`.)
+
+**Responses (verbatim)**
+
+> I'm adding them now: the pictures of all profiles, a table with every version and its result, and the run without the headrest cover.
+
+> The pages look right. Two corrections before I finish: the time stamp should say 18:15, not 18:45, and the "all versions" table needs a clearer title, because the earlier wing positions have their own table.
+
+Final message:
+
+> Done, it's all in the report now: [AERO_REPORT.pdf](../CFD_TOPO/report/AERO_REPORT.pdf)
+>
+> - **Page 16:** table with the best version of each profile and its 2D result.
+> - **Page 17:** the STAR-CCM+ pictures of all these profiles, 40 mm and 400 mm from the middle.
+> - **Page 22:** table with every version of the new main element and the steeper flap on the full car, and the run without the headrest cover, marked as running.
+> - **Page 23:** the picture with and without the headrest cover.
+>
+> The result of the running simulation goes into the same places as soon as it's finished, at about 19:45.
+
+**Work record**
+
+- `report/build.py`: `profiles()` -> `figs/profiles_1.png`, `profiles_2.png` (four profiles each, from `runs/RW2D/profiles.py`). `AERO_REPORT.md`: profile table and two figures in "New shapes in 2D", list of versions on the car, section on the running case with `nocover.png`, summary and update row. PDF and DOCX rebuilt: 34 pages, 42 figures, new pages looked at.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 — 3D viewer: smooth slices
+
+**User (verbatim)**
+
+> [picture of the 3D viewer: Y and Z slices on the car, blocky colour patches and a jagged outline] can we make it smooth, right now it looks like it is polygonalized
+
+**Responses (verbatim, in order)**
+
+> Checking how the slice planes are stored. The viewer already blends values to the corners, so the blocky look probably comes from the planes not sharing corners between neighbouring cells.
+
+> Corners are shared (about 3 cells per corner), so the colours are already blended. The blocky look has two causes:
+> - the volume cells far from the car are big;
+> - the edges are jagged where whole triangles get dropped at the crop box.
+>
+> Let me look at the drawing code.
+
+> Two fixes:
+> - **Edges:** keep the triangles that cross the crop box and cut them exactly at the box in the shader, so the outline is straight.
+> - **Interior:** add a centre point to every slice cell carrying the cell's own value. Right now a big cell gets only blended corner values, so its centre value is lost and the colours form star-shaped patches.
+>
+> I'll render the current state first so I can compare.
+
+> The crop has to apply in three places: the main draw, the surface-flow pass and picking. Otherwise the cut-away parts of a slice would still hide car streaks or answer clicks. Checking whether the tests use the crop helper:
+
+> Plan:
+> - add a centre point per slice cell;
+> - keep cells that overlap the crop box;
+> - discard what lies outside the box in all three shaders.
+>
+> Looking at the picking code:
+
+> Picking uses one fragment shader for both surfaces and lines. A `crop` flag that defaults to off keeps the lines unaffected. Making the edits:
+
+> The file uses CRLF line endings and my patterns use LF. Nothing was written. Rerunning with the endings normalized around the edit:
+
+> The current render shows both problems: big angular patches in the far field and a saw-tooth outline. Black holes also appear where the y = 0 plane meets the body. Now the code.
+
+> The outline is straight now, and the far field shades smoothly instead of in patches. Triangles went from 10.9 M to 14.5 M. A close-up of the wake to check the interior:
+
+> The stash went back to the last commit, which doesn't have slices at all, so there was no "before" close-up. The working file is restored unchanged. Here is the new close-up:
+
+> The edges are clean now. The wake still shows faint cell outlines because the CFD cells there are about 10 cm across, so this is the mesh showing through. One more option I'll try: smooth the slice values a little over neighbouring points. That blurs only over a cell or two, so the fine cells near the car hardly change.
+
+> Smoothing barely changed it. The patch outlines stay sharp, so they aren't caused by the values. More likely the corners aren't really shared along those outlines, for example duplicate points at the same position. Checking the y = 0 plane's data:
+
+> There are duplicates: about 1–2 % of the points sit at the same position as another point but aren't connected to it. Those are the seams, so the colours can't blend across them. The fix is to weld points at the same spot. Checking how much rounding is needed:
+
+> The near pairs closer than 50 µm include real prism-layer points about 40 µm apart. The true duplicates match to within 1 µm. They most likely come from the partitions of the parallel run, each writing its own copy of the shared points, which would explain the blob-shaped seams. I'll weld points that match to within 1 µm and remove the smoothing, which didn't help.
+
+> That's smooth now. The seams were the real cause: the pieces of each plane weren't joined. The black holes near the body are a separate issue, covered at the end. Checking the full view, load time and memory:
+
+> Memory right after loading is 969 MB, against 498 MB before. Part of that may be garbage that hasn't been collected yet, so I'll measure again after a forced collection.
+
+> Measured after collection it's 609 MB. I had also copied a stray file to `D:\3dv_new.tmp` by mistake; deleting it:
+
+> The safety check blocked deleting it, so `D:\3dv_new.tmp` (a 78 KB copy of the viewer script) is still there for you to delete. Here's the full view:
+
+> The full view looks right. Now the tests. In the fixture:
+> - Z 90 gets a cell that crosses the crop box;
+> - Z 190 gets two cells whose shared edge has its points written twice, like the STAR-CCM+ seams.
+
+> Both suites pass: 115 unit tests, 247/247 browser checks. Now the changelog and docs:
+
+> (final response: see below)
+
+**Final response (verbatim)**
+
+> Slices are smooth now, and they end in straight edges at the box around the car. This works on the existing 3D data, so no new export is needed.
+>
+> **Cause:** STAR-CCM+ writes each plane in pieces, one per partition of the parallel run. Along the seams between pieces every point is written twice, which is 1–2 % of all points. The viewer couldn't blend colours across those seams, so you got the patchy, polygon look.
+>
+> **Fixes in the viewer:**
+> - Points at the same spot (within 1 µm) are now joined, so the colours blend across the seams. This was the main fix.
+> - Each cell is drawn around a centre point that carries the cell's own value. Big far-field cells used to get only blended corner values.
+> - Cells that cross the box around the car are kept and cut exactly at the box. Before, whole triangles were dropped, which left the saw-tooth outline.
+>
+> On `1226_CB1_RH36_24`, Load slices takes about 2 s. That's 14.5 M triangles instead of 10.9 M, and the browser uses about 610 MB.
+>
+> **Tests:** 115 unit tests OK and 247/247 browser checks. Two checks are new: a cell across the box edge is kept, and points written twice are joined.
+>
+> **Still visible:** black holes in the y = 0 plane right at the body (nose, cockpit, rear). That plane lies exactly on the symmetry boundary. My guess [A] is that STAR-CCM+ loses cells there. A plane 1 mm off the boundary would show it, but that needs a new export.
+>
+> `D:\3dv_new.tmp` is a stray copy of the viewer script I made by mistake. The safety check didn't let me delete it, so please delete it.
+>
+> Nothing is committed, pushed or published to SVN.
+>
+> I didn't add a test that checks pixels for the cut at the box; I only checked it by eye on the real case. Clicking a slice to read a value isn't tested either.
+>
+> Should I move the centre slice to y = 1 mm in export3D.java and run a test export on Fritz to see whether the holes go away?
+
+**Work record**
+
+- `web/3d-viewer.js`:
+  - `weldPoints` joins slice points within 1 µm (key from the plane's two widest axes).
+  - `toMesh` gives each slice cell a centre point (`b.mid`) and one triangle per edge, and keeps cells whose bounding box overlaps the crop box (`sliceBox`, now `model.crop`).
+  - `meshValues` gives the centre point the cell's value.
+  - New `CROP_GLSL` and `drawRanges` cut slices at the box in the main draw, the surface-flow pass and picking (`crop` uniform, off by default, so lines are unaffected).
+  - A neighbour-smoothing experiment was tried and removed (no visible effect).
+- `tests/fixture.py`: Z 90 gets a cell across the box edge; Z 190 is two quads with a duplicated shared edge.
+- `tests/browser/picker-mode.html`: updated triangle counts (29 total; 8/8/4/4 per slice), new checks for the crop box, the kept crossing cell and the joined seam points.
+- `CHANGELOG.md` (2026-12-29 entry) and `starccm/README.md` updated.
+- Checks:
+  - `py -m unittest discover -s tests`: 115 OK.
+  - `py tests/run_browser_tests.py`: 247/247.
+  - Real case `1226_CB1_RH36_24` rendered headless: gl error 0, load 2.1 s, 14.47 M triangles, 7.46 M points, heap 609 MB after GC.
+- Stray file `D:\3dv_new.tmp` left for the user to delete (removal blocked by the safety check). Nothing committed or pushed.
+
+## 2026-12-29 (evening, 7) - Run without the headrest cover evaluated, cluster cleaned up (Claude Code)
+
+**User requests (verbatim)**
+
+> check
+
+> deleye some unwanted files from cluster that you made.
+
+(File open in the editor: `pages4.png` in the session's scratchpad.)
+
+**Responses (verbatim)**
+
+Before "check", after the first status check:
+
+> The S1210 run without the headrest cover is meshed and solved without errors. Only the pictures are still being made.
+>
+> At the last iteration the rear wing is at **−2.05** and the whole car at **−6.75**. With the cover, the rear wing had −2.03 and −2.00 on average. So removing the cover seems to help a little, but probably not enough to reach the −2.08 I had set.
+>
+> That is a single iteration, though. I'll download the full results at about 19:40, then compare the averages and check whether the flow behind the headrest is still separated.
+
+After "check":
+
+> It's 18:54, so post-processing is still running and my planned download is at 19:40. But the forces and the surface data have been complete since 18:46, so I can fetch those now. The only wait is a few minutes for the 10-minute login pause.
+
+> Got it: I'll clean up my own files on the cluster. The download is still running and logins have to be 10 minutes apart. So I'm using the time to write a read-only inventory first, to see what's there before I delete anything. It only looks at my dated run folders and my staging folder. The SCRIPT_RANS and `L_...` folders stay untouched.
+
+> The inventory is queued and runs right after the download, once the 10-minute login pause is over. Two things come next:
+>
+> - **Run without the headrest cover:** I'll evaluate it as soon as the data is here, in a few minutes.
+> - **Clean-up:** I'll check each candidate against my run records first. Only files from runs I started will go, and the results stay. If a solved .sim could go, I'll ask you first, because that's the one file type you open.
+
+> That inventory file is an old one from 27 December, so I won't use it; the new one runs at about 19:07. I'm also cancelling my planned 19:40 download, because all the data is already here.
+
+> Without the cover, the separated area on top of the wing gets flatter and narrower but doesn't go away. So the cover isn't the main cause. I'm adding that to the report while the inventory waits for its login.
+
+> **The run without the headrest cover helps a little, but not enough.** The report is updated (pages 22 and 23).
+>
+> | Mean of iterations 801–1000 | Rear wing CzA | Whole car CzA | CxA | Front share |
+> |---|---|---|---|---|
+> | Today (CB2) | −2.033 | −6.69 | −1.96 | 54.7 % |
+> | S1210 with the cover, two runs | −2.027 / −2.002 | −6.82 / −6.76 | −2.01 / −1.99 | 55.4 / 55.7 % |
+> | **S1210 without the cover** | **−2.048** | −6.74 | −2.02 | 54.9 % |
+>
+> - **It misses the target.** I had set −2.08 before the run; −2.048 is within the normal scatter of today's wing.
+> - **The air still separates behind the headrest.** The area gets flatter and narrower, but it stays, so the cover isn't the main cause. More likely it's the air coming down over the helmet onto the longer nose.
+> - **Wing B is still the best** (−2.092). It keeps today's shape in the middle, and the flow stays attached there. I'd do its repeat next.
+>
+> **Clean-up:** the list of my files on the cluster arrives at about 19:07. I'll go through it, delete what is clearly not needed, and then tell you what went and how much space it freed.
+
+> The inventory is done: 1037 GB of the 1048.6 GB soft limit is in use. Three groups can go without losing anything:
+>
+> 1. **Backup copies (.sim~)** of the 2D test runs, only where the solved .sim is there and finished.
+> 2. **Unsolved base copies** in three folders whose mesh failed. I'll delete them only if they are byte-for-byte identical to the base .sim we keep.
+> 3. **The backup copy** of today's last run, once its pictures are finished.
+>
+> I'm writing the script with these checks built in and testing it on dummy folders.
+
+> The test behaves as intended: anything unclear, in use or unfinished is kept. The last run's pictures should be finished at about 19:36, so I'm starting the clean-up right after that. This way a single login covers all three groups.
+
+> The clean-up is ready and starts by itself at 19:39. It has to wait because the last simulation is still making its pictures, and I don't touch a run that is in use.
+>
+> **What will be deleted (about 45 GB, all from my own runs):**
+> - **2D test runs:** only the backup copies (.sim~).
+> - **Three runs whose mesh failed:** only the unsolved copy of the base .sim. We keep the original.
+> - **S1210 run without the headrest cover:** its backup copy, once the run is completely finished.
+>
+> All solved .sim files, pictures and results stay. If a check fails for a file, that file stays too.
+>
+> I'll then tell you how much space it really freed, and which solved .sim files could also go if you want more room.
+
+> Done: the quota went from 1038.2 to 997.9 GB. The three failed-mesh folders didn't pass my check, so they stayed as they are. I'm writing the logs.
+
+Final message:
+
+> **The clean-up is done: 40 GB freed.** 997.9 GB of the 1048.6 GB soft limit is now in use, before it was 1038.2 GB.
+>
+> **Deleted (only files from my own runs)**
+> - 384 backup copies (.sim~) of the 2D test runs
+> - the backup copy (.sim~) of the S1210 run without the headrest cover, which is now completely finished
+>
+> **Not deleted**
+> - **Three runs whose mesh failed** (`1226_CB1_RH27_18`, `1228_CB2_FW_B20G8_RH31_22`, `1228_CB2_FW_G8_RH31_22`): their .sim files should be unsolved copies of the base car, but they didn't pass my check for that. So I left them. They take about 6 GB together, and I'll look into it at the next login.
+> - **All solved .sim files, pictures and results.**
+>
+> **If you want more room:** the solved .sim files of the 2D tests take about 30 GB. We no longer use 2D to choose shapes, and I have their pictures and numbers here. I'd delete them, but only if you agree.
+>
+> **Next step:** the repeat of wing B, the best one so far (rear wing −2.092). It needs about 36 GB and now fits without deleting anything else. The solved .sim of the run without the cover is on Fritz in `1229_CB2_RWM_S1210N3_NOHR`.
+>
+> Should I delete the solved .sim files of the 2D test runs and submit the repeat of wing B?
+
+**Work record**
+
+- [V] 1229_CB2_RWM_S1210N3_NOHR (mesh 4701562, solver 4701609, post 4701663; 1371 pictures, finished): rear wing -2.048, UT -2.215, FW -2.252, CzA -6.735, CxA -2.017, front 54.9 %. Rule was -2.08. Reversed flow on the main element's top side at y 20 / 60: 65 / 16 % (with the cover 68 / 46 %).
+- [V] Logins 18:46, 18:57, 19:07 (inventory), 19:39 (`clean1.sh go`, tested on dummy folders). Deleted: 384 `section.sim~` in 22 folders `1228_/1229_RW2D_*` and `UPSI_BASE_1130.sim~` of the NOHR run. Vault 1038.2 -> 997.9 GB.
+- Kept: 1226_CB1_RH27_18, 1228_CB2_FW_B20G8_RH31_22, 1228_CB2_FW_G8_RH31_22 (.sim not confirmed as an unsolved base copy, or a plots folder exists; the script does not say which).
+- [V] Solved `section.sim` of the 2D runs: 15.1 GB, about 30 GB in the quota. 26 solved full-car .sim: 264 GB, about 500 GB in the quota [A].
+- Report (36 pages, 42 figures, 67 runs): result added, new pages looked at. Changed files: `report/`, `runs/RW2D/RUN.md`, `known/*NOHR.txt`, `runs/RWP_matrix/1229_CB2_RWM_S1210N3_NOHR`, `STATUS.md`, both `CHAT_HISTORY.md`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (evening, 8) - 2D .sim files deleted, repeat of wing B submitted (Claude Code)
+
+**User request (verbatim)**
+
+> yes, delete the 2D .sim files and submit the repeat
+
+**Responses (verbatim)**
+
+> I'll only delete a 2D .sim if its results really are stored here. So I'm building the list from the local results instead of deleting whole folders by pattern. The same login also checks why the three failed runs didn't pass, and the repeat is submitted only if the deletion went through.
+
+> 378 of the 2D cases have their forces, picture and log stored here, so their .sim files can go. The rest are failed or interrupted cases; the script keeps and lists them.
+
+> Both steps went through. The three failed runs are confirmed unsolved base copies: only an empty `plots` folder had tripped my check. I'll remove those three files at the status check. Now I'm setting up that check and the logs.
+
+Final message:
+
+> **Both are done: the 2D .sim files are deleted and the repeat of wing B is submitted.** The mesh job is 4702082, waiting in the queue since 20:21. If the queue stays short, the result should be there at about 22:05.
+>
+> - **Run folder on Fritz:** `1229_CB2_RWB_F1S5_R2`. It's the same car as B; only the ride height is 0.1 mm lower (34.9/34.9 mm), which gives a new mesh.
+> - **Deleted:** 378 solved 2D .sim files. I first checked that the forces, the picture and the log of each one are stored here.
+> - **Storage:** 969.9 GB of 1048.6 GB is in use, 28 GB less than before. The new run needs about 36 GB, so it fits.
+> - **The three failed runs from my last message:** their .sim files are exact copies of the base car, so they can go too. My check had only stumbled over an empty folder. I'll delete them at the next status check in about 50 minutes, which frees about 6 GB more.
+>
+> **How I'll judge the repeat:** B counts as confirmed if the rear wing's average over both runs is at least 0.05 better than today, so −2.083 or lower. As the first run gave −2.092, the repeat needs at least −2.074. If it's confirmed, I'd test B at other ride heights next. If not, I'd keep today's main element and move on to the front wing.
+
+**Work record**
+
+- [V] 20:21 login: `clean2.sh go` with the list `sims2d.txt` (378 cases whose forces.csv, velocity.png and run.log are in `runs/RW2D/run_*`): 378 `section.sim`, 14.3 GB. Vault 997.8 -> 969.9 GB. Left: 22 small .sim (about 0.8 GB) of failed, timing and early 2D cases.
+- [V] 1226_CB1_RH27_18, 1228_CB2_FW_B20G8_RH31_22, 1228_CB2_FW_G8_RH31_22: .sim identical to the base, `plots` empty. `clean3.sh` (tested on dummy folders) removes them at the next login.
+- [V] 1229_CB2_RWB_F1S5_R2: mesh job 4702082, 34.9/34.9, standard cover, `RESERVE=-44`.
+- Rule before the result [A, own]: mean of both B runs at least 0.05 better than CB2 (-2.033), so the repeat needs -2.074 or lower.
+- Changed files: `runs/RW2D/RUN.md`, `STATUS.md`, both `CHAT_HISTORY.md`; empty result folder `runs/RWP_matrix/1229_CB2_RWB_F1S5_R2`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 — 3D viewer: several slices of one direction
+
+**User (verbatim)**
+
+> what if i want to see multiple slices of same plane
+
+**Clarification** (question asked: "Right now each direction (X, Y, Z) shows one plane, picked with its slider. How do you want to show several planes of the same direction at once?"; options Keep button, From / to / every, Checkbox per plane). Answer: "Checkbox per plane".
+
+**Responses (verbatim, in order)**
+
+> Going with one checkbox per plane. I'll replace each direction's slider with a drop-down list of its planes.
+
+> The app already uses `<details>` for its folder tree, so each direction becomes a `<details>` drop-down with one checkbox per plane. Now the tests:
+
+> The variable is `--border`, not `--line`. Fixing that, then running the tests:
+
+> Both suites pass (248/248 browser checks). Now a look at the real case with the X list open and several planes behind the car ticked:
+
+> Four X planes behind the car show at once. The screenshot only captures the canvas, so I'll check where the open list sits on the page by its layout boxes:
+
+> The open list sits just under its summary and lies over the canvas with the panel background. 20 planes don't fit, so it scrolls. Updating the docs:
+
+> Logging the task in CHAT_HISTORY.md:
+
+**Final response (verbatim)**
+
+> You can now show any number of planes per direction. In the Slices bar each direction is a drop-down list, Across (X), Lengthwise (Y) and Horizontal (Z), with one checkbox per plane, and these replace the sliders:
+> - Tick as many planes as you like, in any mix of directions, for example x = −1400, −1000, −600 and −200 mm for a row of planes behind the car.
+> - The closed list's title says what is shown: "none", the plane's position, or "4 of 20".
+> - A click anywhere else closes the list.
+> - Planes you have ticked stay ticked if the bar is rebuilt.
+>
+> On `1226_CB1_RH36_24` four X planes behind the car draw without errors. The list of 20 X planes opens over the picture and scrolls.
+>
+> **Tests:** 115 unit tests OK, 248/248 browser checks. New checks: several planes of one direction at once, and the list closes on a click elsewhere.
+>
+> Nothing is committed, pushed or published to SVN. `D:\3dv_new.tmp` is still there for you to delete.
+>
+> What you lose: the slider's quick sweep through the planes is gone, so you now tick planes one by one. I checked the open list only by its position on the page, not in a picture.
+
+**Work record**
+
+- `web/3d-viewer.js`: `showSliceControls` builds one `<details>` per direction with a checkbox per plane. Checkboxes start from `hiddenParts`, and the summary shows "none", the position or "n of N". A document `pointerdown` handler closes an open list.
+- `web/3d-viewer.css`: `#slice-axes` styles for the summary and the absolute, scrolling `.slice-list` (max 320 px, panel background).
+- `tests/browser/picker-mode.html`: the slider checks are replaced with list checks: XYZ order; nothing shown at first; Z list labels; one plane; two Z planes at once ("2 of 2"); Y added; closes on a click elsewhere; untick all.
+- Docs: `docs/APP_README.md`, `starccm/README.md`, `tests/README.md` and `CHANGELOG.md` (2026-12-29).
+- Checks:
+  - `py -m unittest discover -s tests`: 115 OK.
+  - `py tests/run_browser_tests.py`: 248/248.
+  - Real case rendered headless with 4 X planes: gl error 0, summary "Across (X): 4 of 20"; the open list is at y 161, height 320, over the canvas.
+
+## 2026-12-29 (evening, 9) - Rear wing B confirmed by the repeat (Claude Code)
+
+**User request:** no new message; continues "yes, delete the 2D .sim files and submit the repeat".
+
+**Responses (verbatim)**
+
+> The repeat is solved, and the last iteration looks good: rear wing −2.095. The forces and surface data are complete, so I'll fetch them as soon as the login pause allows and evaluate them straight away.
+
+> The repeat of wing B is meshed and solved without errors, and the three leftover base copies are deleted (about 6 GB).
+>
+> At the last iteration, the rear wing is at **−2.095** and the whole car at **−6.83**. That's almost the same rear wing value as the first run (−2.092) and better than the −2.074 I had set, so B will very likely be confirmed.
+>
+> I'm downloading the full results at about 21:23. Then I'll check the averages and whether the flow behind the headrest stays attached.
+
+> Wing B is confirmed: −2.092 and −2.090, and the flow stays attached in both runs. While looking things up I also found a small mistake of mine: today's wing has **three** runs at 35/35 mm, not two. The third gave −2.014. I'm putting that right in the report too, and preparing the ride-height runs without submitting them.
+
+Final message:
+
+> **Wing B is confirmed: about 3 % more rear wing downforce than today.** The repeat gave −2.090, after −2.092 in the first run.
+>
+> | Mean of iterations 801–1000 | Runs | Rear wing CzA | Whole car CzA | CxA | Front share | Rear wing efficiency |
+> |---|---|---|---|---|---|---|
+> | Today (CB2) | 3 | −2.026 | −6.70 | −1.96 | 55.1 % | 2.20 |
+> | **B** | 2 | **−2.091** | **−6.86** | −2.06 | 54.2 % | 2.09 |
+>
+> - **Rear wing:** 0.065 better than today, above the limit of 0.05.
+> - **Flow:** attached in both runs, also behind the headrest.
+> - **Whole car:** 0.16 better on average. That is about as much as one run scatters, so only the rear wing's own gain is proven.
+> - **Drag:** 5 % more for the whole car. The rear wing's efficiency stays above your limit of 2.
+> - **Balance:** about 1 point closer to your 50 % target.
+>
+> **One correction:** I kept writing that today's wing has two runs at 35/35 mm. It has three; the third gave −2.014. The table above uses all three.
+>
+> **I wouldn't order the mould yet.** B's lower flap works hard behind the headrest, and at another ride height the flow could separate there, as it did on wing A. So I prepared B at the three heights we already have for today's car: 31/22 mm (straight), 36/24 mm (acceleration) and 23/33 mm (braking). B passes if the flow stays attached and the rear wing is better than today's at each height.
+>
+> **Storage:** the three runs need about 110 GB. To make room, I'd delete the solved .sim files of the three S1210 runs that didn't bring a gain (two with and one without the headrest cover) and the backup copy (.sim~) of the B repeat. All their results stay, but those three .sim files can't be opened anymore after that. It would just fit, with about 5 GB to spare.
+>
+> The solved .sim of the repeat is on Fritz in `1229_CB2_RWB_F1S5_R2`. The report is updated: [AERO_REPORT.pdf](../CFD_TOPO/report/AERO_REPORT.pdf), pages 21 and 22.
+>
+> Should I delete the solved .sim files of the three S1210 runs and the backup copy of the B repeat, and then submit wing B at the three ride heights?
+
+**Work record**
+
+- [V] 1229_CB2_RWB_F1S5_R2 (mesh 4702082, solver 4702190, post 4702301 still running at 21:22; 19.5 M cells), iterations 801-1000: rear wing -2.090, UT -2.241, FW -2.268, CzA -6.837, CxA -2.058, front 54.3 %, rear wing efficiency 2.09.
+- [V] Means: today (1227_CB1_RW_B20U20_EPF, 1228_CB2_FW_0, _R2) rear wing -2.026, CzA -6.699, CxA -1.957, front 55.1 %; B -2.091, -6.861, -2.059, 54.2 %. Reversed flow on the lower flap at most 3 %, on the main element's top side at most 5 % in both B runs; suction peak of the lower flap at y 20 -5.2 in both.
+- [V] 21:12 login: unsolved base copies in 1226_CB1_RH27_18, 1228_CB2_FW_B20G8_RH31_22, 1228_CB2_FW_G8_RH31_22 deleted (`clean3.sh`). Vault 997.3 GB with the running post.
+- Prepared, NOT submitted: CB2_RWB_F1S5_RH31_22, _RH36_24, _RH23_33 with front wing FW_0, as in today's runs at these heights (1228_CB2_FW_0_RH*: rear wing -1.864 / -1.993, -2.022, -2.010 / -2.005). `half_cases.txt` and its checksum not uploaded yet.
+- Rule before the result [A, own]: flow in the middle attached and rear wing better than today's mean at each height.
+- Report (36 pages, 68 runs) updated and looked at. Changed files: `report/`, `runs/RW2D/RUN.md`, `known/*B_F1S5_R2.txt`, `runs/SYM_parts/half_cases.txt`, `SHA256SUMS.half`, `runs/RWP_matrix/1229_CB2_RWB_F1S5_R2`, `STATUS.md`, `DECISIONS.md`, both `CHAT_HISTORY.md`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 — 3D viewer: slices with Keep and Clear instead of lists
+
+**User (verbatim)**
+
+> i think the first option was better.
+
+> also put the reset/clear button
+
+**Responses (verbatim, in order)**
+
+> Switching to the Keep button. Each direction gets its slider back, with a Keep button and removable tags for the planes you've kept.
+
+> Adding one **Clear** button to the slice bar. It hides every slice, removes the kept tags and puts the sliders back to their start.
+
+> Both suites pass. Checking the bar layout on the real case with some planes kept:
+
+> The bar grows to 141 px with four kept tags, and Clear ends up alone on a third line. I'll move Clear next to the "Slices" title so it doesn't take a line of its own.
+
+> Clear is next to the title now, and the bar is 117 px with four kept planes. A final test run after the HTML change:
+
+**Final response (verbatim)**
+
+> The slice bar works the first way now, and it has a Clear button.
+>
+> Each direction (X, Y, Z) has its checkbox and slider back:
+> - **Keep** leaves the plane at the slider shown, and you can move the slider on to the next one. Keep is greyed out while the direction is off or the plane is already kept.
+> - Kept planes appear as tags next to the slider, for example `x = -1000 mm ×`. Clicking a tag removes that plane.
+> - Kept planes stay shown even if you untick the direction; the checkbox only controls the plane at the slider.
+>
+> **Clear**, next to the "Slices" title, hides every slice, removes all tags and puts the sliders back to their start.
+>
+> On `1226_CB1_RH36_24` four kept X planes draw without errors. The bar is then 117 px high (two rows) and the picture is that much smaller.
+>
+> **Tests:** 115 unit tests OK and 249/249 browser checks (new: Keep adds a tag, the kept plane stays while the slider moves on, × removes it, Clear resets everything).
+>
+> Nothing is committed, pushed or published to SVN. `D:\3dv_new.tmp` is still there for you to delete.
+>
+> With many kept planes the tags wrap onto more lines and push the picture down; there's no limit. I checked the bar only by its layout sizes, not in a picture.
+
+**Work record**
+
+- `web/3d-viewer.js`:
+  - `showSliceControls` is back to checkbox + slider + position per direction, plus a Keep button and `.slice-kept` tags (× removes one). Planes shown before a rebuild start as kept.
+  - The drop-down lists and their `pointerdown` handler are removed.
+  - New `#slice-clear` listener: hides all slice parts and rebuilds the controls. It is shown only once slices are loaded.
+- `web/3d-viewer.html`: `button#slice-clear` after Load slices.
+- `web/3d-viewer.css`: slider/output styles back, plus `.slice-kept`; the list styles are removed.
+- `tests/browser/picker-mode.html`: slider checks back, plus Keep tag, kept plane stays while the slider moves, × removes, Clear hidden before loading, Clear resets.
+- Docs: `docs/APP_README.md`, `starccm/README.md`, `tests/README.md`, and the `CHANGELOG.md` 2026-12-29 bullet rewritten for Keep/Clear.
+- Checks:
+  - `py -m unittest discover -s tests`: 115 OK.
+  - `py tests/run_browser_tests.py`: 249/249.
+  - Real case with 4 kept X planes: gl error 0; slice bar 117 px, Clear at the title.
+
+## 2026-12-29 (night) - Rear wing B submitted at three ride heights (Claude Code)
+
+**User request (verbatim)**
+
+> yes, delete those and submit the three ride heights
+
+**Responses (verbatim)**
+
+> The test works: all or nothing, and it stops if a run is in use or unfinished (the "1 deleted" there only counts the line "nothing deleted"). The repeat's pictures should be done since about 22:00, so I'm starting now.
+
+> The four files are deleted, but nothing was submitted: Fritz's storage counter lags behind. It still showed 991 GB a few seconds after the deletion, so my space check stopped the submission. That's what it's there for. I'll submit again after the login pause, when the counter should be up to date.
+
+> The four files are deleted. The three runs aren't submitted yet, but that happens by itself at about 22:14.
+>
+> **Why the delay:** Fritz's storage counter lags a few minutes behind. Right after the deletion it still showed too much space in use, so my own space check stopped the submission. I'm trying again after the 10-minute login pause. If the counter still isn't up to date then, nothing is submitted and I'll tell you.
+>
+> **Deleted:** the solved .sim files of the three S1210 runs and the backup copy of the B repeat. All pictures and results are still there, and so are the solved .sim files of both B runs.
+
+> All three are in the queue. I'm setting up the status check and writing the logs.
+
+Final message:
+
+> **Wing B is now submitted at all three ride heights.** The three mesh jobs have been waiting in the queue since 22:14. If the queue stays short, the forces should be there at about 23:30.
+>
+> | Run on Fritz | Front / rear height | Situation | Mesh job | Today's rear wing to beat |
+> |---|---|---|---|---|
+> | `1229_CB2_RWB_F1S5_RH31_22` | 31/22 mm | straight | 4702718 | −1.93 (two runs) |
+> | `1229_CB2_RWB_F1S5_RH36_24` | 36/24 mm | acceleration | 4702719 | −2.02 (one run) |
+> | `1229_CB2_RWB_F1S5_RH23_33` | 23/33 mm | braking | 4702720 | −2.01 (two runs) |
+>
+> - **Pass or fail:** the flow behind the headrest must stay attached, and the rear wing must be better than today's at each height.
+> - **At 31/22 mm I'll be careful:** today's two runs there differ a lot (−1.86 and −1.99). A small difference won't prove anything at that height.
+> - **Storage:** 929.5 GB of 1048.6 GB was in use before these runs. They need about 110 GB, so they fit.
+>
+> I'll check the meshes in about 50 minutes and then send you the results.
+
+**Work record**
+
+- [V] 22:04 login, `del4.sh go` (tested on dummy folders): deleted `UPSI_BASE_1130.sim` of 1229_CB2_RWM_S1210N3 (9.94 GB), _R2 (9.86 GB), _NOHR (9.92 GB) and `UPSI_BASE_1130.sim~` of 1229_CB2_RWB_F1S5_R2 (6.13 GB). Vault 999.5 -> 929.5 GB (counter up to date only at 22:14).
+- [V] 22:14 login: mesh jobs 4702718 (31/22), 4702719 (36/24), 4702720 (23/33), front wing FW_0 as in 1228_CB2_FW_0_RH*. `RESERVE=-52`.
+- Changed files: `runs/RW2D/RUN.md`, `STATUS.md`, both `CHAT_HISTORY.md`; empty result folders `runs/RWP_matrix/1229_CB2_RWB_F1S5_RH*`.
+- No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (night) - New ride heights for 2027 and balance advice (Claude Code)
+
+**User request 1 (verbatim)**
+
+> check the three ride height runs
+
+**Response 1 (verbatim)**
+
+> It's 22:16, two minutes after I submitted the three runs, so there's nothing to see yet. Meshing alone takes about 20 minutes. At 22:14 all three were waiting in the queue, and I haven't logged in again since. I'm also keeping to your rule of not checking the cluster over and over.
+>
+> | When | What I check |
+> |---|---|
+> | **23:06** | meshes finished without errors, first solver values |
+> | **about 23:30** | full forces: whether wing B beats today's wing at each height, and whether the flow behind the headrest stays attached |
+>
+> Both times assume the queue stays as short as it was today. The 23:06 check starts by itself, and I'll write to you with the result.
+
+**User request 2 (verbatim, pasted table picture and messages)**
+
+> [Picture: "Neue Tabelle für 2027", columns Zustand, alt v / h [mm], neu v / h [mm], Wanken alt → neu; all values are in `D:\CFD_TOPO\runs\RH_map\RUN.md` and in section 5.1 of the report]
+>
+> Elias Schunk  [5:15 PM]
+> Had to fix the suspension CAD mess, but here’s an updated version. I’ll also send it to Tim to double check, but he takes a while to answer.
+>
+> What changed:
+>
+> Tyres now have stiffness (98 N/mm), this makes the biggest difference
+> Suspension compliance added (648 / 811 N/mm front / rear, from our torsion test)
+> Anti-dive/anti-squat added (from the 2027 skeleton)
+> Corrected springs 140 / 120 instead of 158 / 88 N/mm
+> Downforce CzA 6.7 instead of 7.0, 52 instead of 50 % front, and it drops as the car gets lower
+> Roll calculated around the roll axis, including the tyres
+> Accelerations partly from our Tau logs, braking at 1.7 g, with 2.6 g only as the extreme case
+> On the fast straight the car now sits about 8 mm lower at the front and 3 mm at the rear, in slow corners only about 2 mm. The values are good to about ±3 mm.
+> image.png Elias Schunk  [5:31 PM]
+> and also adding this
+> Corner at the limit: 58 km/h, FRH / RRH 29 / 29 mm, yaw -4°, steer 8°, roll 0.7°Archit Paneliya  [5:41 PM]
+> Okay, one question regarding balance. What would be ideal balance ?
+> [5:41 PM]So far I have tried to keep it 50% +- 3.
+> Elias Schunk  [5:52 PM]
+> About 50/50 should be fine, we were always understeering a little, so see if you can keep it in your range and if possible not move it to the rear
+
+**Responses 2 (verbatim)**
+
+> The three running heights came from the old table, so I'll check them against this new one, and check whether the car clears the ground at the lowest heights.
+
+> The old heights no longer match the car, and in hard braking the front wing nearly touches the ground. I'm adding that to the report, notes and logs now, then you get the summary.
+
+Final message:
+
+> The new table changes our plan: the car runs lower than the heights we have been simulating. I've added it to the report (section 5.1), including a ground clearance check of our parts.
+>
+> **Front wing in braking:** this is the most urgent point.
+>
+> | State | Front / rear mm | Front wing to ground |
+> |---|---|---|
+> | Braking 2.6 g (extreme case) | 9.1 / 33.9 | **0.3 mm** |
+> | Braking 1.7 g | 13.1 / 29.6 | 9.1 mm |
+> | Fast corner, 0.58° roll | 18.2 / 15.2 | 10.9 mm (floor 8.8 mm) |
+>
+> The heights are only good to ±3 mm, so today's front wing can touch the ground at 2.6 g. We should solve that in the front wing topic.
+>
+> **The three running simulations:** let them finish. Today's wing was run at the same heights, so the comparison for the mould still works.
+>
+> | Running | Closest new state |
+> |---|---|
+> | 36/24 | acceleration, 33.6 / 25.4 |
+> | 31/22 | typical corner, 32.3 / 25.9, but without roll |
+> | 23/33 | trail braking: same pitch, about 4 mm too high |
+>
+> **Not covered yet:** both straights and heavy braking. The typical straight (26.6 / 19.2) worries me most: November's car lost about 0.6 CzA on the floor at 26.9 / 17.9, and today's car has no result that low. After the rear wing decision I'd run 26.6/19.2, 18.4/15.3 and 13.1/29.6. They would replace the heights I had planned from the old table.
+>
+> **Balance:** your 50 ± 3 % stays. Elias doesn't want it moved to the rear, so I'll aim for 50–53 %. We're still above that: today's car has 55 % at 35/35 and 59 % at 23/33, and wing B has 54 % at 35/35. So a bit more rear load is still right, but we should stop at 50 %.
+>
+> **Limit corner (58 km/h, 29/29):** this needs a full-car run, so the right rear wheel has to be fixed first.
+>
+> **Two questions for Elias:**
+> 1. Is his 52 % front the number shown in STAR-CCM+? That one is too low because it uses 1600 mm instead of our 1530 mm wheelbase, and the correct value is about 55 %. I estimate this changes his heights by only about 1 mm.
+> 2. In the limit corner, does yaw −4° with steer +8° mean a left turn with the nose pointing into the corner? I need the right sign before that run.
+>
+> The check of the running simulations still starts at 23:06.
+
+**Work record**
+
+- [V] Ground clearance with `runs/RH_map/clearance_2027.py` (new): CB2 floor, front wing FW_0 and rear cover, rigid car, heights linear between the axles, with roll. Same values as the older `clearance.py` for 27/18 and 23/33.
+- [V] Front shares from `Coefficients_49.csv`, iterations 801-1000, times 1600/1530. November floor loss: 1103_SC02, `runs/SC_scenarios/RUN.md`.
+- [A] 52 instead of 55 % front changes the heights by about 1 mm (hand estimate at 30 m/s).
+- [V] Limit corner signs fit the STAR convention in `runs/SC_scenarios/RUN.md` (left turn, nose into the corner); Elias has not confirmed them.
+- Changed files: `report/AERO_REPORT.md`, `.pdf`, `.docx` (new section 5.1; pages 2, 8 and 9 looked at), `runs/RH_map/RUN.md`, `DECISIONS.md`, `STATUS.md`, both `CHAT_HISTORY.md`; memory `ride-heights-2027`, `front-share-target`.
+- No Fritz login, nothing submitted or deleted. No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-29 (night) - Message for Elias in vehicle dynamics terms (Claude Code)
+
+**User request (verbatim)**
+
+> he is vehicle dynamics teamlead so do not know about Star ccm
+
+**Response (verbatim)**
+
+> Written for: Elias, vehicle dynamics team lead, no CFD knowledge needed.
+>
+> You're right, my first question made no sense for him. The 52 % matches the uncorrected value from our simulations, so it most likely came from us. We should give him the right number instead of asking. Here's a message you can send:
+>
+> > Thanks, the new table helps a lot. One correction from our side and two short questions:
+> >
+> > **Aero balance:** please use about 55 % front instead of 52 %. Our old value was calculated with the wrong wheelbase (1600 instead of 1530 mm). It also changes with ride height:
+> >
+> > | Front / rear mm | CzA | Front share |
+> > |---|---|---|
+> > | 35 / 35 | 6.7 | 55 % |
+> > | 36 / 24 | 6.8 | 53 % |
+> > | 31 / 22 | 6.9 | 56 % |
+> > | 23 / 33 | 6.9 | 59 % |
+> >
+> > At these heights we don't see the downforce drop yet. We haven't simulated the current car any lower, but that comes next. We're working on bringing the balance down to 50–53 %.
+> >
+> > **Questions:**
+> > 1. Are your ride heights measured at the front and rear axle? With 9.1 / 33.9 mm at 2.6 g braking, our front wing is only 0.3 mm above the ground.
+> > 2. For the corner at the limit (yaw −4°, steer 8°): in a left turn, does the nose point into the corner or out of it?
+>
+> I expect the corrected balance to move his heights by only about 1 mm, so we can already work with his table.
+
+**Work record**
+
+- Values: 1228_CB2_FW_0* and 1227_CB1_RW_B20U20_EPF, means of iterations 801-1000, front share times 1600/1530 [V]. That the 52 % came from our uncorrected value (52.3 to 52.9) is likely, not confirmed [A].
+- The ground clearance assumes that the heights are at the axles [A]; question 1 checks that.
+- Memory `ride-heights-2027`: Elias's role added. No other files changed, no Fritz login; HoMo-CFD tests not run (no code change).
+
+## 2026-12-29 (night) - Elias's answers: braking case 1.7 g (Claude Code)
+
+**User request (verbatim)**
+
+> Elias Schunk  [10:58 PM]
+> The 2.6g is the lap time sim value, the max log value until now was 1,7g and yeah it is both front and rear.
+>
+> also he gave thumbs up to the left turn
+
+**Response (verbatim)**
+
+> Good news for the front wing: at 1.7 g it keeps about 9 mm to the ground, or about 6 mm in the worst case of his ±3 mm. So today's front wing isn't an urgent problem any more. The 0.3 mm only applied to the 2.6 g from the lap time simulation. My check assumes a rigid car on a flat road, so wing bending and bumps come on top.
+>
+> What I'm taking from his answers:
+>
+> | Point | We now use |
+> |---|---|
+> | Braking case | 1.7 g, 13.1 / 29.6 mm |
+> | Ride heights | measured at the front and rear axle, as I had assumed |
+> | Corner at the limit | left turn, yaw −4°, steer +8° |
+>
+> His thumbs up confirms the left turn, but not whether the nose points into the corner or out of it. I'll assume **into the corner**: the skidpad case in the older vehicle dynamics data has the same signs. That only matters once we run the corner, and the right rear wheel has to be fixed before that.
+>
+> The planned low heights stay the same: 26.6/19.2, 18.4/15.3 and 13.1/29.6, after the rear wing decision. The report is updated, and the check of the three running simulations starts at 23:06.
+
+**Work record**
+
+- [V] Front wing 9.1 mm above the ground at 13.1/29.6 mm (`runs/RH_map/clearance_2027.py`). [A] Nose into the corner: from the sign convention and state S08 in `runs/SC_scenarios/RUN.md` (yaw -2.03, steer +6.78).
+- Changed files: `report/AERO_REPORT.md`, `.pdf`, `.docx` (page 9 looked at), `runs/RH_map/RUN.md`, `STATUS.md`, both `CHAT_HISTORY.md`; memory `ride-heights-2027`.
+- No Fritz login; HoMo-CFD tests not run (no code change).
+
+## 2026-12-29 (night) - Rear wing B at three ride heights: results (Claude Code)
+
+**User request (verbatim, from 22:16)**
+
+> check the three ride height runs
+
+**Responses (verbatim)**
+
+> While that waits and downloads, I'm preparing the comparison: the wing tools only match parts at 35/35, so the wing has to be moved to each ride height first.
+
+> The check at 23:06 looks good: all three meshes finished without errors. 31/22 and 36/24 are fully solved, and 23/33 had 25 of 1000 steps left.
+>
+> The last values are encouraging, with a rear wing CzA of −2.065 at 31/22 and −2.056 at 36/24. Those are single end values, so I'm not comparing them with today's wing yet.
+>
+> The download starts by itself at about 23:21, after the login pause. After that I'll evaluate the averages and the flow behind the headrest, and send you the result with a recommendation for the mould.
+
+> Wing B is better than today's wing at all three heights, and the flow stays attached. I'm working out the efficiency and looking at the flow pictures, then the report.
+
+> The flow behind the headrest stays attached in the picture too. Now the report.
+
+Final message:
+
+> Wing B passed: it's better than today's wing at all three ride heights, and the flow behind the headrest stays attached everywhere. All three runs solved without errors; Fritz is still making the pictures.
+>
+> | Front / rear mm | Rear wing CzA, today | Rear wing CzA, B | Whole car CzA, today | Whole car CzA, B | Front share, today → B |
+> |---|---|---|---|---|---|
+> | 35 / 35 | −2.026 | **−2.091** | −6.70 | −6.86 | 55.1 → 54.2 % |
+> | 31 / 22 | −1.929 | **−2.062** | −6.87 | −7.13 | 55.9 → 55.3 % |
+> | 36 / 24 | −2.022 | **−2.059** | −6.84 | −6.85 | 53.3 → 52.3 % |
+> | 23 / 33 | −2.007 | **−2.047** | −6.91 | −7.00 | 58.9 → 58.6 % |
+>
+> - **Gain:** the rear wing makes about 3 % more downforce on average. At 36/24 and 23/33 the gain is only slightly larger than the scatter of a single run. What convinces me is that B wins at all four heights.
+> - **Cost:** the whole car has 4–6 % more drag. The wing's efficiency is 2.04–2.12, so it stays above your limit of 2.
+> - **Balance:** it moves 0.4–1 point to the rear, which is the right direction. In braking it's still far too much front, at 58.6 %. That's a job for the front wing.
+> - **Still open:** heights below 31/22 and corners. The lower flap also works close to its limit in the middle.
+>
+> **My recommendation:** take B as the new base, but don't make the mould yet. Changes to the front wing and undertray also change the air at the rear wing, and we only have one mould.
+>
+> **Next step:** run the car with wing B at the new low heights from Elias: 26.6/19.2, 18.4/15.3 and 13.1/29.6. That shows whether the floor holds there and whether the car stays below −6 CzA. Then we start with the front wing.
+>
+> There isn't enough space on Fritz for that yet. I'd delete the backup copies of tonight's three runs once their pictures are done, plus the solved files of the old CB1 base, which CB2 has replaced. Their results and pictures stay. You won't be able to open those CB1 runs in STAR-CCM+ any more.
+>
+> The report is updated, with wing B at the other heights on pages 22 and 23.
+>
+> Should I take wing B as the new base, delete the backup copies of tonight's three runs and the four solved CB1 files on Fritz (35/35, 31/22, 36/24 and 23/33), and submit wing B at 26.6/19.2, 18.4/15.3 and 13.1/29.6?
+
+**Work record**
+
+- [V] Fritz logins 23:06 (status) and 23:16 (download). Solver jobs 4702790 (31/22), 4702821 (36/24), 4702822 (23/33), all 1000 iterations; post-processing still running at 23:16. Vault 1028.8 GB.
+- [V] Means of iterations 801-1000; today = 1228_CB2_FW_0_RH* (31/22 and 23/33 two runs each, 36/24 one). Rear wing gain 0.065 / 0.133 / 0.037 / 0.039, mean 0.068.
+- [V] `undersides.py`: lower flap at most 3 % reversed flow at all heights, suction peak -5.0 to -5.2. New tool `runs/RW2D/heightstl.py` moves a wing STL to a solved ride height (turn found: -0.33 / -0.44 / +0.38 deg, expected -0.34 / -0.45 / +0.37).
+- Changed files: `report/AERO_REPORT.md`, `build.py`, `.pdf`, `.docx` (71 runs, 44 figures; pages 22 to 25 looked at), `runs/RW2D/RUN.md`, `DECISIONS.md`, `STATUS.md`, both `CHAT_HISTORY.md`, memory `one-new-mold-rw-main`; results in `runs/RWP_matrix/1229_CB2_RWB_F1S5_RH*`, `runs/RW2D/known/`.
+- Nothing submitted or deleted. No HoMo-CFD code changed, so its tests were not run.
+
+## 2026-12-30 - Is the CoP calculated on the ground? (Claude Code)
+
+**User request (verbatim)**
+
+> we calculate CoP on ground?
+
+**Responses (verbatim)**
+
+> I'll check it on the solved runs instead of answering from memory.
+
+> Yes. The CoP is the point on the ground (z = 0, between the tyres and the road) where the total aero force acts. Because it's taken at the ground, the drag is already included: drag acts high up on the car, so it takes load off the front axle and puts it on the rear.
+>
+> I checked this on the solved wing B run at 35/35. If I add up all pressure and friction forces on the car and take the moment about the ground, I get exactly STAR-CCM+'s value (0.5255).
+>
+> | Wing B, 35/35, last iteration | CoP ahead of the rear axle | Front share |
+> |---|---|---|
+> | **On the ground, with drag (what we use)** | **841 mm** | **55.0 %** |
+> | Downforce only, without drag | 1016 mm | 66.4 % |
+>
+> So the drag alone moves about 11 points to the rear. Most of that comes from the rear wing, whose drag acts about 0.93 m above the ground.
+>
+> - **Correct wheelbase:** the 841 mm is right, but STAR-CCM+ divides it by 1600 mm and shows 52.6 %. With our real 1530 mm it's 55.0 %.
+> - **Important for Elias:** our front share already contains the effect of the drag. If his model also applies the drag at a height above the ground, it counts it twice. You could send him this:
+>
+> > Our front share is calculated at ground level and already includes the pitching moment from drag. Please don't add the drag at a height again in your model.
+>
+> My last question is still open: wing B as the new base, deleting the old files on Fritz, and submitting the three low ride heights.
+
+**Work record**
+
+- [V] New `runs/SYM_parts/cop_ground.py` (run from `runs/`, argument = run folder): pressure and friction forces of the last iteration, moment about the y axis at z = 0. x/1600 = 0.5255 for 1229_CB2_RWB_F1S5 and 0.5318 for _RH31_22, both equal to STAR's column. With the moment taken at z = 300 mm it would be 0.581, so z = 0 is confirmed. Wheel bottoms at z = 0, axles at x 1530 and 0.
+- [V] Height of the drag centre: rear wing 934 mm, front wing 196 mm.
+- No project results changed, no Fritz login; HoMo-CFD tests not run (no code change there).
+
+## 2026-12-30 - CoP on the ground in the sim itself (Claude Code)
+
+**User request (verbatim)**
+
+> no, i'm asking if we also caluclate it on ground in our si9m?
+
+**Response (verbatim)**
+
+> Yes, our sim calculates it on the ground too. "CzA Front (percentage)" in STAR-CCM+ uses the moment about ground level (z = 0), with the drag included.
+>
+> I didn't open the formula inside the .sim. I recalculated the value from the solved surface data of two runs, and only ground level gives the sim's number:
+>
+> | Wing B, last iteration | Shown in the sim | Recalculated at the ground | Recalculated 300 mm above the ground |
+> |---|---|---|---|
+> | 35/35 | 0.5255 | **0.5255** | 0.5808 |
+> | 31/22 | 0.5318 | **0.5318** | 0.5839 |
+>
+> The only thing wrong in the sim is the wheelbase: it uses 1600 mm instead of 1530 mm. That's why I multiply its value by 1.046, for example 52.6 % → 55.0 %.
+
+**Work record**
+
+- [V] Numbers from `runs/SYM_parts/cop_ground.py` (previous entry). The report definition inside the .sim was not opened [U]. No files changed besides the logs; no tests needed.
+
+## 2026-12-30 - Wing B is the base (CB3), three low heights prepared, picture of the package (Claude Code)
+
+**User request (verbatim)**
+
+> yes, take wing B as base and submit the three low heights
+
+**Responses (verbatim)**
+
+> Starting with the case list, the checksums and the state on Fritz.
+>
+> The case list stops at tonight's three heights, so I'll add the new ones. Then one login uploads the list and checks the state and the space. It deletes and submits nothing.
+>
+> All three runs of last night are finished and the new parts list is correct on Fritz. Only 13 GB are free below the soft limit, though, and three runs need about 108 GB. I'll check my notes on what happens above the soft limit before going on.
+>
+> A short overshoot is allowed: you pointed out on 28 Dec that there's another 1 TB up to the hard limit. So I can submit all three without deleting anything. Your message didn't mention the deletion, so those files stay until you decide.
+>
+> While the login pause runs, I'll record the decision. By our naming, the new base is CB3 (CB2 with rear wing B).
+>
+> The decision is recorded. The job goes in when the 10-minute login pause ends at about 14:07. Then I'll check the three cases and finish the report.
+
+**User request (verbatim)**
+
+> GIVE ME IMAGE OF the package
+
+**Responses (verbatim)**
+
+> I'll look at which pictures and which solved 3D data of this package are on the laptop.
+>
+> The solved surface of this exact car is on the laptop, so I'll draw the picture from that and not sketch anything.
+>
+> Here is the new base package, CB3. I opened the picture on your screen:
+>
+> [CB3_package.png](../CFD_TOPO/runs/RWP_matrix/CB3_package.png)
+>
+> It's drawn from the solved surface of the 35/35 mm run, so it shows exactly the car that was simulated. The run is a half car, so I mirrored it for the picture.
+>
+> | Part | What it is |
+> |---|---|
+> | Front wing (red) | Today's closed PI front wing |
+> | Undertray (blue) | PI undertray without side wings |
+> | Rear wing (green) | Wing B: new main element with today's shape in the middle, lower flap 5° steeper |
+> | Covers (grey) | PI suspension cover and the covers behind the headrest |
+>
+> At 35/35 mm it makes a CzA of about −6.85, with 54 % on the front. The rear wing seems to float because its mount isn't in the simulation.
+>
+> The three low heights aren't submitted yet: they go in at about 14:07, when the login pause ends.
+
+**Work record**
+
+- [V] Fritz 13:56: all three RH runs of wing B finished (1371 pictures, 1000 iterations, no errors), vault 1035.6 GB of 1048.6 soft / 2097.2 hard. Nothing deleted.
+- `runs/SYM_parts/half_cases.txt` + `SHA256SUMS.half`: CB2_RWB_F1S5_RH27_19 (26.6/19.2), _RH18_15 (18.4/15.3), _RH13_30 (13.1/29.6), front wing FW_0; uploaded, checksums right on Fritz. Submission (prefix 1230, RESERVE=-150) waits for the login pause; job numbers in the next entry.
+- Base name CB3 = CB2 + rear wing B: DECISIONS.md, report text, memory. New `runs/RWP_matrix/package_pic.py` (picture from a solved .geo), picture `CB3_package.png`, also in the report. No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 - Three low ride heights submitted (Claude Code)
+
+**User request:** none new; continues "yes, take wing B as base and submit the three low heights" (previous entry).
+
+**Responses (verbatim)**
+
+> All three are in the queue with the right heights and parts. Now the notes and the report.
+>
+> The report shows an error of mine: the mean CzA of the two CB3 runs at 35/35 is −6.861, not −6.849. I'm correcting my notes, and also the report's first line and progress chart, which still show CB2.
+>
+> The three runs with wing B are submitted and waiting in the queue on Fritz:
+>
+> | Run | Front/rear height | Driving state | Mesh job |
+> |---|---|---|---|
+> | 1230_CB2_RWB_F1S5_RH27_19 | 26.6/19.2 mm | Typical straight | 4705362 |
+> | 1230_CB2_RWB_F1S5_RH18_15 | 18.4/15.3 mm | Fast straight | 4705363 |
+> | 1230_CB2_RWB_F1S5_RH13_30 | 13.1/29.6 mm | Braking at 1.7 g | 4705364 |
+>
+> Once they start, they need about two hours including the pictures. Yesterday's runs took that long.
+>
+> - **What I'll check:** whether CzA stays below −6 at every height, and whether the flow on the rear wing's lower flap stays attached. The biggest risk is the floor losing load on the two straights. The car of November lost about 0.6 CzA at 26.9/17.9 mm.
+> - **No direct comparison:** the old rear wing was never run at these heights.
+> - **Report:** it now shows CB3 as the base, with the picture of the package.
+> - **Correction:** the CzA of CB3 at 35/35 mm is −6.86 (mean of two runs). With the picture I wrote −6.85.
+>
+> **Storage:** nothing has been deleted. With these runs we'll be at about 1145 GB, roughly 95 GB above the soft limit. That is normally allowed for about 7 days. Deleting the files below frees about 115 GB. Forces, pictures and 3D data stay, but the four CB1 runs could then no longer be opened in STAR-CCM+.
+>
+> Should I delete the backup copies of last night's three wing B runs (31/22, 36/24 and 23/33) and the four solved CB1 .sim files (35/35, 31/22, 36/24 and 23/33) on Fritz?
+
+**Work record**
+
+- [V] 14:06: mesh jobs 4705362 / 4705363 / 4705364 (prefix 1230), FRH/RRH applied, parts checksums right. Vault 1035.6 GB before. Nothing deleted.
+- Report rebuilt (38 pages, 45 figures; pages 2 to 5 looked at): CB3 as base, picture, CB3 row in the progress chart (`report/build.py`). RUN.md, STATUS.md, DECISIONS.md (mean CzA in today's entry corrected), memory. No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 - Seven .sim files deleted on Fritz (Claude Code)
+
+**User request (verbatim)**
+
+> yes, delete those backups and the four CB1 files
+
+**Responses (verbatim)**
+
+> Before deleting, I'll check that the CB1 results are on the laptop. The script then checks every run again and deletes either all seven files or none.
+>
+> All seven files are gone, and the vault is at 996 GB, below the soft limit. Two of the low heights look finished. The third (26.6/19.2) has no "MESHED" mark, so its mesh seems to have failed. The next login checks all three and fetches the results.
+>
+> All seven files are deleted: the backup copies of last night's three wing B runs and the four solved CB1 .sim files. The vault went from 1108 GB to 996 GB, so we're about 50 GB below the soft limit again. The CB1 forces and 3D data are on the laptop too, and the solved .sim files of the wing B runs are still there.
+>
+> **The low heights:**
+> - **18.4/15.3 and 13.1/29.6 mm** have left the queue and look finished.
+> - **26.6/19.2 mm** never got a finished mesh, so it wasn't solved. CB1 failed close to there before, at 27/18: the mesher got stuck repairing two points until the time limit. I still have to check whether it's the same fault.
+>
+> I'm fetching the results and the mesh log now. That login has to wait for the 10-minute pause, then I'll send you the numbers.
+
+**Work record**
+
+- [V] 17:08, `del5.sh` (all or nothing, checks passed): `.sim~` of 1229_CB2_RWB_F1S5_RH31_22, _RH36_24, _RH23_33 and `.sim` of 1226_AE6L_CB1_50, 1226_CB1_RH31_22, _RH36_24, _RH23_33. Vault 1108.1 -> 996.2 GB. CB1 results on the laptop: `runs/CB_combined/1226_AE6L_CB1_50`, `runs/RH_map/1226_CB1_RH*`.
+- [V] 1230 runs: solver jobs 4705390 (18/15) and 4705391 (13/30); 1230_CB2_RWB_F1S5_RH27_19 has STARTED but no MESHED. No code changed; no tests needed.
+
+## 2026-12-30 - New aero scenarios from Tim Braungardt checked (Claude Code)
+
+**User request (verbatim)**
+
+> check the low height runs
+
+**Responses (verbatim)**
+
+> The download starts at 17:18, after the login pause. Until then I'll prepare the evaluation and a retry of the failed mesh with the height shifted by 0.1 mm.
+>
+> The check isn't finished yet. The download starts at 17:18, because I keep 10 minutes between logins to Fritz. Everything for the evaluation is ready, and I'll send you the numbers for 18.4/15.3 and 13.1/29.6 as soon as they're here.
+>
+> I've also prepared a retry for the failed 26.6/19.2 run, shifted by 0.1 mm. It isn't submitted: I want to see in the mesh log why it failed first.
+
+**User request (verbatim, pasted message plus file path)**
+
+> Tim Braungardt  [12:13 PM]
+> ** I wrote this message before christmas but forgot to send it to you
+> Hi, I have noticed that there was a mistake in the aero Scenarios.
+> For example the steering angle at skidpad should be around 10°…
+> maybe I should’ve a more detailed view on the data from the beginning and not trusting AI that much…
+> This version should be much better, but for ride heights you need to keep in mind that if you have bigger changes in cla or center of pressure or whatever these values will change directly. For this it is often a good solution to calculate new adapted data with the SetupHelper.
+> You shouldn’t use Skidpad Limit but the skipad reference case.
+> And it is still a simple calculation. So there are obviously no aeromaps or other variable aero stuff inside, but I think this is okay for now and we should only recheck results afterwards.
+>
+> If you recognise something weird let me know
+>
+> Ah and something I wanted to know. In the past it was always that aero values were calculated that the cop is on the ground. Is this still true?
+>
+> "C:\Users\Archit\Downloads\aeroStateEnvelope_AeroV6_dualTrack_20261230_120204.mat"
+
+**Responses (verbatim)**
+
+> Tim's message comes with a new version of the aero scenarios. I'll read the file and compare it with the old one and with Elias's new ride heights.
+>
+> The settings already hold the key point: drag is applied at 0 m height, so on the ground. The scenarios themselves are MATLAB tables, so I'll export those with MATLAB, for the old file as well.
+>
+> Tim's file has 14 scenarios. The old one had 9. I'll check the ground clearance at the new heights and the plausibility of a few values. The height results should be downloaded by now too.
+>
+> Tim's new version fixes the skidpad steering (9.1° now, 6.8° before) and we can use it. I'd just ask Tim about three points. **None of our running simulations has to be repeated:** the heights are within 1 to 2.5 mm of Elias's table, and that table is only good to about ±3 mm.
+>
+> | State | Tim, front/rear | Elias, front/rear |
+> |---|---|---|
+> | Typical straight | 24.3 / 18.3 mm | 26.6 / 19.2 mm |
+> | Fast straight | 17.0 / 14.0 mm | 18.4 / 15.3 mm |
+> | Heavy braking | 7.8 / 32.9 mm (2.8 g) | 13.1 / 29.6 mm (1.7 g) |
+> | Skidpad | 32.0 / 32.2 mm | 31.6 / 31.7 mm |
+>
+> **What looks weird:**
+> 1. **Braking is too hard.** The file brakes with 2.8 g and trail-brakes with 2.4 g, but Elias says the logs never went above 1.7 g. At 2.8 g our front wing would touch the ground (−1 mm).
+> 2. **The aero values are slightly off.** The file uses CzA 6.7, CxA 1.8 and 52 % front. Our new package has 6.86, 2.06 and 54 %.
+> 3. **Tyre loads are outside the tyre data.** Every scenario has at least one wheel above the range the tyre model was fitted for.
+>
+> The skidpad limit case has 9.7° of body slip with only 1.6° of steering, so Tim is right that we should use the reference case.
+>
+> **CoP:** yes, still on the ground. Tim's file also applies the drag at ground level, so both match.
+>
+> Written for: Tim, vehicle dynamics. You can send this:
+>
+> > Hi Tim, thanks, the new version looks much better. The skidpad steering makes sense now, and we'll use the reference case.
+> >
+> > CoP: yes, it's still calculated on the ground. The front share already includes the pitching moment from drag, so drag at height 0, as in your file, is correct.
+> >
+> > Our current values at 35/35 mm: CzA 6.86, CxA 2.06, 54 % front. Your file has 6.7, 1.8 and 52 %. The front share changes with pitch: about 52 % at 36/24 mm and 59 % at 23/33 mm. Could you update the values?
+> >
+> > Three things I noticed:
+> > 1. Heavy braking is at 2.8 g and trail braking at 2.4 g. Elias said the highest logged value is 1.7 g. At 2.8 g our front wing would touch the ground. Could you add a braking case at 1.7 g?
+> > 2. All scenarios are marked "AboveFitRange" for the wheel loads. Is that okay for the tyre model?
+> > 3. Your heights are 1 to 2.5 mm lower on the straights than in Elias's table from yesterday. Which one should we use?
+>
+> The low height runs are still being downloaded, and their numbers come next.
+
+**Work record**
+
+- [V] Tables exported with MATLAB from the new and the old .mat; copy of the new file in D:/CFD_TOPO, scenarios and check script in `runs/RH_map`. RUN.md there and memory updated.
+- `SYM_parts/half_cases.txt`: retry case CB2_RWB_F1S5_RH27_19b (26.5/19.1), checksum refreshed, NOT uploaded, NOT submitted. No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 - Results of the low ride heights: front wing fails in braking (Claude Code)
+
+**User request:** none new; answers "check the low height runs" (previous entry).
+
+**Responses (verbatim)**
+
+> The two runs are solved, and the braking height is a real problem: CzA is only −4.37, and both the front wing and the floor lose about half their load. I'll look at why before reporting it.
+>
+> The cause is clear in the pictures: at 13.1/29.6 the air jams under the front wing and separates, so the floor gets only dead air. The 26.6/19.2 mesh crashed in the front wheel zone. That's not the endless loop from before; a 0.1 mm shift fixed this crash in earlier runs. You already approved this height, so I'm submitting the retry at 26.5/19.1.
+>
+> One line in the report isn't right: on the fast straight the rear wing loses about 8 %, which isn't "little or nothing". I'm fixing that and writing up the notes.
+>
+> **Our front wing stops working in hard braking.** At 13.1/29.6 mm the car drops to a CzA of −4.37, far from our limit of −6. The fast straight just passes.
+>
+> | CB3, front/rear height | CzA | Front wing | Floor | Rear wing | CxA | Front share |
+> |---|---|---|---|---|---|---|
+> | 35/35 mm (two runs) | −6.86 | −2.26 | −2.26 | −2.09 | −2.06 | 54.2 % |
+> | Fast straight, 18.4/15.3 mm | −6.05 | −2.33 | −1.59 | −1.92 | −1.93 | 56.3 % |
+> | Braking 1.7 g, 13.1/29.6 mm | **−4.37** | **−1.29** | **−0.98** | −1.99 | −1.82 | **35.8 %** |
+> | Typical straight, 26.6/19.2 mm | mesh crashed | | | | | |
+>
+> - **Braking:** only 9.5 mm are left under the front wing. The air jams and separates there, so the floor behind it only gets slow air. You can see it in the simulation pictures, which I opened for you: [star_low.jpg](../CFD_TOPO/report/figs/star_low.jpg).
+> - **Where it starts:** with 19 to 21 mm under the wing it still works, so the limit is somewhere between 9.5 and 19 mm.
+> - **Fast straight:** the floor loses about 30 %. The front share is above our 53 % maximum.
+> - **Rear wing B:** the flow stays attached at both heights. On the fast straight its efficiency is 1.98, just under our limit of 2.
+> - **How sure:** it's one run per height, and such a small gap is hard to simulate accurately. Braking needs a repeat before we change anything.
+>
+> **Typical straight:** the mesh crashed in the front wheel zone, a fault we've fixed before with a 0.1 mm shift. You already approved this height, so the retry at 26.5/19.1 mm goes in at 17:28.
+>
+> **What I suggest next:** repeat the braking run. At the same time I'd prepare today's front wing 10 mm higher and show you the picture. That gives it about 19 mm in braking, but in an older study 10 mm cost about 0.33 CzA at 35/35 mm. It also moved the balance about 2 points to the rear, which would help us. If the repeat confirms the problem, this becomes the main goal for the front wing.
+>
+> The report has the new results.
+>
+> Should I submit the repeat of the braking run at 13.2/29.7 mm on Fritz?
+
+**Work record**
+
+- [V] Results, zones and mesh fault in `runs/RW2D/RUN.md`; data in `runs/RWP_matrix/1230_CB2_RWB_F1S5_RH18_15`, `_RH13_30`; `known/under_B_RH*.txt`, `span_B_RH*.txt`. [A] The cause is read from surface pressure, wall shear and one cut; one run per height.
+- Report rebuilt (39 pages, 46 figures, 73 runs; pages 2 and 23 to 25 looked at, one sentence corrected afterwards). STATUS.md, memory. Submission of the retry runs in the background (17:28). No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 - Braking repeat submitted, front wing 10 mm higher prepared (Claude Code)
+
+**User request (verbatim)**
+
+> yes, submit the braking repeat and prepare the raised front wing\
+
+**Responses (verbatim)**
+
+> The retry login hasn't gone out yet, so I can put both runs into it and save a login.
+>
+> The braking repeat is now in the same login as the retry. For the raised wing the critical spot is where the top flap meets the nose: today they touch. I'll check how much room there is.
+>
+> The nose side slopes at about 45°, so a 10 mm higher wing needs the inner ends of the two upper flaps cut back by 10 mm. Everything else just moves up. The wing, endplates included, keeps its shape.
+>
+> All checks pass: it's legal, closed, and sits on the nose the same way as today. Now the picture.
+>
+> Wrong `positions` file picked up (there's one in each folder). Fixing the import order, and reading the submission result.
+>
+> Both runs are submitted. The picture script also shows something I got wrong: the 9.5 mm is at the endplate, while the main element itself still has 26 mm. I'll check that properly and look at the picture.
+>
+> The picture needs a small layout fix. I also have to correct my explanation. The narrow 9.5 mm is only at the endplate. What decides is the gap under the main element: it still works at 39 to 41 mm and fails at 26 mm. The raised wing gets 36 mm there.
+>
+> The braking repeat is submitted, and the raised front wing is ready. I opened its picture for you: [raise.png](../CFD_TOPO/runs/FWP_matrix/raise.png).
+>
+> **Submitted at 17:28:**
+>
+> | Run | Front/rear height | Mesh job |
+> |---|---|---|
+> | Braking repeat, 1230_CB2_RWB_F1S5_RH13_30_R2 | 13.2/29.7 mm | 4706428 |
+> | Typical straight, second try, 1230_CB2_RWB_F1S5_RH27_19b | 26.5/19.1 mm | 4706427 |
+>
+> Both should be done about two hours after they start.
+>
+> **Raised front wing (FW_U10):**
+> - **What changes:** the whole wing moves up 10 mm, endplates included. No new mould is needed, only a different mount.
+> - **At the nose:** the two upper flaps have to be cut 10 mm shorter there, otherwise they would run into it.
+> - **Checks:** it passes the rules check, and the highest point is at 332 mm.
+>
+> **Correction:** I said only 9.5 mm are left under the front wing in braking. That's just the endplates. What matters most is the main element, and it has 26 mm:
+>
+> | Height | Gap under the main element | Does the wing work? |
+> |---|---|---|
+> | Fast straight, 18.4/15.3 mm | 41 mm | yes |
+> | 23/33 mm | 39 mm | yes |
+> | Braking, today's wing | 26 mm | no |
+> | Braking, wing 10 mm higher | 36 mm | not solved yet |
+>
+> So 10 mm may be just enough, but it isn't certain. The report is corrected too.
+>
+> I'd run the raised wing now, without waiting for the repeat, to save about two hours. It needs braking to see if it helps, and 35/35 mm to see what it costs. We'd then be about 90 GB above the soft storage limit for a few days. That's allowed, and the backup copies can go afterwards.
+>
+> Should I submit the raised front wing at 13.1/29.6 mm and at 35/35 mm on Fritz?
+
+**Work record**
+
+- [V] 17:28 one login, mesh jobs 4706427 and 4706428; vault 995.7 GB before.
+- New in `runs/FWP_matrix`: `raise.py`, `raise.txt`, `frontwing_FW_U10.stl`, `raise_picture.py`, `raise.png`; RUN.md there and in `runs/RW2D` (correction of the 9.5 mm). Cases CB3_FW_U10 and _RH13_30 in `SYM_parts/half_cases.txt`, checksums refreshed, not uploaded.
+- [A] That the gap under the main element decides is read from five heights with one wing, not proven.
+- Report rebuilt (40 pages, 47 figures; pages 32 to 34 looked at). Memory corrected. No HoMo-CFD code changed; no tests needed.
+
+## 2026-12-30 18:17 - Radiator as a porous block, undertray opened
+
+**User:**
+
+> we are using Alphacool ES Aluminium 280mm T27 radiators. i want you to put a block of same size in sim. and open the side wall in UT.
+
+**Claude:**
+
+> New topic, so first the facts: the radiator's exact size, whether our CAD already has a position for it, and what the undertray side wall looks like there.
+
+**Claude:**
+
+> The 2026 car CAD already has a cooling system with radiators and ducts, so the position is known there. I'll look up the radiator's dimensions and how I exported parts from NX last time.
+
+**User:**
+
+> Tool loaded.
+
+**Claude:**
+
+> The 2027 car model has the same cooling folder. I'll read it out of NX (read-only, nothing is saved) to get the radiator and duct positions.
+
+**Claude:**
+
+> The current CAD already has exactly this radiator in place: "RADIATOR_TAU" is 316 × 140 × 27 mm. It stands upright in front of the left rear wheel. Now I'll see how it sits against the undertray's side wall.
+
+**Claude:**
+
+> The radiator sits exactly where the undertray has its ramp in front of the rear wheel, so the two collide today. Several walls there could be "the side wall". I'll colour them in one clear picture so you can point at the right one.
+
+**User:**
+
+> you do not need to place the radiator same as last car. put is staright facing forward. the wall is old which does not make sance now
+
+**Claude:**
+
+> Understood: the radiator goes in straight, facing forward, and the old wall comes out. I'm now cutting the wall out of the undertray and will show you a picture before anything is submitted.
+
+**User:**
+
+> main point was to make a radiator block and give it porus region or something
+
+**Claude:**
+
+> Clear: the radiator becomes a porous block that air can pass through, not a solid one. I'll check how our simulation setup creates its regions, so the block can get its own porous region.
+
+**User:**
+
+> Tool loaded.
+
+**Claude:**
+
+> The simulation template already has a heat-exchanger region called "HX" with inlet, outlet and a fan. That may be exactly what we need, so I'll read how it works.
+
+**User:**
+
+> so the purple wall was a placeholder for raditor. and green wall, we planned to open/remove completely or partially
+
+**Claude:**
+
+> That settles the geometry. The purple wall goes and the radiator stands in its place, facing straight forward. The green side wall comes out, and the ramp stays. I'm checking how the ramp ends there, so the radiator fits up against it.
+
+**Claude:**
+
+> The old local team simulations may still hold the heat-exchanger region and its resistance values. I'll search all four in parallel, with a time limit.
+
+**Claude:**
+
+> The old heat-exchanger region was deleted from the team's simulation, and only an empty mass-flow report is left. So I'll build a new porous region. First the geometry: I'm cutting out the purple wall and closing the surface cleanly.
+
+**Claude:**
+
+> The cut is clean: one closed outline is left, which I can fill exactly. Now I'm building the new undertray for both sides, placing the radiator block and checking it against every other car part.
+
+**Claude:**
+
+> Cutting out the wall added no open edges (46 before, 46 after). Next: remove the green wall, mirror to the right side, and check the space around the radiator.
+
+**Claude:**
+
+> The radiator is 55 mm in front of the tyre and clear of all other parts. The builder is too slow because it repeats one search many times, so I'm fixing that.
+
+**Claude:**
+
+> The new undertray file is ready: 268,754 triangles, no open edges, both ramps still there. Next I'll draw the picture. In the same step I'll check, read-only on Fritz, the exact STAR-CCM+ commands for a porous region and whether the two runs have finished.
+
+**Claude:**
+
+> STAR-CCM+ 2506 is installed on this laptop, the same version we use on Fritz. So I can check and compile the new macro here, without a login. No simulation runs on the laptop.
+
+**Claude:**
+
+> I have all the commands I need. Now I'm writing the radiator step into a copy of our mesh macro and compiling it against STAR-CCM+ 2506.
+
+**Claude:**
+
+> The macro compiles without errors, and nothing in our base macro was removed. Last step before I can offer the run: the case list and the submit script.
+
+**User:**
+
+> one more thing, we do not have a fan this year anywhere for radiators
+
+**Claude:**
+
+> Good, that fits: the block has no fan, so only the air from driving goes through it. I'll note that and finish the submit script.
+
+**Claude:**
+
+> The radiator is ready as a porous block, but nothing has been submitted yet. The picture is [radiator.png](../CFD_TOPO/runs/RAD_block/radiator.png), and it should be open in your editor.
+>
+> **What I changed (both sides of the car)**
+> - **Purple wall:** out. The radiator stands in its place, upright and facing straight forward.
+> - **Green side wall:** completely out. The orange ramp stays.
+> - **Radiator:** 316 × 140 × 27 mm, with no fan. It is 55 mm in front of the rear tyre and touches nothing.
+>
+> **What you should know**
+> - **Air resistance is my estimate.** I found no pressure curve from Alphacool, so I calculated it from the fins: about 140 Pa at 5 m/s. If you can get a curve or a measurement, I'll put it in.
+> - **There is a gap beside the radiator.** It is narrower than the old wall, so about 100 mm on the inner side is open and air can go past it. A plate could close that later.
+> - **Only 35/35 mm for now.** The block doesn't move with the car yet, so other ride heights need a small extra step.
+> - **The radiator's own drag** is given separately and isn't part of CxA.
+>
+> The new setup compiles with our STAR-CCM+ version, but it has never run. If the mesh fails, the solver won't start. The run takes about 2 hours, and I'd compare it with CB3 at 35/35 mm (CzA −6.86). It needs about 36 GB, which puts us roughly 55 GB over the soft storage limit for a few days.
+>
+> I haven't checked the two ride height runs from this afternoon yet. The raised front wing is also still waiting for your yes.
+>
+> Sources: [Alphacool](https://shop.alphacool.com/en/shop/radiators/industrial-radiators/rad-alphacool-es-aluminum-280-mm-t27-for-industry-only), [Galaxus (20 fins per inch)](https://www.galaxus.de/en/s1/product/alphacool-alpha-es-aluminium-280-mm-t27-industry-1021478-140-mm-water-cooling-radiators-31986698)
+>
+> Should I submit one run with the radiator and the opened undertray at 35/35 mm on Fritz?
+
+**Work record**
+
+- New `runs/RAD_block`: `cad/` (radiator and duct from the 2027 NX model, read-only export), `build_ut.py`, `undertray_1130c_nosw_picover_rad_full.stl`, `mesh_rad.java`, `rad_picture.py`, `radiator.png`, `walls_picture.py`, `walls.png`, RUN.md.
+- [V] New undertray without open edges on both sides; radiator 55 mm from the tyre, 5 mm behind the ramp. [V] `mesh_rad.java` and the changed post macro compile against STAR-CCM+ 20.04.007 on the laptop. [U] Never run.
+- [A] Air resistance PV 490, PI 107, estimated from the fins. No fan (owner).
+- `SYM_parts`: case CB3_RAD in `half_cases.txt`, `half_setup.sh` takes `mesh_rad.java` for names with _RAD and prints force and air speed, checksums refreshed. Not uploaded.
+- `RWP_matrix/package_pic.py`: small scenes are painted from back to front (seconds instead of minutes).
+- No login in this task: the Fritz check announced above wasn't needed, the libraries are on the laptop. The two runs submitted at 17:28 are not checked yet. No HoMo-CFD code changed; no tests needed.
