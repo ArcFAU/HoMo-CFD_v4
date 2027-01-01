@@ -107,6 +107,9 @@ class FakeWinScp(cluster.WinScp):
         if "sbatch --version" in script:
             return self.code, "Session started.\nslurm 25.11.8"
         if "&& sbatch mesh.sh" in script:
+            # Like SLURM: the new job is in the queue (pending) from the moment it is submitted.
+            folder = re.search(r'call cd "([^"]+)" && sbatch', script).group(1)
+            self.jobs_output += f"\n{cluster.JOB_PREFIX}4242|mesh|PENDING|0:00|{folder}"
             return self.code, "Session started.\nSubmitted batch job 4242"
         fetch = re.search(r'^get "[^"]+" "([^"]+)"', script, re.M)
         if fetch:

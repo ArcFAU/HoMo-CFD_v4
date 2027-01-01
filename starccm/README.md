@@ -163,7 +163,10 @@ shows the folder in the results tree as **3D-data · 3D viewer**:
   × removes one) while the slider moves on; **Clear** hides them all. Size: on a half car (`1226_CB1_RH36_24`,
   test on Fritz 2026-12-28) the default spacing gave 42 planes (20 across, 12
   lengthwise, 10 horizontal): 73 MB plus 7.8 MB per field, 104 MB with four
-  fields. A full car has about 11 more lengthwise planes.
+  fields. A full car has about 11 more lengthwise planes. Since 2027-01-01 the
+  slices also get the velocity direction as `VelocityX/Y/Z` (made for the export
+  like the wall shear stress components) for the viewer's **Streaks**, about
+  23 MB more on that half car.
 - **`fields.txt`**: every field function of the simulation (name, display name,
   type), to look up names.
 

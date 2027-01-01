@@ -68,6 +68,8 @@ ENSIGHT_FIELDS = {
 }
 # The flow case (export3D.java's <sim>_flow.case): Lambda2 triangle values; no wall fields such as CpX.
 ENSIGHT_FLOW_FIELDS = {"PressureCoefficient": 0.0, "Velocity Magnitude": 25.0}
+# The slices also have the velocity components (for the streaks): flow along +X.
+ENSIGHT_SLICE_FIELDS = {**ENSIGHT_FLOW_FIELDS, "VelocityX": 1.0, "VelocityY": 0.0, "VelocityZ": 0.0}
 # The streamlines case (<sim>_streamlines.case): two rows (parts) of four lines (bar2) starting 5 cm in front
 # of the car (Frontwing spans x 0…2) at y = 0, 0.25, 0.5, 0.75. Row 1 (z = 0.3) runs on to 1.5 m behind the car;
 # the viewer cuts it at 1 m. Like STAR-CCM+, lines come in pieces: y = 0.5 is split at a shared point and
@@ -190,7 +192,7 @@ def write_ensight(folder):
         parts += [record("quad4"), struct.pack("<i", len(quads) // 4), struct.pack(f"<{len(quads)}i", *quads)]
     (folder / "test_slices.geo").write_bytes(b"".join(header + parts))
     lines = ["FORMAT", "type: ensight gold", "", "GEOMETRY", "model: test_slices.geo", "", "VARIABLE"]
-    for name, value in ENSIGHT_FLOW_FIELDS.items():
+    for name, value in ENSIGHT_SLICE_FIELDS.items():
         file = name.replace(" ", "")
         (folder / f"test_slices.{file}").write_bytes(b"".join(
             [record(name)] + [b for part_id, points in enumerate(slices.values(), start=1)

@@ -316,6 +316,7 @@ class ClusterApiTests(ApiTests):
         serve.Handler.remote_cases = set()
         serve.Handler.remote_info = {}
         serve.Handler.submitted.clear()
+        serve.Handler.submitted_at.clear()
         serve.Handler.creating.clear()
         serve.Handler.winscp = self.saved_winscp
         super().tearDown()
@@ -420,6 +421,17 @@ class ClusterApiTests(ApiTests):
         sync = next(line for line in self.fake.scripts[-1] if line.startswith("synchronize"))
         self.assertIn(str(self.working_dir / "inProgress" / "caseC"), sync)
         self.assertIn('"/home/vault/g/u/caseC"', sync)
+
+    def test_deleted_download_no_longer_shows_downloaded(self):
+        self.save_cluster()
+        self.post("/api/cluster/cases", {})
+        self.post("/api/cluster/download", {"case": "caseC"})
+        self.assertEqual(self.wait_for_download("caseC"), "done")
+        shutil.rmtree(self.working_dir / "finished" / "caseC")
+        status, data = self.request("GET", "/api/cluster/downloads")
+        self.assertNotIn("caseC", json.loads(data), "the poll forgets it")
+        caseC = next(case for case in self.post("/api/cluster/cases", {})[1]["cases"] if case["name"] == "caseC")
+        self.assertEqual((caseC["local"], caseC["download"]), (None, None), "the list offers it for download again")
 
     def test_download_checks(self):
         self.save_cluster()
@@ -550,6 +562,14 @@ class ClusterApiTests(ApiTests):
         self.assertEqual((status, data), (200, {"ok": True, "jobId": "4242"}))
         self.assertIn(cluster.open_command("Other"), self.fake.scripts[-1], "started with the job session")
         self.assertEqual(self.post("/api/cluster/submit", {"case": "caseF"})[0], 409)
+        # A queue read that began before the submission keeps it; one begun after it, without the job, lets it go.
+        serve.Handler.submitted_at["caseF"] = time.time() + 3600
+        caseF = lambda: next(case for case in self.post("/api/cluster/cases", {})[1]["cases"] if case["name"] == "caseF")
+        self.assertEqual(caseF()["submittedJob"], "4242")
+        self.fake.jobs_output = "\n".join(line for line in self.fake.jobs_output.splitlines() if "4242|" not in line)
+        serve.Handler.submitted_at["caseF"] = 0
+        self.assertIsNone(caseF()["submittedJob"], "the job left the queue")
+        self.assertEqual(self.post("/api/cluster/submit", {"case": "caseF"})[0], 200, "a still prepared case can start again")
 
     def test_submit_needs_job_session(self):
         self.save_cluster()

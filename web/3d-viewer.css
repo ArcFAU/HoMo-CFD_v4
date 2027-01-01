@@ -47,6 +47,10 @@
 /* The case's coefficients, top right. */
 .cfd3d-coefficients { position: absolute; top: 12px; right: 12px; max-width: 260px; padding: 8px 10px; font-size: 12px; color: var(--text); background: rgba(12, 18, 25, .85); border: 1px solid var(--border); border-radius: 8px; }
 .cfd3d-coefficients[hidden] { display: none; }
+/* Car parts (3d-viewer.js showPartToggles): a checkbox each, on the left; scrolls before it reaches the axes widget. */
+.cfd3d-car-parts { position: absolute; top: 12px; left: 12px; max-height: calc(100% - 150px); overflow-y: auto; padding: 8px 10px; font-size: 12px; color: var(--text); background: rgba(12, 18, 25, .85); border: 1px solid var(--border); border-radius: 8px; }
+.cfd3d-car-parts[hidden] { display: none; }
+#car-parts { display: grid; gap: 3px; margin-top: 5px; }
 .cfd3d-coefficients .coefficient-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .cfd3d-coefficients .coefficient-title b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cfd3d-coefficients .coefficient-title button { padding: 0 6px; }

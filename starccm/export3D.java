@@ -11,7 +11,7 @@
 //   horizontally (z, above the ground = the car's lowest point, up to its top),
 // - fields.txt: every field function of the simulation, to look up names.
 // The car also gets the wall shear stress direction (WallShearStressX/Y/Z) for the viewer's surface
-// flow lines. The exports run separately, so a problem with the flow parts, the streamlines or the
+// flow lines, the slices the velocity direction (VelocityX/Y/Z) for its streaks. The exports run separately, so a problem with the flow parts, the streamlines or the
 // slices never costs the car data.
 // postprocessing.java plays it at the end; it can also be played on its own in STAR-CCM+
 // (File > Macro > Play Macro). Written for STAR-CCM+ 2506 (20.04).
@@ -117,7 +117,7 @@ public class export3D extends StarMacro {
             }
             ArrayList<FieldFunction> fields = fields(FIELDS, MAGNITUDES, true);
             if (!"false".equalsIgnoreCase(setting("3D-Data/Surface Flow"))) {
-                fields.addAll(shearComponents());
+                fields.addAll(components("WallShearStress", "surface flow"));
             }
             ArrayList<FieldFunction> flowFields = fields(FLOW_FIELDS, FLOW_MAGNITUDES, false);
 
@@ -172,12 +172,15 @@ public class export3D extends StarMacro {
                 try {
                     ArrayList<Part> slices = slices(regions, surfaces);
                     if (!slices.isEmpty()) {
-                        export(new File(folder, name + "_slices.case"), new ArrayList<Boundary>(), slices, flowFields);
+                        // Plus the velocity direction, for the viewer's streaks on the slices.
+                        ArrayList<FieldFunction> sliceFields = new ArrayList<>(flowFields);
+                        sliceFields.addAll(components("Velocity", "streaks on the slices"));
+                        export(new File(folder, name + "_slices.case"), new ArrayList<Boundary>(), slices, sliceFields);
                         ArrayList<String> sliceNames = new ArrayList<>();
                         for (Part slice : slices) {
                             sliceNames.add(slice.getPresentationName());
                         }
-                        simulation.println("export3D: slices " + sliceNames + " with " + flowFields.size() + " fields written");
+                        simulation.println("export3D: slices " + sliceNames + " with " + sliceFields.size() + " fields written");
                     }
                 } catch (Exception e) {
                     simulation.println("export3D: slices failed, the other 3D data is complete: " + e);
@@ -195,18 +198,19 @@ public class export3D extends StarMacro {
         }
     }
 
-    // Wall shear stress direction for the viewer's surface flow lines: its x, y and z components as
-    // field functions WallShearStressX/Y/Z (made for the export when the simulation has none).
-    private ArrayList<FieldFunction> shearComponents() {
+    // A vector's direction for the viewer (wall shear stress: surface flow on the car; velocity: streaks
+    // on the slices): its x, y and z components as field functions <vector>X/Y/Z, made for the export
+    // when the simulation has none.
+    private ArrayList<FieldFunction> components(String vector, String use) {
         ArrayList<FieldFunction> found = new ArrayList<>();
-        FieldFunction shear = find("WallShearStress");
-        if (shear == null) {
-            simulation.println("export3D: no field function WallShearStress, no surface flow");
+        FieldFunction function = find(vector);
+        if (function == null) {
+            simulation.println("export3D: no field function " + vector + ", no " + use);
             return found;
         }
         FieldFunctionManager functions = simulation.getFieldFunctionManager();
         for (int axis = 0; axis < 3; axis++) {
-            String name = "WallShearStress" + "XYZ".charAt(axis);
+            String name = vector + "XYZ".charAt(axis);
             if (functions.hasFunction(name)) {
                 found.add(functions.getFunction(name));
                 continue;
@@ -215,7 +219,7 @@ public class export3D extends StarMacro {
             temporaryFunctions.add(component);
             component.setFunctionName(name);
             component.setPresentationName(name);
-            component.setDefinition("$${" + shear.getFunctionName() + "}[" + axis + "]");
+            component.setDefinition("$${" + function.getFunctionName() + "}[" + axis + "]");
             found.add(component);
         }
         return found;

@@ -200,7 +200,7 @@ function makeRenderer(data){if(!gl)throw Error("WebGL2 is unavailable in this br
 function draw(){if(!renderer)return;const d=Math.min(devicePixelRatio||1,2),w=Math.max(1,canvas.clientWidth*d),h=Math.max(1,canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(...(sky?[0,0,0,0]:[.055,.07,.09,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(renderer.program);gl.bindVertexArray(renderer.vao);const u=n=>gl.getUniformLocation(renderer.program,n),data=model,view=viewBasis();setCamera(renderer.program,w,h,view);gl.uniform1f(u("shading"),shading?1:0);const [lo,hi]=colorLimits();gl.uniform1f(u("lo"),lo);gl.uniform1f(u("hi"),hi);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);
   // Surfaces sit a little behind the lines drawn on them (streamlines, surface flow).
   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,renderer.ib);drawRanges(renderer.program);gl.disable(gl.POLYGON_OFFSET_FILL);
-  if(surfaceFlow&&surfaceFlowOn)drawSurfaceFlow(w,h,view);
+  if(surfaceFlow&&(surfaceFlowOn||sliceStreaksOn))drawSurfaceFlow(w,h,view);
   // Lines keep their width in screen (CSS) pixels on any display.
   const lines=renderer.lines,lu=n=>gl.getUniformLocation(lines.program,n);gl.useProgram(lines.program);gl.bindVertexArray(lines.vao);setCamera(lines.program,w,h,view);gl.uniform1f(lu("lo"),lo);gl.uniform1f(lu("hi"),hi);gl.uniform1f(lu("width"),lineWidth*w/Math.max(1,canvas.clientWidth));gl.bindBuffer(gl.ARRAY_BUFFER,lines.segments);
   for(const range of renderer.lineRanges??[])if(range.count&&!hiddenParts.has(range.name)){const offset=range.start/2*32;gl.vertexAttribPointer(lines.a,4,gl.FLOAT,false,32,offset);gl.vertexAttribPointer(lines.b,4,gl.FLOAT,false,32,offset+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,range.count/2);}
@@ -211,22 +211,29 @@ function draw(){if(!renderer)return;const d=Math.min(devicePixelRatio||1,2),w=Ma
 // which leaves streaks along the flow. They brighten and darken the field colours already drawn.
 // The wall shear stress components come from the car case, read when the checkbox is first ticked.
 const SHEAR_FIELDS=["WallShearStressX","WallShearStressY","WallShearStressZ"];
+// Streaks on the slices: the same drawing along the velocity (export3D.java writes its components on the slices).
+const SLICE_FLOW_FIELDS=["VelocityX","VelocityY","VelocityZ"];
 const SURFACE_FLOW={key:"surface-flow",label:"Surface flow",title:"Wall shear stress direction, like oil flow: streaks along the surface over the field colours"};
-let surfaceFlow=null,surfaceFlowOn=false;
+let surfaceFlow=null,surfaceFlowOn=false,sliceStreaksOn=false;
 const FLOW_DIRECTION_FS=`#version 300 es
-precision highp float;in vec3 world,normal,shear;uniform vec3 right,up;uniform float cell;out vec4 color;${CROP_GLSL}
+precision highp float;in vec3 world,normal,shear;uniform vec3 right,up;uniform float cell,kind;uniform bool streaks;out vec4 color;${CROP_GLSL}
 void main(){if(cropped(world))discard;vec3 n=normalize(normal+vec3(1e-9)),t=shear-dot(shear,n)*n;vec2 d=vec2(dot(t,right),dot(t,up));float l=length(d);
   uvec3 c=uvec3(ivec3(floor(world/cell)));uint h=c.x*73856093u^c.y*19349663u^c.z*83492791u;h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;
-  color=l>0.?vec4(d/l*.5+.5,float(h&255u)/255.,1.):vec4(0.);}`;
+  // Alpha: 1 on the car, .75 on slices (kind), 0 where nothing flows.
+  color=streaks&&l>0.?vec4(d/l*.5+.5,float(h&255u)/255.,kind):vec4(0.);}`;
 const LIC_FS=`#version 300 es
 precision highp float;uniform sampler2D flow;out vec4 color;
 void main(){vec4 f=texelFetch(flow,ivec2(gl_FragCoord.xy),0);if(f.a<.5){color=vec4(.5);return;}float sum=f.b,n=1.;
-  for(int side=-1;side<=1;side+=2){vec2 q=gl_FragCoord.xy;vec4 g=f;for(int i=0;i<20;i++){q+=float(side)*(g.rg*2.-1.);g=texelFetch(flow,ivec2(q),0);if(g.a<.5)break;sum+=g.b;n+=1.;}}
-  // The mean of n noise values spreads as 1/sqrt(n): stretched back to full contrast.
-  float v=clamp((sum/n-.5)*sqrt(n)*.9+.5,0.,1.);color=vec4(vec3(.5*(.45+1.1*v)),.5);}`;
-async function showSurfaceFlow(on){surfaceFlowOn=on;
-  if(on&&!surfaceFlow&&renderer){message.hidden=false;message.textContent="Reading the wall shear stress…";await new Promise(requestAnimationFrame);
-    for(const [axis,name] of SHEAR_FIELDS.entries())for(const set of caseSets)if(set.files.has(name))readValues(await readDataFile(set.files.get(name)),set.parts,`s${axis}`);
+  // Slices as in STAR-CCM+'s Velocity section pictures: longer streaks, gentle contrast; the car: oil-flow streaks.
+  bool slice=f.a<.9;int steps=slice?30:20;
+  for(int side=-1;side<=1;side+=2){vec2 q=gl_FragCoord.xy;vec4 g=f;for(int i=0;i<30;i++){if(i>=steps)break;q+=float(side)*(g.rg*2.-1.);g=texelFetch(flow,ivec2(q),0);if(g.a<.5)break;sum+=g.b;n+=1.;}}
+  // The mean of n noise values spreads as 1/sqrt(n): stretched back to full contrast. The colour is scaled by
+  // twice the output: .45-1.55 on the car, .8-1.25 on slices.
+  float v=clamp((sum/n-.5)*sqrt(n)*.9+.5,0.,1.);color=vec4(vec3(.5*(slice?.8+.45*v:.45+1.1*v)),.5);}`;
+// on: Surface flow on the car, or (slices) the streaks on the slices; both share one drawing, set up when first needed.
+async function showSurfaceFlow(on,slices=false){if(slices)sliceStreaksOn=on;else surfaceFlowOn=on;
+  if(on&&!surfaceFlow&&renderer){message.hidden=false;message.textContent="Reading the flow directions…";await new Promise(requestAnimationFrame);
+    for(const fields of [SHEAR_FIELDS,SLICE_FLOW_FIELDS])for(const [axis,name] of fields.entries())for(const set of caseSets)if(set.files.has(name))readValues(await readDataFile(set.files.get(name)),set.parts,`s${axis}`);
     if(!renderer||surfaceFlow)return;
     // Per point (the mean of its cells); none (0) on flow parts and slices, which keeps them free of streaks.
     const shear=new Float32Array(model.pos.length);for(let axis=0;axis<3;axis++){const {cp}=meshValues(geometryParts,model,`s${axis}`);for(let i=0;i<cp.length;i++)shear[3*i+axis]=Number.isFinite(cp[i])?cp[i]:0;}
@@ -243,7 +250,8 @@ function drawSurfaceFlow(w,h,view){const f=surfaceFlow;
   gl.bindFramebuffer(gl.FRAMEBUFFER,f.fbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(f.field);gl.bindVertexArray(f.vao);setCamera(f.field,w,h,view);
   // Noise cells of one to two pixels (metres per pixel, rounded up to a power of two so they hold still while turning).
   gl.uniform1f(gl.getUniformLocation(f.field,"cell"),2**Math.ceil(Math.log2(2*model.radius/(zoom*h))));
-  drawRanges(f.field);
+  const streaks=gl.getUniformLocation(f.field,"streaks"),kind=gl.getUniformLocation(f.field,"kind");
+  drawRanges(f.field,index=>{const slice=model.ranges[index].slice;gl.uniform1i(streaks,slice?sliceStreaksOn:surfaceFlowOn);gl.uniform1f(kind,slice?.75:1);});
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(f.lic);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,f.texture);gl.uniform1i(gl.getUniformLocation(f.lic,"flow"),1);gl.activeTexture(gl.TEXTURE0);
   // colour × 2 × LIC value (0.5 leaves it as it is); alpha unchanged.
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_COLOR,gl.SRC_COLOR,gl.ZERO,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);}
@@ -269,7 +277,7 @@ function showStreamlineControls(){const bar=document.querySelector("#streamline-
 // A 3D-data folder can hold several EnSight cases (export3D.java writes the car and, separately, the
 // flow parts); they are shown as one model. caseSets: [{parts, files: Map(field name -> file)}].
 let selectedDirectory=null,geometryParts=null,caseVariables=[],caseSets=[];
-function disposeRenderer(){disposePicker();probeBox.hidden=true;coefficientBox.hidden=true;if(surfaceFlow){const f=surfaceFlow;gl.deleteBuffer(f.shearBuffer);gl.deleteVertexArray(f.vao);gl.deleteProgram(f.field);gl.deleteProgram(f.lic);gl.deleteTexture(f.texture);gl.deleteRenderbuffer(f.depth);gl.deleteFramebuffer(f.fbo);}surfaceFlow=null;surfaceFlowOn=false;if(!renderer)return;gl.deleteBuffer(renderer.ib);gl.deleteBuffer(renderer.lines.corners);gl.deleteBuffer(renderer.lines.segments);gl.deleteVertexArray(renderer.lines.vao);gl.deleteProgram(renderer.lines.program);gl.deleteBuffer(renderer.cpBuffer);gl.deleteBuffer(renderer.positionBuffer);gl.deleteBuffer(renderer.normalBuffer);gl.deleteVertexArray(renderer.vao);gl.deleteProgram(renderer.program);renderer=null;model=null;document.querySelector("#view-control").hidden=true;document.querySelector("#axes").hidden=true;document.querySelector("#auto-range").disabled=true;document.querySelector("#reset-view").disabled=true;document.querySelector("#save-image").disabled=true;document.querySelector("#legend").hidden=true;}
+function disposeRenderer(){disposePicker();probeBox.hidden=true;coefficientBox.hidden=true;if(surfaceFlow){const f=surfaceFlow;gl.deleteBuffer(f.shearBuffer);gl.deleteVertexArray(f.vao);gl.deleteProgram(f.field);gl.deleteProgram(f.lic);gl.deleteTexture(f.texture);gl.deleteRenderbuffer(f.depth);gl.deleteFramebuffer(f.fbo);}surfaceFlow=null;surfaceFlowOn=sliceStreaksOn=false;if(!renderer)return;gl.deleteBuffer(renderer.ib);gl.deleteBuffer(renderer.lines.corners);gl.deleteBuffer(renderer.lines.segments);gl.deleteVertexArray(renderer.lines.vao);gl.deleteProgram(renderer.lines.program);gl.deleteBuffer(renderer.cpBuffer);gl.deleteBuffer(renderer.positionBuffer);gl.deleteBuffer(renderer.normalBuffer);gl.deleteVertexArray(renderer.vao);gl.deleteProgram(renderer.program);renderer=null;model=null;document.querySelector("#view-control").hidden=true;document.querySelector("#axes").hidden=true;document.querySelector("#auto-range").disabled=true;document.querySelector("#reset-view").disabled=true;document.querySelector("#save-image").disabled=true;document.querySelector("#legend").hidden=true;}
 let fieldRequest=0;
 // The simulation's name for the window title: the folder above 3D-data when known (opened from the results tree).
 const caseName=()=>selectedDirectory?.path?.split("/").filter(Boolean).slice(-2,-1)[0]||selectedDirectory?.name||"3D-data";
@@ -307,7 +315,11 @@ function showPartToggles(parts,withSurfaceFlow){const box=document.querySelector
   for(const kind of FLOW_PARTS){const names=parts.filter(p=>p.points.length&&flowPart(p.name)===kind).map(p=>p.name);if(!names.length)continue;if(!kind.on)for(const name of names)hiddenParts.add(name);if(kind.own)continue;
     box.append(partToggle(kind,kind.on,checked=>{for(const name of names)if(checked)hiddenParts.delete(name);else hiddenParts.add(name);draw();}));}
   if(withSurfaceFlow)box.append(partToggle(SURFACE_FLOW,false,checked=>showSurfaceFlow(checked).catch(showViewerError)));
-  box.hidden=!box.children.length;}
+  box.hidden=!box.children.length;
+  // One checkbox per car part (each wall boundary export3D.java writes is a part), all shown at first.
+  const car=document.querySelector("#car-parts");car.replaceChildren(...parts.filter(p=>p.points.length&&!flowPart(p.name)&&p.blocks.some(b=>SURFACE_TYPES.has(b.type))).map(p=>
+    partToggle({key:"car",label:p.name,title:`Show or hide ${p.name}`},true,checked=>{if(checked)hiddenParts.delete(p.name);else hiddenParts.add(p.name);draw();})));
+  document.querySelector("#car-control").hidden=!car.children.length;}
 // Colour range per field: a range set by hand (or Auto range) is remembered for that field, so cases
 // compare like for like; otherwise Cp fields start at -5…1 and other fields at their 1st–99th percentile.
 const RANGE_KEY="homo-cfd-3d-ranges-v1";
@@ -354,6 +366,7 @@ const SLICE_AXES=[{axis:"X",label:"Across (X)",text:mm=>`x = ${mm} mm`},{axis:"Y
 const sliceOf=name=>{const m=String(name).trim().match(/^slice\s+([xyz])\s+(-?\d+(?:\.\d+)?)\s*mm$/i);return m?{axis:m[1].toUpperCase(),mm:Number(m[2])}:null;};
 function showSliceControls(){const box=document.querySelector("#slice-axes"),planes=(geometryParts||[]).filter(p=>p.points.length&&sliceOf(p.name));box.replaceChildren();
   document.querySelector("#slice-control").hidden=!sliceCases.length&&!planes.length;document.querySelector("#slice-load").hidden=!sliceCases.length;document.querySelector("#slice-clear").hidden=!planes.length;
+  const streaks=document.querySelector("#slice-streaks");streaks.checked=sliceStreaksOn;streaks.parentElement.hidden=!planes.length||!SLICE_FLOW_FIELDS.every(name=>caseSets.some(set=>set.files.has(name)));
   for(const a of SLICE_AXES){const list=planes.filter(p=>sliceOf(p.name).axis===a.axis).map(p=>({name:p.name,mm:sliceOf(p.name).mm})).sort((p,q)=>p.mm-q.mm);if(!list.length)continue;
     // Per direction: a checkbox and a slider for the plane being looked at; Keep leaves that plane shown while the
     // slider moves on. Kept planes are tags (× removes one); planes shown before the bar was rebuilt stay kept.
@@ -451,7 +464,8 @@ function showCaseList(paths){const order=new Intl.Collator(undefined,{numeric:tr
   syncCaseSelect();document.querySelector("#case-control").hidden=false;document.querySelector("#open-folder").hidden=true;if(!selectedDirectory)message.textContent="Choose a simulation above to view its 3D data.";}
 async function loadCaseList(){let config=null;try{const response=await fetch("/api/config");if(response.ok)config=await response.json();}catch{}if(!config?.resultsRoot)return;
   const scan=async cached=>{const response=await fetch(`/api/tree?path=${cached?"&cached=1":""}`);if(!response.ok)throw Error(`HTTP ${response.status}`);const body=await response.json();return body.tree??body;};
-  try{showCaseList(ensightFolders(await scan(true)));showCaseList(ensightFolders(await scan(false)));}catch{}}
+  // The saved listing first (instant), then a fresh scan; a failed first read must not skip the scan.
+  try{showCaseList(ensightFolders(await scan(true)));}catch{}try{showCaseList(ensightFolders(await scan(false)));}catch{}}
 caseSelect.addEventListener("change",async()=>{const path=caseSelect.value;if(!path)return syncCaseSelect();caseSelect.disabled=true;
   try{await openFolder(new ServerDirectoryHandle(path,path.split("/").pop()));}catch(e){showViewerError(e);}finally{caseSelect.disabled=false;}});
 loadCaseList();
@@ -503,6 +517,7 @@ document.querySelector("#auto-range").addEventListener("click",applyAutoRange);
 for(const id of Object.values(STREAM_INPUTS))document.querySelector(id).addEventListener(id==="#stream-every"?"change":"input",()=>{rememberStreamlineFilter();applyStreamlineFilter();});
 // Clear: all slices hidden; the rebuilt controls then start with nothing kept and the sliders at their start.
 document.querySelector("#slice-clear").addEventListener("click",()=>{for(const p of geometryParts||[])if(sliceOf(p.name))hiddenParts.add(p.name);showSliceControls();});
+document.querySelector("#slice-streaks").addEventListener("change",({currentTarget:box})=>showSurfaceFlow(box.checked,true).catch(showViewerError));
 document.querySelector("#slice-load").addEventListener("click",async({currentTarget:button})=>{button.disabled=true;try{await loadSlices();}catch(e){showViewerError(e);}finally{button.disabled=false;}});
 document.querySelector("#stream-all").addEventListener("click",()=>{for(const id of Object.values(STREAM_INPUTS))if(id!=="#stream-every")document.querySelector(id).value="";rememberStreamlineFilter();applyStreamlineFilter();});
 for(const el of ["#cp-min","#cp-max"])document.querySelector(el).addEventListener("input",updateRangeLegend);

@@ -2977,8 +2977,10 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
     }
   };
 
+  let lastCheck = 0;  // Date.now() of the last check (each one is a Fritz login)
   const refresh = async () => {
     if (!section.isConnected && lastResult) return;
+    lastCheck = Date.now();
     refreshButton.disabled = true;
     showStatus("Checking Fritz… (a few seconds)", "hint");
     try {
@@ -3004,16 +3006,22 @@ function clusterCasesSection({ saved, onNeedsPassphrase, templateFolder }) {
 
   refreshButton.addEventListener("click", refresh);
   section.refresh = refresh;
+  // Checked again every CLUSTER_REFRESH_MS, but only while the page is seen: a hidden tab never logs in to Fritz.
+  // Coming back to it checks at once if the last check is older than that.
+  const autoRefresh = () => {
+    if (!document.hidden && Date.now() - lastCheck >= CLUSTER_REFRESH_MS) refresh();
+  };
+  section.autoRefresh = autoRefresh;
   section.start = () => {
     if (!saved) {
       showStatus("Save your WinSCP session and remote folder above, then click Refresh.", "hint");
       return;
     }
     refresh();
-    const timer = setInterval(() => {
-      if (!section.isConnected) clearInterval(timer);
-      else refresh();
-    }, CLUSTER_REFRESH_MS);
+    const stop = () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+    const onVisible = () => (section.isConnected ? autoRefresh() : stop());
+    const timer = setInterval(onVisible, 60 * 1000);
+    document.addEventListener("visibilitychange", onVisible);
   };
   return section;
 }

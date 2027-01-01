@@ -3,6 +3,18 @@
 User-visible changes, newest first. Detailed reasoning lives in
 `CHAT_HISTORY.md`; decisions in `DECISIONS.md`.
 
+## 2027-01-01
+
+### Fixed
+- **Simulations on Fritz: deleted downloads.** A case you delete or move from this computer after downloading it no longer shows as downloaded; the list offers **Download** again.
+- **Simulations on Fritz: "submitted (job N)" no longer stays forever.** Once a check that started after the submission no longer finds the job in the queue (e.g. a job that failed within seconds), the note goes and a case that is still not started can be started again.
+- **Simulations on Fritz: no checks from a hidden tab.** The automatic check every 5 minutes (each one a login on Fritz) pauses while the page is hidden or minimised; coming back checks at once if the last check is older than 5 minutes.
+- **3D viewer: case list.** If the saved list of cases can't be read, the fresh scan still runs, so the case list isn't left empty.
+
+### Added
+- **3D viewer: streaks on the slices.** A **Streaks** checkbox in the slice bar draws streaks along the flow in the plane of each slice over the field colours, as in the Velocity section pictures (longer and gentler than the Surface flow streaks on the car, so the colours stay bright). Tested on Fritz with `0101_FULL_V1_50`; RANS_2, RANS_2_2606 and SCRIPT_RANS have the new `export3D.java` from 2027-01-01 21:29. `export3D.java` now also writes the velocity components on the slices (about 23 MB more per half car); cases exported before need their 3D export run again to get the checkbox.
+- **3D viewer: car parts can be hidden.** A **Car parts** panel on the left of the picture has one checkbox per part of the car (each wall boundary of the simulation, e.g. Frontwing, Rearwing, Undertray, wheels, mono), so you can look at what is behind or under them. Works on existing 3D data.
+
 ## 2026-12-29
 
 ### Changed

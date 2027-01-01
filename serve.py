@@ -454,6 +454,7 @@ class Handler(SimpleHTTPRequestHandler):
     download_queue = []     # case names waiting for their download, in order
     creating = {}           # case name → cluster.Download used as a progress record
     submitted = {}          # case name → SLURM job id, for this server run
+    submitted_at = {}       # case name → time.time() of its submission
     remote_info = {}        # case name → case from the last status check
     remote_cases = set()    # case names from the last status check
     last_seen = time.monotonic()  # last request from an open HoMo CFD window
@@ -693,7 +694,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.status_lock.acquire(blocking=False):
             return self.send_json({"error": "A status check is already running."}, HTTPStatus.CONFLICT)
         try:
-            jobs = {}
+            jobs, checked_from = {}, time.time()
             if saved["submitSession"]:
                 def read_jobs():
                     job_code, job_output = self.winscp.run(cluster.jobs_script(saved["submitSession"]))
@@ -717,8 +718,15 @@ class Handler(SimpleHTTPRequestHandler):
         queue = jobs.get("result")
         for case in cases:
             case["jobs"] = (queue or {}).get(case["name"], [])
+            # A job started here that a queue read begun after its submission no longer lists has ended
+            # (finished, failed or cancelled): no longer "submitted", so a prepared case can be started again.
+            with self.download_lock:
+                if (queue is not None and not case["jobs"] and self.submitted.get(case["name"])
+                        and self.submitted_at.get(case["name"], 0) < checked_from):
+                    del self.submitted[case["name"]]
             case["submittedJob"] = self.submitted.get(case["name"])
         folders = self.working_dir.cfd_folders()
+        self.forget_removed_downloads(folders)
         for case in cases:
             case["local"] = None
             try:
@@ -737,7 +745,17 @@ class Handler(SimpleHTTPRequestHandler):
                         "templateFolder": saved["templateFolder"]})
 
     def api_cluster_downloads(self, _path):
+        self.forget_removed_downloads(self.working_dir.cfd_folders())
         self.send_json({case: self.download_info(case) for case in self.downloads})
+
+    @classmethod
+    def forget_removed_downloads(cls, folders):
+        """A download done in this run whose case has since gone from finished (deleted or moved) no longer shows as Downloaded.
+        (Failed and cancelled ones keep their message: a download that failed before any file arrived has no folder either.)"""
+        with cls.download_lock:
+            for case, download in list(cls.downloads.items()):
+                if download.state == "done" and not (folders and (folders[0] / case).exists()):
+                    del cls.downloads[case]
 
     @classmethod
     def download_info(cls, case):
@@ -919,7 +937,7 @@ class Handler(SimpleHTTPRequestHandler):
         code, output = self.winscp.run(cluster.submit_script(saved["submitSession"], saved["remoteFolder"], case))
         match = cluster.SUBMITTED.search(output)
         if code == 0 and match:
-            self.submitted[case] = match.group(1)
+            self.submitted[case], self.submitted_at[case] = match.group(1), time.time()
             return self.send_json({"ok": True, "jobId": match.group(1)})
         del self.submitted[case]
         self.send_json({"ok": False, "error": "Fritz did not accept the job.", "hint": cluster.hint_for(output),

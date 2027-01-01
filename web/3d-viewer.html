@@ -65,6 +65,7 @@
       <strong>Slices</strong>
       <button class="small-control" id="slice-load" type="button" title="Planes through the flow near the car, coloured by the selected field. There are many of them, so they are read only when asked for">Load slices</button>
       <button class="small-control" id="slice-clear" type="button" title="Hide all slices and start the sliders again" hidden>Clear</button>
+      <label class="range-control shading-control" title="Streaks along the flow in the plane of each slice, over the field colours (as in the Velocity section pictures)" hidden><input id="slice-streaks" type="checkbox" /> Streaks</label>
       <span class="range-control" id="slice-axes"></span>
     </div>
     <main class="cfd3d-stage">
@@ -74,6 +75,7 @@
       <div class="cfd3d-error" id="error" hidden></div>
       <div class="cfd3d-probe" id="probe" hidden></div>
       <div class="cfd3d-coefficients" id="coefficients" hidden></div>
+      <div class="cfd3d-car-parts" id="car-control" hidden><b>Car parts</b><span class="part-toggles" id="car-parts"></span></div>
       <div class="cfd3d-legend" id="legend" hidden><span id="legend-min">−5</span><div></div><span id="legend-max">+1</span><b id="legend-title">Field value</b></div>
     </main>
     <script src="./server-fs.js"></script>

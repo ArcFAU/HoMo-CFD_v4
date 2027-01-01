@@ -396,6 +396,17 @@ runTests(async () => {
   // Stage 7 step 2: simulations on Fritz (fake status output) and a download.
   await waitFor(() => doc.querySelector('.cluster-table tr[data-case="caseC"]'), 10000);
   const clusterRow = (name) => doc.querySelector(`.cluster-table tr[data-case="${name}"]`);
+  // The 5-minute check logs in to Fritz: never from a hidden tab, and not again right after a check.
+  const appWin = app.contentWindow, casesRequests = [], realFetch = appWin.fetch;
+  appWin.fetch = (url, ...rest) => { if (String(url).includes("cluster/cases")) casesRequests.push(url); return realFetch.call(appWin, url, ...rest); };
+  const clusterSection = doc.querySelector(".cluster-cases");
+  Object.defineProperty(doc, "hidden", { value: true, configurable: true });
+  clusterSection.autoRefresh();
+  Object.defineProperty(doc, "hidden", { value: false, configurable: true });
+  clusterSection.autoRefresh();
+  appWin.fetch = realFetch;
+  delete doc.hidden;
+  check("the Fritz list is not checked from a hidden tab, nor again right after a check", casesRequests.length === 0, String(casesRequests.length));
   check("cases listed with their state", clusterRow("caseC")?.cells[1].textContent === "Ready to download" && clusterRow("caseD")?.cells[1].textContent === "Solving",
     [...doc.querySelectorAll(".cluster-table tbody tr")].map((row) => `${row.cells[0].textContent}:${row.cells[1].textContent}`).join(", "));
   // Results on Fritz: the last coefficient row per case, with the results table's columns and speed.
@@ -456,8 +467,8 @@ runTests(async () => {
   await waitFor(() => /caseF started: job 4242/.test(doc.querySelector(".cluster-cases .cluster-status")?.textContent ?? ""), 10000);
   check("Start asks first and reports the job", /Start caseF on Fritz\?/.test(confirmed[0] ?? "") &&
     /job 4242/.test(doc.querySelector(".cluster-cases .cluster-status")?.textContent ?? ""), doc.querySelector(".cluster-cases .cluster-status")?.textContent);
-  await waitFor(() => /submitted \(job 4242\)/.test(clusterRow("caseF")?.cells[1].textContent ?? ""), 10000);
-  check("started case cannot be started again", !clusterRow("caseF")?.querySelector("button") && /submitted \(job 4242\)/.test(clusterRow("caseF")?.cells[1].textContent ?? ""),
+  await waitFor(() => /Queued \(job 4242, mesh\)/.test(clusterRow("caseF")?.cells[1].textContent ?? ""), 10000);
+  check("started case cannot be started again", !clusterRow("caseF")?.querySelector("button") && /Queued \(job 4242, mesh\)/.test(clusterRow("caseF")?.cells[1].textContent ?? ""),
     clusterRow("caseF")?.textContent);
 
   doc.querySelector(".cluster-new-case").open = true;
