@@ -181,6 +181,8 @@ runTests(async () => {
   check("3d: EnSight case loads", !doc3d.getElementById("legend").hidden && win3d.eval("model.ix.length / 3") === 5,
     doc3d.getElementById("error").hidden ? String(win3d.eval("model?.ix.length")) : doc3d.getElementById("error").textContent);
   const field = doc3d.getElementById("field-select");
+  check("3d: opens with total pressure (not the first field in the file)", field.value === "TotalPressureCoefficient" && field.options[0].value !== field.value &&
+    doc3d.getElementById("legend-title").textContent === "TotalPressureCoefficient", `${field.value} / ${doc3d.getElementById("legend-title").textContent}`);
   field.value = "PressureCoefficient"; field.dispatchEvent(new win3d.Event("change"));
   field.value = "CpX"; field.dispatchEvent(new win3d.Event("change"));
   await sleep(2000);
@@ -282,12 +284,20 @@ runTests(async () => {
   check("3d: another field keeps the mesh, with the same values as a full rebuild", win3d.eval("model.ix") === meshBefore && win3d.eval("model.lineIx.length") > 0
     && win3d.eval("(() => { const full = toMesh(geometryParts); return full.cp.length === model.cp.length && full.cp.every((v, i) => Object.is(v, model.cp[i])) && full.min === model.min && full.max === model.max; })()"),
     String(win3d.eval("model.lineIx.length")));
-  const [vMin, vMax] = rangeOf().split("..").map(Number);
-  check("3d: a non-Cp field starts with a range from its own values", vMin >= 10 && vMax <= 30 && vMin < vMax, rangeOf());
+  check("3d: velocity starts at 0..23", rangeOf() === "0..23", rangeOf());
+  const [vMin, vMax] = win3d.eval("percentileRange(new Float32Array([10, 20, 30]))");
+  check("3d: other fields start with a range from their own values", vMin >= 10 && vMax <= 30 && vMin < vMax, `${vMin}..${vMax}`);
   doc3d.getElementById("cp-min").value = "0"; doc3d.getElementById("cp-max").value = "50";
   doc3d.getElementById("cp-max").dispatchEvent(new win3d.Event("input"));
   await showField("PressureCoefficient");
-  check("3d: a Cp field starts at -5..1", rangeOf() === "-5..1", rangeOf());
+  check("3d: pressure coefficient starts at -4..1", rangeOf() === "-4..1", rangeOf());
+  await showField("TotalPressureCoefficient");
+  check("3d: total pressure starts at 0..1", rangeOf() === "0..1", rangeOf());
+  win3d.eval(`(() => { const r = savedRanges(); delete r.CpX; localStorage.setItem(RANGE_KEY, JSON.stringify(r)); })()`);  // set by hand above
+  await showField("CpX");
+  check("3d: CpX starts at -1.667..1.667", rangeOf() === "-1.667..1.667", rangeOf());
+  const starts = win3d.eval(`["CpZ", "CpZ-CpX", "SkinFrictionCoefficient", "Cp_other"].map((name) => name + " " + (startRange(name) ?? ["own"]).join("..")).join(", ")`);
+  check("3d: CpZ and CpZ-CpX start at -1.667..1.667, skin friction 0..0.005, other Cp fields -5..1", starts === "CpZ -1.667..1.667, CpZ-CpX -1.667..1.667, SkinFrictionCoefficient 0..0.005, Cp_other -5..1", starts);
   await showField("Velocity Magnitude");
   check("3d: the range set for a field comes back with it", rangeOf() === "0..50", rangeOf());
   // export3D.java writes the car, the flow parts and the streamlines as three cases in one folder; they show as one model
@@ -428,6 +438,10 @@ runTests(async () => {
   check("3d: slices have no checkbox among the parts", !doc3d.querySelector('#part-toggles input[data-kind="slices"]'), doc3d.getElementById("part-toggles").textContent);
   // Car parts: one checkbox per part with surface cells (not the empty wheel-fr), all shown at first.
   const carBoxes = [...doc3d.querySelectorAll('#car-parts input[data-kind="car"]')];
+  const groups = win3d.eval(`[...carPartGroups(["rim","suspension","rim 2","suspension 3","wheel-fr","suspension 2"].map((name) => ({ name })))].map(([k, v]) => k + ":" + v).join("|")`);
+  check("3d: numbered parts share one checkbox (all suspension, all rims)", groups === "suspension:suspension,suspension 3,suspension 2|rim:rim,rim 2|wheel-fr:wheel-fr", groups);
+  const order = win3d.eval(`[...carPartGroups(["Remaining","wheel-fr","Frontwing","Rearwing","Undertray","wheel-fl","Extra","rim","mono","suspension"].map((name) => ({ name })))].map(([k]) => k).join(",")`);
+  check("3d: car parts are listed mono, Frontwing, Undertray, Rearwing, Remaining, suspension, rim, wheels", order === "mono,Frontwing,Undertray,Rearwing,Remaining,suspension,rim,wheel-fr,wheel-fl,Extra", order);
   check("3d: one checkbox per car part, all ticked", !doc3d.getElementById("car-control").hidden && carBoxes.map((b) => b.parentElement.textContent.trim()).join("+") === "Frontwing" && carBoxes.every((b) => b.checked),
     doc3d.getElementById("car-parts").textContent);
   carBoxes[0].checked = false; carBoxes[0].dispatchEvent(new win3d.Event("change"));

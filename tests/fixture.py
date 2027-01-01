@@ -59,6 +59,7 @@ CASE_SPEEDS = {"caseA": 50.0, "caseB": 70.0}
 ENSIGHT_FIELDS = {
     "CpX": (-2.25, 0.5, 1.125),
     "PressureCoefficient": (-1.5, 0.25, 0.75),
+    "TotalPressureCoefficient": (0.2, 0.9, 1.0),
     "Velocity Magnitude": (10.0, 20.0, 30.0),
     # Wall shear stress direction for the surface flow lines: downstream (+X) with a part off the
     # surface (Z) on the triangles, reversed flow on the quad.

@@ -24,16 +24,22 @@
 .part-toggles label { display: flex; align-items: center; gap: 4px; }
 .part-toggles input { width: auto; }
 /* Slice bar: per direction a checkbox, a slider over its planes and the plane's position. */
-#slice-axes { gap: 18px; flex-wrap: wrap; }
-#slice-axes > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Slices, in the left column above Car parts. Per direction: name (checkbox) with Keep on the right, the slider below, then position and kept tags. */
+.cfd3d-slices { width: 280px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cfd3d-slices > strong, #slice-axes { flex-basis: 100%; }
+#slice-axes { display: grid; gap: 10px; }
+#slice-axes > span { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 6px; }
+#slice-axes > span > :not(label, button) { grid-column: 1 / -1; }
+#slice-axes > span > button { grid-area: 1 / 2; }
 #slice-axes label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 #slice-axes input[type="checkbox"] { width: auto; }
-#slice-axes input[type="range"] { width: 170px; padding: 0; }
-#slice-axes output { min-width: 220px; color: var(--text); }
+#slice-axes input[type="range"] { width: 100%; margin: 0; padding: 0; }
+#slice-axes output { color: var(--text); }
 #slice-axes .slice-kept { display: flex; flex-wrap: wrap; gap: 4px; }
+#slice-axes .slice-kept:empty { display: none; }
 #scene:focus { outline: none; }
 /* Orientation widget (axes), bottom left; hidden until a case is shown. */
-#axes { position: absolute; left: 12px; bottom: 12px; width: 110px; height: 110px; border-radius: 50%; background: rgba(12, 18, 25, .55); }
+#axes { position: absolute; right: 12px; bottom: 12px; width: 110px; height: 110px; border-radius: 50%; background: rgba(12, 18, 25, .55); }
 #auto-range { white-space: nowrap; }
 .cfd3d-stage { position: relative; flex: 1; min-height: 0; background: #070b10; }
 #scene { width: 100%; height: 100%; display: block; touch-action: none; }
@@ -47,9 +53,10 @@
 /* The case's coefficients, top right. */
 .cfd3d-coefficients { position: absolute; top: 12px; right: 12px; max-width: 260px; padding: 8px 10px; font-size: 12px; color: var(--text); background: rgba(12, 18, 25, .85); border: 1px solid var(--border); border-radius: 8px; }
 .cfd3d-coefficients[hidden] { display: none; }
-/* Car parts (3d-viewer.js showPartToggles): a checkbox each, on the left; scrolls before it reaches the axes widget. */
-.cfd3d-car-parts { position: absolute; top: 12px; left: 12px; max-height: calc(100% - 150px); overflow-y: auto; padding: 8px 10px; font-size: 12px; color: var(--text); background: rgba(12, 18, 25, .85); border: 1px solid var(--border); border-radius: 8px; }
-.cfd3d-car-parts[hidden] { display: none; }
+/* Left column: Slices, then Car parts (3d-viewer.js showPartToggles); full height (the axes widget is bottom right), scrolls if longer. */
+.cfd3d-side { position: absolute; top: 12px; left: 12px; max-height: calc(100% - 24px); overflow: hidden auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cfd3d-panel { padding: 8px 10px; font-size: 12px; color: var(--text); background: rgba(12, 18, 25, .85); border: 1px solid var(--border); border-radius: 8px; }
+.cfd3d-panel[hidden] { display: none; }
 #car-parts { display: grid; gap: 3px; margin-top: 5px; }
 .cfd3d-coefficients .coefficient-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .cfd3d-coefficients .coefficient-title b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

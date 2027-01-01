@@ -5,6 +5,11 @@ User-visible changes, newest first. Detailed reasoning lives in
 
 ## 2027-01-01
 
+### Changed
+- **3D viewer: Slices and Car parts on the left.** The slice bar moved from above the picture into a panel on the left, above **Car parts**. Each direction has its name with **Keep** on the right, the slider below, then the position and the kept planes. The axes icon moved to the bottom right, so the left column can use the full height.
+- **3D viewer: starting colour ranges.** Pressure coefficient starts at −4…1, total pressure at 0…1, velocity magnitude at 0…23 m/s, CpX, CpZ and CpZ-CpX at −1.667…1.667 and skin friction at 0…0.005 (other Cp fields stay at −5…1). Ranges remembered before this update are dropped once; a range you set afterwards (by hand or with Auto range) is remembered for that field again.
+- **3D viewer opens with total pressure.** The field menu starts on `TotalPressureCoefficient` when the case has it (before: the first field in the file, usually `PressureCoefficient`). Works on existing 3D data.
+
 ### Fixed
 - **Simulations on Fritz: deleted downloads.** A case you delete or move from this computer after downloading it no longer shows as downloaded; the list offers **Download** again.
 - **Simulations on Fritz: "submitted (job N)" no longer stays forever.** Once a check that started after the submission no longer finds the job in the queue (e.g. a job that failed within seconds), the note goes and a case that is still not started can be started again.
@@ -13,7 +18,7 @@ User-visible changes, newest first. Detailed reasoning lives in
 
 ### Added
 - **3D viewer: streaks on the slices.** A **Streaks** checkbox in the slice bar draws streaks along the flow in the plane of each slice over the field colours, as in the Velocity section pictures (longer and gentler than the Surface flow streaks on the car, so the colours stay bright). Tested on Fritz with `0101_FULL_V1_50`; RANS_2, RANS_2_2606 and SCRIPT_RANS have the new `export3D.java` from 2027-01-01 21:29. `export3D.java` now also writes the velocity components on the slices (about 23 MB more per half car); cases exported before need their 3D export run again to get the checkbox.
-- **3D viewer: car parts can be hidden.** A **Car parts** panel on the left of the picture has one checkbox per part of the car (each wall boundary of the simulation, e.g. Frontwing, Rearwing, Undertray, wheels, mono), so you can look at what is behind or under them. Works on existing 3D data.
+- **3D viewer: car parts can be hidden.** A **Car parts** panel on the left of the picture has one checkbox per part of the car (each wall boundary of the simulation, e.g. Frontwing, Rearwing, Undertray, wheels, mono), so you can look at what is behind or under them. Parts that differ only by a number at the end share one checkbox (one **suspension** for suspension … suspension 4, one **rim** for all rims). They are listed mono, Frontwing, Undertray, Rearwing, Remaining, suspension, rim, then the wheels. Works on existing 3D data.
 
 ## 2026-12-29
 

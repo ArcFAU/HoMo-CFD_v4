@@ -311,18 +311,25 @@ const flowPart=name=>FLOW_PARTS.find(f=>f.test.test(String(name).trim()));
 let hiddenParts=new Set(),currentField=null;
 function partToggle(kind,on,change){const label=document.createElement("label");label.title=kind.title;const input=Object.assign(document.createElement("input"),{type:"checkbox",checked:on});input.dataset.kind=kind.key;
   input.addEventListener("change",()=>change(input.checked));label.append(input,` ${kind.label}`);return label;}
+// Parts that differ only by a number at the end ("suspension", "suspension 2", "rim 3") share one checkbox: name -> part names.
+// Listed in CAR_PART_ORDER's order (by the start of the name, so wheel-fr … wheel-rl come last); other parts after them.
+const CAR_PART_ORDER=["mono","frontwing","undertray","rearwing","remaining","suspension","rim","wheel"];
+const carPartRank=name=>{const i=CAR_PART_ORDER.findIndex(start=>name.toLowerCase().startsWith(start));return i<0?CAR_PART_ORDER.length:i;};
+const carPartGroups=parts=>{const groups=new Map();for(const p of parts){const base=p.name.replace(/\s+\d+$/,"");if(!groups.has(base))groups.set(base,[]);groups.get(base).push(p.name);}
+  return new Map([...groups].sort(([a],[b])=>carPartRank(a)-carPartRank(b)));};
 function showPartToggles(parts,withSurfaceFlow){const box=document.querySelector("#part-toggles");box.replaceChildren();hiddenParts=new Set();
   for(const kind of FLOW_PARTS){const names=parts.filter(p=>p.points.length&&flowPart(p.name)===kind).map(p=>p.name);if(!names.length)continue;if(!kind.on)for(const name of names)hiddenParts.add(name);if(kind.own)continue;
     box.append(partToggle(kind,kind.on,checked=>{for(const name of names)if(checked)hiddenParts.delete(name);else hiddenParts.add(name);draw();}));}
   if(withSurfaceFlow)box.append(partToggle(SURFACE_FLOW,false,checked=>showSurfaceFlow(checked).catch(showViewerError)));
   box.hidden=!box.children.length;
   // One checkbox per car part (each wall boundary export3D.java writes is a part), all shown at first.
-  const car=document.querySelector("#car-parts");car.replaceChildren(...parts.filter(p=>p.points.length&&!flowPart(p.name)&&p.blocks.some(b=>SURFACE_TYPES.has(b.type))).map(p=>
-    partToggle({key:"car",label:p.name,title:`Show or hide ${p.name}`},true,checked=>{if(checked)hiddenParts.delete(p.name);else hiddenParts.add(p.name);draw();})));
+  const car=document.querySelector("#car-parts");car.replaceChildren(...[...carPartGroups(parts.filter(p=>p.points.length&&!flowPart(p.name)&&p.blocks.some(b=>SURFACE_TYPES.has(b.type))))].map(([label,names])=>
+    partToggle({key:"car",label,title:names.length>1?`Show or hide all ${names.length} ${label} parts`:`Show or hide ${label}`},true,checked=>{for(const name of names)if(checked)hiddenParts.delete(name);else hiddenParts.add(name);draw();})));
   document.querySelector("#car-control").hidden=!car.children.length;}
 // Colour range per field: a range set by hand (or Auto range) is remembered for that field, so cases
-// compare like for like; otherwise Cp fields start at -5…1 and other fields at their 1st–99th percentile.
-const RANGE_KEY="homo-cfd-3d-ranges-v1";
+// compare like for like; otherwise FIELD_RANGES, other Cp fields -5…1 and the rest their 1st–99th percentile.
+// v2 (2027-01-01): ranges remembered before the FIELD_RANGES defaults are dropped once.
+const RANGE_KEY="homo-cfd-3d-ranges-v2";
 function savedRanges(){try{return JSON.parse(localStorage.getItem(RANGE_KEY)||"{}")||{};}catch{return {};}}
 function rememberFieldRange(){if(!currentField)return;const min=Number(document.querySelector("#cp-min").value),max=Number(document.querySelector("#cp-max").value);if(!Number.isFinite(min)||!Number.isFinite(max))return;
   const ranges=savedRanges();ranges[currentField]=[min,max];try{localStorage.setItem(RANGE_KEY,JSON.stringify(ranges));}catch{}}
@@ -331,8 +338,12 @@ function percentileRange(values){const sample=[];const step=Math.max(1,Math.floo
   if(!sample.length)return null;sample.sort((a,b)=>a-b);const at=q=>sample[Math.min(sample.length-1,Math.floor(q*(sample.length-1)))];let lo=at(.01),hi=at(.99);
   if(lo===hi){const pad=Math.max(Math.abs(lo)*.05,1e-6);lo-=pad;hi+=pad;}return [lo,hi];}
 const niceNumber=x=>Number(x.toPrecision(3));
-function applyFieldRange(){const saved=savedRanges()[currentField];const range=saved||(cpLike(currentField)?[-5,1]:percentileRange(model?.cp??[]));if(!range)return;
-  document.querySelector("#cp-min").value=String(niceNumber(range[0]));document.querySelector("#cp-max").value=String(niceNumber(range[1]));updateRangeLegend(false);}
+// Starting colour range of the main fields (a range set by hand is remembered per field); other Cp fields -5..1, the rest from their own values.
+const FIELD_RANGES={pressurecoefficient:[-4,1],totalpressurecoefficient:[0,1],velocitymagnitude:[0,23],cpx:[-1.667,1.667],cpz:[-1.667,1.667],cpzcpx:[-1.667,1.667],skinfrictioncoefficient:[0,.005]};
+const startRange=name=>FIELD_RANGES[String(name).replace(/[^a-z0-9]/gi,"").toLowerCase()]||(cpLike(name)?[-5,1]:null);
+function applyFieldRange(){const given=savedRanges()[currentField]||startRange(currentField),range=given||percentileRange(model?.cp??[]);if(!range)return;
+  // Only a range from the field's own values is rounded (3 digits); given ones stay exact, e.g. 1.667.
+  const show=x=>String(given?x:niceNumber(x));document.querySelector("#cp-min").value=show(range[0]);document.querySelector("#cp-max").value=show(range[1]);updateRangeLegend(false);}
 // Color limits in ascending order; reversed Range min/max inputs are swapped rather than collapsing the scale.
 function colorLimits(){const a=Number(document.querySelector("#cp-min").value),b=Number(document.querySelector("#cp-max").value);return a<=b?[a,b]:[b,a];}
 function updateRangeLegend(remember=true){if(remember)rememberFieldRange();const [lo,hi]=colorLimits(),reversed=Number(document.querySelector("#cp-min").value)>Number(document.querySelector("#cp-max").value);for(const id of ["#cp-min","#cp-max"]){const input=document.querySelector(id),note=reversed?"Range min is above Range max; the limits are applied swapped.":"";input.setCustomValidity(note);input.title=note;}document.querySelector("#legend-min").textContent=String(Number(lo.toFixed(3)));document.querySelector("#legend-max").textContent=String(Number(hi.toFixed(3)));draw();}
@@ -387,7 +398,7 @@ async function loadSlices(){const handles=sliceCases;if(!handles.length)return;m
   ({azimuth,elevation,zoom,panX,panY}=keep);document.querySelector("#view-preset").value=keep.preset;showSliceControls();showCoefficients(selectedDirectory);if(keep.flow)await showSurfaceFlow(true);draw();}
 async function openFolder(directory){errorBox.hidden=true;selectedDirectory=directory;syncCaseSelect();sliceCases=[];const caseHandles=[];for await(const f of selectedDirectory.values())if(f.kind==="file"&&f.name.toLowerCase().endsWith(".case"))caseHandles.push(f);if(!caseHandles.length)throw Error("No EnSight .case file was found in this folder.");const rank=name=>/_flow\.case$/i.test(name)?1:/_streamlines\.case$/i.test(name)?2:/_slices\.case$/i.test(name)?3:0;caseHandles.sort((a,b)=>rank(a.name)-rank(b.name)||a.name.localeCompare(b.name));disposeRenderer();geometryParts=null;caseSets=[];const names=[],pending=[];message.hidden=false;message.textContent="Reading surface geometry…";await new Promise(requestAnimationFrame);for(const caseHandle of caseHandles){if(/_slices\.case$/i.test(caseHandle.name)){sliceCases.push(caseHandle);continue;}const c=await readCaseFile(caseHandle);if(!c)continue;const {geo,variables}=c;const bytes=readDataFile(geo);bytes.catch(()=>{});pending.push({bytes,variables});}
   // All geometry files download at once; they are read in order.
-  for(const {bytes,variables} of pending){caseSets.push({parts:readGeometry(await bytes),files:new Map(variables.map(v=>[v.name,v.file]))});for(const v of variables)if(!names.includes(v.name)&&!SHEAR_FIELDS.includes(v.name))names.push(v.name);}if(!caseSets.length||!names.length)throw Error("Case file must reference geometry and at least one scalar per element.");geometryParts=caseSets.flatMap(set=>set.parts);caseVariables=names.map(name=>({name}));showPartToggles(geometryParts,SHEAR_FIELDS.every(name=>caseSets.some(set=>set.files.has(name))));streamlineGrid=indexStreamlines(geometryParts);showStreamlineControls();showSliceControls();const select=document.querySelector("#field-select");select.replaceChildren(...caseVariables.map(v=>new Option(v.name,v.name)));select.value=caseVariables[0].name;document.querySelector("#field-control").hidden=false;await loadSelectedField();showCoefficients(directory);}
+  for(const {bytes,variables} of pending){caseSets.push({parts:readGeometry(await bytes),files:new Map(variables.map(v=>[v.name,v.file]))});for(const v of variables)if(!names.includes(v.name)&&!SHEAR_FIELDS.includes(v.name))names.push(v.name);}if(!caseSets.length||!names.length)throw Error("Case file must reference geometry and at least one scalar per element.");geometryParts=caseSets.flatMap(set=>set.parts);caseVariables=names.map(name=>({name}));showPartToggles(geometryParts,SHEAR_FIELDS.every(name=>caseSets.some(set=>set.files.has(name))));streamlineGrid=indexStreamlines(geometryParts);showStreamlineControls();showSliceControls();const select=document.querySelector("#field-select");select.replaceChildren(...caseVariables.map(v=>new Option(v.name,v.name)));select.value=(caseVariables.find(v=>v.name==="TotalPressureCoefficient")??caseVariables[0]).name;document.querySelector("#field-control").hidden=false;await loadSelectedField();showCoefficients(directory);}
 // Value under the mouse: the scene is drawn once more into a single pixel under the pointer, writing the
 // point's position and field value (and which part it is) instead of a colour, then read back. Needs float
 // render targets (EXT_color_buffer_float); without them the readout stays off.
