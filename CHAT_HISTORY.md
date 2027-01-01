@@ -20217,3 +20217,402 @@ Interim messages of the clean-up and the corner test, in order; the transcript f
 - Secret scan of the diff: clean. Commits ae1ddca and caae210 pushed to origin/night-2026-10-02 and origin/master (d8909c6..caae210).
 - `py tools/make_portable.py --into "D:/SVN/2027/2_Composites/1_Aero/HOMO-CFD"`: 0 new, 8 changed files. SVN commit is left to the user.
 - This entry is committed separately after the push.
+
+## 2027-01-01 — Restart confirmed; what else was fixed
+
+**User (verbatim)**
+
+> restarted, it works now. what else you already fixed?
+
+**Final response (verbatim)**
+
+> Good. Besides the "Downloaded" bug, the bug hunt fixed three things. All of them are in the version you just restarted.
+>
+> 1. **"submitted (job N)" no longer stays forever.** Before, if a job left the queue (for example a mesh job that failed within seconds), the case kept that note and **Start** never came back. Now the note goes once a Fritz check that started after the submission no longer finds the job.
+> 2. **No Fritz logins from a hidden tab.** The automatic check every 5 minutes (each one a login on Fritz) also ran when the tab was hidden or the screen was off for hours. Now it pauses while the page is hidden. When you come back, it checks at once if the last check is more than 5 minutes old.
+> 3. **3D viewer case list.** If the saved list of cases couldn't be read, the fresh scan was skipped too, so the list stayed empty. Now each runs on its own.
+>
+> Known limits I left as they are:
+> - A case deleted on the laptop leaves the results tree on the left only after F5 (an automatic reload would reset your view).
+> - A cancelled or failed download keeps its note until the app restarts, even if you delete its folder. Clearing it would also hide the error of a download that failed before any file arrived.
+> - Every download counts one file more than its total (e.g. 27 of 26). Only the progress text is off.
+
+**Work record**
+
+- No code change; this entry is not committed yet.
+
+## 2027-01-01 — 3D viewer opens with total pressure
+
+**User (verbatim)**
+
+> can you make totalpressure in 3d view by default
+
+**Responses (verbatim, in order)**
+
+> The field menu doesn't name the fields directly, so I'm looking for where it picks the first one:
+
+> I found it: the menu shows the first field in the file (`PressureCoefficient` in the real exports). I'll make it pick `TotalPressureCoefficient` when the case has it, and the first field otherwise. Checking what the tests expect as the first field:
+
+> Now checking how the viewer picks the colour range for a field, since total pressure usually runs 0…1 rather than −5…1:
+
+> `TotalPressureCoefficient` already counts as a Cp field, so it opens with the −5…1 range like the others. Making the change, with a fixture field and a check:
+
+**Final response (verbatim)**
+
+> Done: the 3D viewer now opens on total pressure (`TotalPressureCoefficient`) whenever the case has it. Cases without it open on the first field, as before. It works on existing 3D data. Press F5 in the 3D window to get it; no restart is needed this time.
+>
+> Tests: 116 unit tests OK and 256/256 browser checks, including a new check for the default field. CHANGELOG and the chat log are updated, but nothing is committed or pushed yet.
+>
+> One thing to look at: total pressure opens with the same colour range as the other Cp fields, −5…1. Its values are mostly between 0 and 1, so most of the car may look the same colour. Should I make it start at 0…1 instead?
+
+**Work record**
+
+- `web/3d-viewer.js`: the field menu selects `TotalPressureCoefficient` if present, else the first field.
+- `tests/fixture.py`: car case gets a `TotalPressureCoefficient` field; `tests/browser/picker-mode.html`: new check "3d: opens with total pressure (not the first field in the file)".
+- `CHANGELOG.md`: 2027-01-01 / Changed.
+- Checks: `py -m unittest discover -s tests` 116 OK; `py tests/run_browser_tests.py` 256/256.
+- Not committed or pushed.
+
+## 2027-01-01 22:42 - First valid corner run: slow corner C1 solved
+
+**User:**
+
+> yes, start the corner run's solver. i'll be back in 2 hr.
+
+**Claude:**
+
+> Tested on a fake folder: it starts the solver only if the four known suspension lines are the only errors. Now the real login.
+
+> The corner solver starts with the login at about 21:42. That same login deletes the old full car's folder on Fritz.
+>
+> While you're away:
+> 1. **Confirm the start,** then log in once at about 22:40, when the solver should be finished.
+> 2. **Check the result:** convergence and reversed flow, then downforce, drag and balance against straight driving, and the inner against the outer side of the car.
+> 3. **Update** the report and notes.
+>
+> There will be no new runs and no further deletions without your yes. The result should be ready when you're back, if the queue on Fritz doesn't hold up the job.
+
+> Job 4714041 is submitted and waiting for its nodes. The old full car's folder is deleted on Fritz too, so all 118 are gone. Next is the login for the result, and I'm writing the evaluation in the meantime.
+
+> The old full car is now deleted on Fritz as well, so all 118 folders are gone. 510 GB are in use, and there are about 28,500 files.
+>
+> The corner solver, job 4714041, has been submitted since 21:41 and was waiting for its nodes. My evaluation works on the straight run: left and right each carry half of the downforce there, as they should.
+>
+> At about 22:36 I log in once, fetch the corner result, and write it up for you.
+
+> The corner run finished cleanly: 1,000 iterations in 30 minutes, and the forces are steady over the last 200. Before I call it a result, I'm checking the solver log and looking at where the front wing loses its downforce.
+
+> The forces are steady and the log shows no divergence. One number bothers me: a roll angle report in the test read 46.4, which is exactly 0.81 in the wrong unit. Before I trust the run, I'm measuring from the solved surface how the car actually sits: height, roll amount and roll direction.
+
+> Comparing every point with every other is far too heavy. The centres of the left and right halves of each wing give the same answer in seconds.
+
+> The car sits exactly as it should: 31.6 mm front, 31.9 mm rear and 0.81° roll, with the inner side up. The 46.4 was only a wrong unit in a display report. So this is the first valid corner result, and it goes into the report now.
+
+> The chart reads well. Last step is the log and status, while the report rebuilds with the corrected section number.
+
+**Claude (final):**
+
+> **The slow corner is solved: our first valid corner result. The car keeps 96 % of its downforce coefficient from straight driving, and the balance is inside your target.**
+>
+> | | Slow corner | Straight, 50 km/h, 35/35 mm |
+> |---|---|---|
+> | CzA | **−6.59** | −6.86 |
+> | CxA | −2.05 | −2.06 |
+> | Front share | **51.5 %** | 54.5 % |
+> | Front wing | −2.06 | −2.30 |
+> | Undertray | −2.20 | −2.23 |
+> | Rear wing | −2.08 | −2.09 |
+>
+> The corner is a left turn at 43.7 km/h with 8.7 m radius, for CB3 as a full car without radiators.
+>
+> - **Your limits:** CzA stays below −6, CxA is better than −2.1, and the front share is between 50 and 53 %.
+> - **The front wing loses about 10 %,** more than one run scatters. The inner half loses 11 %, the outer half 9 %. The air stays attached on both.
+> - **Undertray and rear wing** change by less than one run scatters.
+> - **Cause still open:** ride height, roll, steering and the curved flow all change at once, so I can't say yet which one costs the front wing its load.
+> - **How sure:** this is one run. The total loss of 0.27 is only a little more than the usual scatter of 0.19. The run itself is clean: no divergence, steady forces, and the car sits at the right height and roll.
+>
+> **Also done**
+> - The old full car's folder on Fritz is deleted, so all 118 folders are gone.
+> - The report has a new section 5.2 with this result and a chart.
+> - STAR-CCM+ was still writing the corner run's pictures at 22:36. The solved `.sim` is finished, in the folder `0101_FULL_C1_44` on Fritz.
+>
+> **Next step:** I recommend repeating this corner once with a new mesh. It's the reference for every front wing we test in corners, so we need to know how much it scatters. Meshing, test and solver take about 1.5 hours, with about 300 core-hours for the solver. It needs about 60 GB, and about 500 GB are free. The short test will say "failed" again because of the known suspension gap, so your yes would also cover starting the solver if that is the only error.
+>
+> Should I submit the repeat of the slow corner on Fritz?
+
+**Work record**
+
+- Login 21:41: `c1_go.sh` started solver 4714041 (CHECK = FAIL only for the four suspension lines, owner's yes); `del_last.sh` deleted `1225_AE6L_FULL_50` (2,590 files). Vault 510 GB, 28,536 files. Login 22:36: results and surface data downloaded; post 4714060 running, vault 542 GB.
+- C1, 8 nodes, 29:40 min, 34.8 million cells. Means 801-1000: CzA -6.592, CxA -2.050, FW -2.062, UT -2.201, RW -2.083, mono -0.329, front 51.5 % (x1.0458). 501-1000: CzA -6.633 (settled from 800: -6.589 and -6.595 per 100 iterations). No divergence line.
+- Left/right from the surface pressure (`corner_eval.py`): front wing -1.020/-1.045 (straight -1.149/-1.148), undertray -1.101/-1.116 (-1.125/-1.115), rear wing -1.022/-1.079 (-1.051/-1.048). Side force 0.308 m2 = 27 N to the inside, downforce 575 N at 43.7 km/h.
+- Reversed underside (`full_sep.py`) left/right: front wing 1.3/2.3 %, undertray 11.5/9.8 %, rear wing 1.4/1.5 %.
+- Pose (`pose.py`): 31.6/31.9 mm, roll 0.81 / 0.80 / 0.75 deg at front wing / undertray / rear wing (area centres), left side up. A first version compared all points and was stopped as too slow.
+- Report: section 5.2 with chart `corner_sides.png`, chapters 1, 9.3, 10, 12; `build.py` knows FULL_C1_44. `review_runs.py`: C1 added to the kept runs (not run again). RUN.md of FULL_2027 and RH_map, memory.
+- HoMo-CFD tests not run: no HoMo-CFD code changed by this session.
+
+## 2027-01-01 — 3D viewer: Slices and Car parts in a left column, axes icon bottom right
+
+**User (verbatim)**
+
+> put the slices section below Car parts section
+
+> make it full the coordinate system icon to right bottom
+
+> [Request interrupted by user for tool use] .
+
+> [picture] rearrange this. i want the car parts below and slices up. in slices section, put the bar below each name and keep button on right align to the name
+
+**Responses (verbatim, in order)**
+
+> My plan: put both panels in one column on the left of the picture, Car parts on top and Slices below it. The slice bar is currently a wide row above the picture, so its sliders must fit a narrow panel. Checking the toolbar styles it uses now:
+
+> Each direction's row is: checkbox, slider, position text, Keep, tags. In the narrow panel they'll wrap over two or three lines. Making the change:
+
+> The slice title is a `<strong>`, not a `<b>`, so I'm fixing that selector, then running the browser tests:
+
+> Tests pass. Now a screenshot on real data to check the layout:
+
+> You want the axes icon moved to the bottom right, so the left column can use the full height. Checking where the axes icon and the legend sit now:
+
+> The axes clicks use the icon's own on-screen position, so moving it in CSS is safe. The picture export may draw the axes into the image at a fixed spot, though, so checking that:
+
+> The picture export doesn't draw the axes icon, so CSS is the only change. In the screenshot the Slices panel ran down behind the axes icon; once the icon moves, the column can use the full height:
+
+> I've stopped. The style change was saved before you stopped me; only the check screenshot didn't run. In the 3D window now:
+>
+> - **Slices** is a panel under **Car parts**, in one column on the left of the picture.
+> - The **axes icon** is in the bottom right.
+> - The left column uses the full height of the picture and scrolls if it gets too long.
+>
+> Press F5 in the 3D window to see it. Earlier, before the axes icon moved, the browser tests passed with the new panel, 256/256. I haven't rerun them since the axes change, I haven't updated CHANGELOG or the chat log for these two changes, and nothing is committed.
+>
+> Tell me how you want to go on, or what looks wrong.
+
+> I'll make each direction a small grid: name on the left with Keep aligned right on the same line, the slider under it at full width, then the position text and the kept tags. Slices goes above Car parts.
+
+> Checking the result with a screenshot on the real case:
+
+> The layout works: Slices is on top with each name and its Keep on one line and the slider under it, Car parts is below, and the axes icon sits bottom right. Running the browser tests and updating the notes:
+
+**Final response (verbatim)**
+
+> I've rearranged the left side of the 3D window. Press F5 in the 3D window to see it.
+>
+> - **Slices is on top and Car parts is below it**, in one column on the left of the picture.
+> - **In Slices**, each direction's name has its **Keep** button on the same line, aligned right. The slider is below the name at full width, and under it are the position text (e.g. "x = 0 mm (8 of 20)") and the planes you kept.
+> - **The axes icon** is now in the bottom right, so the left column can use the full height. It scrolls only if it gets longer than the picture.
+>
+> I checked it in a screenshot on 0101_FULL_V1_50, and the browser tests pass (256/256). CHANGELOG and the chat log are updated; nothing is committed or pushed yet.
+>
+> The screenshot also shows the total-pressure point from before: with the −5…1 range, the slices are almost all red. Should total pressure start with a 0…1 colour range?
+
+**Work record**
+
+- `web/3d-viewer.html`: `#slice-control` moved out of the toolbar into `.cfd3d-side` in the picture, above `#car-control`; both are `.cfd3d-panel`.
+- `web/3d-viewer.css`: `.cfd3d-side` column (top left, full height, scrolls); per direction a grid (name + Keep on row 1, slider, position and tags full width below); `#axes` moved to the bottom right.
+- `CHANGELOG.md`: 2027-01-01 / Changed.
+- Checks: headless screenshot on 0101_FULL_V1_50 (slices panel 280 × 326 px, car parts below it, axes at the bottom right); `py tests/run_browser_tests.py` 256/256. The unit tests don't cover these files (no server change).
+- Not committed or pushed.
+
+## 2027-01-01 22:54 - Repeat of the slow corner submitted; plan until 12 January
+
+**User:**
+
+> yes, submit the repeat of the slow corner. what else we have now? remeber we have till 12th Jan to finish everything.
+
+**Claude:**
+
+> Submitting it now. One detail matters: with an identical setup the mesh came out identical earlier today, down to 13 digits. So I shift the ride height by 0.1 mm, as in our earlier repeats, to get a truly new mesh. I'm reading the setup script, and the open points for the plan until 12 January.
+
+> The repeat is submitted: job 4714113, folder `0101_FULL_C1_44_R2`, and the solver starts by itself if the test passes. I'm scheduling the result login, then writing down the deadline and the plan.
+
+**Claude (final):**
+
+> **The repeat of the slow corner is submitted:** job 4714113, folder `0101_FULL_C1_44_R2`, 0.1 mm lower so that the mesh is a new one. The short test now accepts the known suspension gap, as you approved, and still stops for any other error. I log in once at about 00:40 to get the result.
+>
+> **What we have**
+> - **Base CB3:** solved at seven ride heights, below −6 everywhere except in hard braking.
+> - **Radiator pod:** shape fixed.
+> - **Full car:** works straight and in the slow corner.
+>
+> **What is still missing, as a plan until 12 January**
+>
+> | Date | Topic | What gets decided |
+> |---|---|---|
+> | 2–4 Jan | Front wing, at most 3 versions, each at 35/35 mm and in braking; the best one also in the slow corner | final front wing |
+> | 5–6 Jan | Undertray, at most 3 add-ons; the mould surface stays as it is | which add-ons stay |
+> | 7 Jan | Rear wing: match the balance to 50–53 % front | shape for the one new mould |
+> | 8 Jan | Radiator pods on the full car, rear wing mount adapted | complete car |
+> | 9–11 Jan | Complete car in all corner states, on the straights and in braking, about 8 runs | proof |
+> | 11–12 Jan | Report, final geometry files, buffer for failed runs | finished |
+>
+> That is about 25 runs. They don't all fit on Fritz at once, so after each decision I'll ask you to let me delete the runs that lost.
+>
+> **What we need from others**
+> - **Elias, by 5 January:** radius and yaw direction of the limit corner. Without them I'd have to drop that case or estimate it.
+> - **Janek Blank, by 7 January:** heat load of the radiators.
+> - **Your team, by 7 January:** holes and hoses for the pump.
+> - **You, by 4 January:** the CAD of the Sigma undertray. After that it no longer fits, and we stay with the PI undertray.
+>
+> **First step:** the front wing, because it loses 10 % in the corner and separates in braking. The first version is ready as geometry: 8 mm slot, main element 2° flatter. I'll prepare it on CB3 next and show you a picture before asking to submit anything.
+>
+> I planned "everything" as the aero shape, the CFD proof and the report, with the production CAD and moulds done by your team. Is that right, or do you need the production CAD from me by the 12th as well?
+
+**Work record**
+
+- `full_setup.sh`: case C1R = C1 at 31.5/31.8 mm, folder 0101_FULL_C1_44_R2. `check.java`: in the corner the suspension in the wheel zones is judged along the wall only, the normal part is printed (COMPILED). Started with `c1r_start.sh` at 22:53, mesh job 4714113 pending; chain mesh, test, solver (only with PASS), post.
+- Vault before the run: 547 GB, 29,574 files. C1 post 4714060 still running.
+- Deadline 12 January written to CLAUDE.md (was "mid-January"), STATUS.md and memory. The plan is a proposal, not confirmed yet.
+- Result login planned for 00:40 (`state4.sh`, read-only).
+- HoMo-CFD tests not run: no HoMo-CFD code changed by this session.
+
+## 2027-01-01 — Car parts: one checkbox for all suspension, one for all rims
+
+**User (verbatim)**
+
+> combine all the suspention in one, all the rims in one in car parts
+
+**Responses (verbatim, in order)**
+
+> Looking at how the Car parts checkboxes are built:
+
+> Each STAR-CCM+ boundary is its own checkbox now: "suspension", "suspension 2"… and "rim", "rim 2"…. I'll group parts whose names differ only by a trailing number, so there is one **suspension** and one **rim** checkbox, each switching all of its parts. Checking the existing car-part tests:
+
+> The test case has only one car part, so I'll put the grouping in a small function and check it with suspension/rim names directly:
+
+> Checking it on the real car:
+
+> It works on the real car. Updating the notes:
+
+**Final response (verbatim)**
+
+> Car parts now has a single **suspension** checkbox and a single **rim** checkbox. Each one switches all of its parts: suspension to suspension 4, and rim to rim 4. Press F5 in the 3D window to get it.
+>
+> On 0101_FULL_V1_50 the list shrinks from 17 to 11 checkboxes: Remaining, the four wheels, Frontwing, Rearwing, Undertray, mono, suspension and rim. Unticking suspension and rim hid all eight parts in the test screenshot.
+>
+> The rule is general: any parts whose names differ only by a number at the end share one checkbox. Browser tests: 257/257, including a new check for the grouping. CHANGELOG and the chat log are updated; nothing is committed or pushed yet.
+
+**Work record**
+
+- `web/3d-viewer.js`: new `carPartGroups()` (name without a trailing number -> part names); the Car parts list has one checkbox per group, which hides or shows all its parts.
+- `tests/browser/picker-mode.html`: new check "3d: numbered parts share one checkbox (all suspension, all rims)".
+- `CHANGELOG.md`: car parts entry (2027-01-01 / Added) extended.
+- Checks: headless screenshot on 0101_FULL_V1_50 (11 checkboxes; suspension and rim off hid all eight parts); `py tests/run_browser_tests.py` 257/257.
+- Not committed or pushed.
+
+## 2027-01-01 — Starting colour ranges per field; car parts order
+
+**User (verbatim)**
+
+> set pressure coefficient ar -4 to1 by default, Total pres.. 0 to 1, velo 0 to 23
+
+> also sort the car parts like this mono, Frontwing, undertary, rearwing, remaining, suspention, rim ,wheel
+
+**Responses (verbatim, in order)**
+
+> The default range comes from one line that gives every Cp field −5…1 and other fields a range from their own values. Checking the tests that rely on it:
+
+> The velocity check was the only one covering "range from the field's own values", so I'll test that function directly. Making the change:
+
+> I'll do the sorting once the test run finishes, so I don't change files under a running test. Plan: mono, Frontwing, Undertray, Rearwing, Remaining, suspension, rim, then the four wheels. Any part not in that list goes at the end.
+
+> The test run is still going (its output shows only when it ends). I'll wait for the notification.
+
+> The one failure is the test's own leftover: an earlier check had already set a range by hand on CpX (2…−1), and the viewer correctly remembers it. I'll clear that saved range before the check:
+
+> All 261 pass. Checking both changes on the real car:
+
+> Loading every field of the full car took too long in the headless browser. I'll check just the three fields you named:
+
+> Both work on the real car. Updating the notes:
+
+**Final response (verbatim)**
+
+> Both changes are in; press F5 in the 3D window to get them.
+>
+> **Starting colour ranges:**
+> - Pressure coefficient: −4…1
+> - Total pressure: 0…1
+> - Velocity magnitude: 0…23
+>
+> The other Cp fields (CpX, CpZ and so on) still start at −5…1. If you once set a range by hand for one of these fields, the viewer remembers it, and it still wins over the new default. Set that field's range once more, or tell me and I'll make the new defaults replace the remembered ranges.
+>
+> **Car parts order:** mono, Frontwing, Undertray, Rearwing, Remaining, suspension, rim, then wheel-fr, wheel-fl, wheel-rr, wheel-rl. Parts not in that list come last. The wheels are still four separate checkboxes; I can combine them into one like the rims if you want.
+>
+> Both changes check out on 0101_FULL_V1_50, and all 261 browser checks pass. CHANGELOG and the chat log are updated; nothing is committed or pushed yet.
+
+**Work record**
+
+- `web/3d-viewer.js`: `FIELD_RANGES` (pressurecoefficient −4…1, totalpressurecoefficient 0…1, velocitymagnitude 0…23, names compared without spaces and case) before the Cp −5…1 / own-values fallback; `CAR_PART_ORDER` and `carPartRank` sort the car part groups.
+- `tests/browser/picker-mode.html`: checks for velocity 0..23, own-values range (via `percentileRange`), pressure coefficient −4..1, total pressure 0..1, other Cp fields −5..1 (after clearing the range set by hand earlier in the test), and the car parts order.
+- `CHANGELOG.md`: 2027-01-01 / Changed (ranges), car parts entry (order).
+- Checks: headless run on 0101_FULL_V1_50 (order and the three ranges as above); `py tests/run_browser_tests.py` 261/261. No server change, so the unit tests weren't rerun.
+- Not committed or pushed.
+
+## 2027-01-01 — Colour ranges: remembered −2.8 dropped; CpX/CpZ and skin friction defaults
+
+**User (verbatim)**
+
+> pressure coefficiient is -2.8 by default, i said -4. CpX, CpZ-CpX, CpZ  should be -1.667 to 1.667. skin friction 0 to 0.005
+
+**Responses (verbatim, in order)**
+
+> Your browser remembers a range per field, and in a fresh profile the check showed −4…1. So the −2.8 is most likely a range stored earlier that wins over the new default. Checking how ranges are stored:
+
+> The −2.8 is a remembered range: every range you type or get from **Auto range** is stored for that field, and it wins over the default. I'll give the storage a new name, so old remembered ranges are dropped once and the new defaults show. Ranges you set afterwards are remembered again. Adding the CpX/CpZ/CpZ-CpX and skin friction defaults at the same time:
+
+> The check I wrote repeats the viewer's lookup. I'll move the lookup into one small function that both the viewer and the test use:
+
+> The range boxes round to 3 significant digits, which turns 1.667 into 1.67. That rounding is meant for ranges computed from the data, so I'll apply it only there:
+
+> All 262 pass. A quick check on the real car, including the legend labels:
+
+> All correct on the real car. The real field is called `CpZCpX` (no dash) and gets the same range, since names are compared without spaces or dashes. Updating the notes:
+
+**Final response (verbatim)**
+
+> The −2.8 came from a range your browser had remembered. The 3D viewer stores every range you type, or get from **Auto range**, for each field, and that stored range beat the new default. I've dropped the ranges remembered before today, so the defaults show now.
+>
+> **Starting ranges after F5:**
+> - Pressure coefficient: −4…1
+> - Total pressure: 0…1
+> - Velocity magnitude: 0…23
+> - CpX, CpZ and CpZ-CpX: −1.667…1.667, shown exactly (the range boxes used to round to 1.67)
+> - Skin friction: 0…0.005
+>
+> I checked these on 0101_FULL_V1_50, legend included. All 262 browser checks pass. CHANGELOG and the chat log are updated; nothing is committed or pushed yet.
+>
+> One thing to know: if you set a range by hand or press **Auto range** from now on, the viewer remembers it for that field again, and it replaces the default in every case. If you'd rather always start from these defaults, I can stop saving Auto range results, or stop saving ranges altogether.
+
+**Work record**
+
+- `web/3d-viewer.js`: `RANGE_KEY` v1 -> v2 (ranges remembered before drop once); `FIELD_RANGES` adds cpx, cpz, cpzcpx −1.667…1.667 and skinfrictioncoefficient 0…0.005; new `startRange(name)` shared by the viewer and the test; only ranges from a field's own values are rounded to 3 digits.
+- `tests/browser/picker-mode.html`: CpX −1.667..1.667 on the fixture; CpZ, CpZ-CpX, SkinFrictionCoefficient and a fallback Cp field via `startRange`.
+- `CHANGELOG.md`: starting colour ranges entry updated.
+- Checks: headless run on 0101_FULL_V1_50 (PressureCoefficient −4/1, CpX and CpZ −1.667/1.667, SkinFrictionCoefficient 0/0.005, legend included); `py tests/run_browser_tests.py` 262/262.
+- Not committed or pushed.
+
+## 2027-01-01 — Push and SVN update (left panel, car parts, colour ranges)
+
+**User (verbatim)**
+
+> push it and update svn
+
+**Responses (verbatim, in order)**
+
+> Running the unit tests too, then scanning the diff before committing:
+
+**Final response (verbatim)**
+
+> I've pushed it and updated the SVN folder.
+>
+> - **Git:** the code is in commit `0f84414`; the chat log follows in a second commit. Both are on `night-2026-10-02` and `master`.
+> - **SVN folder:** 3 files changed, none new: web/3d-viewer.js, web/3d-viewer.html and web/3d-viewer.css. Commit the folder with TortoiseSVN (right-click > SVN Commit…).
+>
+> Tests before the push: 116 unit tests OK and 262/262 browser checks.
+
+**Work record**
+
+- Unit tests 116 OK; browser 262/262 (last run after the final change). Secret scan of the diff: clean.
+- Code commit, then this log entry, pushed to origin/night-2026-10-02 and origin/master.
+- `py tools/make_portable.py --into "D:/SVN/2027/2_Composites/1_Aero/HOMO-CFD"`: 0 new, 3 changed (web/3d-viewer.css, .html, .js); the SVN commit is left to the user.
