@@ -20190,3 +20190,30 @@ Interim messages of the clean-up and the corner test, in order; the transcript f
 
 - No code change. The running server (pythonw `serve.py --app`, port 5173, started 2026-12-29 20:21) predates the fix; `/api/cluster/downloads` from it still lists 0101_FULL_V1_50 as done. The served `app.js` already has the new code.
 - Not stopped by Claude (the user's process).
+
+## 2027-01-01 — Push and SVN update (slice streaks, car parts, Fritz fixes)
+
+**User (verbatim)**
+
+> push it and update svn
+
+**Responses (verbatim, in order)**
+
+> No secrets, only a sentence about the key. I'm committing the code first, then the chat log, same as the last push:
+
+> Pushed. Now the SVN copy:
+
+**Final response (verbatim)**
+
+> Pushed, and the SVN copy is updated.
+>
+> - **Git:** two commits, `ae1ddca` (code) and `caae210` (chat log), on `night-2026-10-02` and `master`.
+> - **SVN folder:** 8 files changed, none new: README.md, serve.py, starccm/export3D.java, starccm/README.md, and the 3D viewer files and app.js in web. Commit it with TortoiseSVN (right-click > SVN Commit…).
+>
+> Your running HoMo CFD is still the old server. Quit it with ⏻ and start it again to get the fixes.
+
+**Work record**
+
+- Secret scan of the diff: clean. Commits ae1ddca and caae210 pushed to origin/night-2026-10-02 and origin/master (d8909c6..caae210).
+- `py tools/make_portable.py --into "D:/SVN/2027/2_Composites/1_Aero/HOMO-CFD"`: 0 new, 8 changed files. SVN commit is left to the user.
+- This entry is committed separately after the push.
